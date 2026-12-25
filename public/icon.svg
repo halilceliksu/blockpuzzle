@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Deep obsidian velvet squircle base -->
+    <radialGradient id="obsidian-bg" cx="50%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#1e2742" />
+      <stop offset="48%" stop-color="#0f1424" />
+      <stop offset="100%" stop-color="#06080f" />
+    </radialGradient>
+
+    <!-- Radiant golden aura behind emblem -->
+    <radialGradient id="gold-aura" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#f5d178" stop-opacity="0.34" />
+      <stop offset="48%" stop-color="#5de2e7" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#06080f" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Brushed warm-gold filigree rim -->
+    <linearGradient id="gold-rim" x1="48" y1="36" x2="464" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4c8" />
+      <stop offset="28%" stop-color="#f2c96b" />
+      <stop offset="65%" stop-color="#c28922" />
+      <stop offset="100%" stop-color="#7a4c08" />
+    </linearGradient>
+
+    <linearGradient id="gold-rim-inner" x1="80" y1="72" x2="432" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffe9a3" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#d49a2a" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffe69c" stop-opacity="0.6" />
+    </linearGradient>
+
+    <!-- 3D Beveled Warm Gold Block -->
+    <linearGradient id="block-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff3be" />
+      <stop offset="42%" stop-color="#f2c14e" />
+      <stop offset="82%" stop-color="#b87914" />
+      <stop offset="100%" stop-color="#7c4b06" />
+    </linearGradient>
+
+    <linearGradient id="block-gold-table" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8da" />
+      <stop offset="55%" stop-color="#e9b23a" />
+      <stop offset="100%" stop-color="#9e620c" />
+    </linearGradient>
+
+    <!-- 3D Faceted Imperial Diamond -->
+    <linearGradient id="dia-table" x1="200" y1="112" x2="312" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#dcfcff" />
+      <stop offset="100%" stop-color="#7cebff" />
+    </linearGradient>
+    <linearGradient id="dia-crown-l" x1="146" y1="112" x2="212" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#80e8ff" />
+    </linearGradient>
+    <linearGradient id="dia-crown-r" x1="296" y1="112" x2="366" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#96eeff" />
+      <stop offset="100%" stop-color="#229ed8" />
+    </linearGradient>
+    <linearGradient id="dia-pav-l" x1="146" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9af2ff" />
+      <stop offset="55%" stop-color="#35bae8" />
+      <stop offset="100%" stop-color="#1167a8" />
+    </linearGradient>
+    <linearGradient id="dia-pav-m" x1="256" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ebfeff" />
+      <stop offset="50%" stop-color="#60ddfc" />
+      <stop offset="100%" stop-color="#1686cc" />
+    </linearGradient>
+    <linearGradient id="dia-pav-r" x1="366" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#30b1e2" />
+      <stop offset="55%" stop-color="#105d9e" />
+      <stop offset="100%" stop-color="#083264" />
+    </linearGradient>
+
+    <filter id="drop-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55" />
+    </filter>
+    <filter id="dia-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="#67e8ff" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Outer Obsidian Squircle -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#obsidian-bg)" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#gold-aura)" />
+
+  <!-- Subtle architectural diagonal grid sheen -->
+  <g opacity="0.08" stroke="#f2c96b" stroke-width="1.5">
+    <path d="M120 40 L40 120 M472 120 L392 40 M40 392 L120 472 M392 472 L472 392" />
+  </g>
+
+  <!-- Golden Filigree Outer & Inner Rims -->
+  <rect
+    x="22"
+    y="22"
+    width="468"
+    height="468"
+    rx="106"
+    stroke="url(#gold-rim)"
+    stroke-width="10"
+  />
+  <rect
+    x="42"
+    y="42"
+    width="428"
+    height="428"
+    rx="88"
+    stroke="url(#gold-rim-inner)"
+    stroke-width="2.5"
+    stroke-dasharray="14 6"
+  />
+
+  <!-- Filigree Corner Accents -->
+  <g fill="url(#gold-rim)">
+    <polygon points="88,74 96,82 88,90 80,82" />
+    <polygon points="424,74 432,82 424,90 416,82" />
+    <polygon points="88,422 96,430 88,438 80,430" />
+    <polygon points="424,422 432,430 424,438 416,430" />
+  </g>
+
+  <!-- Royal Crown T-Block Base (4-cell Inverted-T Tetris Jewel Pedestal) -->
+  <g filter="url(#drop-glow)">
+    <!-- Left Base Cell -->
+    <g transform="translate(114, 308)">
+      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
+      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
+      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
+    </g>
+
+    <!-- Center Base Cell -->
+    <g transform="translate(212, 308)">
+      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
+      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
+      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
+      <!-- Engraved Aurelia Royal Star -->
+      <polygon
+        points="44,24 49,38 64,39 52,48 56,62 44,54 32,62 36,48 24,39 39,38"
+        fill="#fff8d6"
+        stroke="#8d5509"
+        stroke-width="1.5"
+        stroke-linejoin="round"
+      />
+    </g>
+
+    <!-- Right Base Cell -->
+    <g transform="translate(310, 308)">
+      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
+      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
+      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
+    </g>
+
+    <!-- Crown Spire Pedestal Cell (Center Upper) -->
+    <g transform="translate(212, 210)">
+      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
+      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
+      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.24" />
+    </g>
+  </g>
+
+  <!-- Crown Flank Points (Golden Prongs) -->
+  <path
+    d="M126 296 L106 202 L176 244 L212 204 M386 296 L406 202 L336 244 L300 204"
+    stroke="url(#gold-rim)"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  <circle cx="106" cy="196" r="11" fill="url(#gold-rim)" stroke="#fff5cc" stroke-width="2" />
+  <circle cx="406" cy="196" r="11" fill="url(#gold-rim)" stroke="#fff5cc" stroke-width="2" />
+
+  <!-- Radiant 3D Faceted Centerpiece Diamond -->
+  <g filter="url(#dia-glow)">
+    <polygon points="200,104 312,104 294,132 218,132" fill="#f2feff" />
+    <polygon points="200,104 218,132 198,176 146,176" fill="url(#dia-crown-l)" />
+    <polygon points="312,104 366,176 314,176 294,132" fill="url(#dia-crown-r)" />
+    <polygon points="218,132 294,132 314,176 198,176" fill="url(#dia-table)" />
+
+    <polygon points="146,176 198,176 256,304" fill="url(#dia-pav-l)" />
+    <polygon points="198,176 314,176 256,304" fill="url(#dia-pav-m)" />
+    <polygon points="314,176 366,176 256,304" fill="url(#dia-pav-r)" />
+
+    <polygon points="218,132 256,176 198,176" fill="#ffffff" fill-opacity="0.65" />
+    <polygon points="198,176 256,176 256,304" fill="#ffffff" fill-opacity="0.18" />
+
+    <path
+      d="M200 104 H312 L366 176 L256 304 L146 176 Z"
+      stroke="#e8fcff"
+      stroke-width="3.5"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M146 176 H366 M198 176 L218 132 H294 L314 176 M198 176 L256 304 L314 176"
+      stroke="#ffffff"
+      stroke-opacity="0.58"
+      stroke-width="2"
+    />
+  </g>
+
+  <!-- Prismatic 4-Point Sparkle Glints -->
+  <path
+    d="M174 114 L179 131 L196 136 L179 141 L174 158 L169 141 L152 136 L169 131 Z"
+    fill="#ffffff"
+  />
+  <path
+    d="M350 108 L353.5 119 L364.5 122.5 L353.5 126 L350 137 L346.5 126 L335.5 122.5 L346.5 119 Z"
+    fill="#ffe9a6"
+  />
+  <path
+    d="M256 64 L259 75 L270 78 L259 81 L256 92 L253 81 L242 78 L253 75 Z"
+    fill="#fff6d4"
+  />
+</svg>

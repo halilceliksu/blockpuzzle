@@ -1,0 +1,21 @@
+{
+  "name": "AURELIA — Meyve & Blok Bulmaca",
+  "short_name": "AURELIA",
+  "description": "Family-friendly fruit & color harvest block puzzle featuring 120 handcrafted levels across 4 architectural worlds, endless mode, and serene matte themes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#43567a",
+  "background_color": "#43567a",
+  "lang": "tr",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
