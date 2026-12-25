@@ -4,8 +4,9 @@
 - **Version Name**: `1.0.1`
 - **Version Code**: `2`
 - **Android SDK**: `minSdk 26` · `compileSdk 37` · `targetSdk 37`
-- **Release Bundle**: `release/aurelia-block-puzzle-v1.0.1-release.aab` (`1.68 MB`, R8 minified & resource-shrunk)
-- **SHA-256**: `F904BF9B6A481E11E786D76B60ECF8FCAA01E7EC20EA2BF46CEF1AC983550D6B`
+- **Release Bundle**: `release/aurelia-block-puzzle-v1.0.1-release.aab` (`2.16 MB`, R8 minified & resource-shrunk)
+- **Play Store App Icon**: `release/aurelia-play-store-icon-512.png` (`512×512` PNG)
+- **SHA-256**: `72816117FCB072F5F805420A46FD66B1F1575544E70CF87A604402B5DA1836D0`
 
 ---
 
@@ -17,8 +18,8 @@
 <tr-TR>
 AURELIA v1.0.1 yayında!
 
-• Sürüm v1.0.1 (Yapı 2): Temiz üretim derlemesi, imzalı AAB ve kararlılık doğrulaması
-• 120 Bölüm & 4 Dünya: Şirin Ev, Deniz Feneri, Kale ve Kraliyet Şatosu mozaik haritaları
+• Yeni Tatlı Logo: Meyveli seramik blok ikonu, adaptif Android simgesi ve yeni açılış ekranı
+• 120 Bölüm & 4 Dünya: Şirin Ev, Deniz Feneri, Kale ve Kraliyet Şatosu haritaları
 • Kolaydan Zora Akış: Geniş 8×8 tahtada rahat başlangıç, kademeli artan ustalık
 • 5 Meyve & Renk Görevleri: Çilek, Armut, Portakal, Ananas, Üzüm ve 5 oyun modu
 • Aile Dostu & Çevrimdışı: Mat seramik temalar, varsayılan kapalı müzik ve TR/EN destek
@@ -26,7 +27,7 @@ AURELIA v1.0.1 yayında!
 <en-US>
 AURELIA v1.0.1 is live!
 
-• Release Update (v1.0.1 · Build 2): Clean production build, verified signed AAB & stability checks
+• New Sweet Block Logo & Splash: Custom fruit-ceramic app icon, adaptive Android layers & smooth launch
 • 120 Levels & 4 Worlds: Cozy House, Lighthouse, Fortress Castle & Royal Chateau mosaic maps
 • Easy-to-Hard Flow: Breezy 8×8 opening levels scaling smoothly to master challenges
 • 5 Fruits & Color Goals: Strawberries, Pears, Oranges, Pineapples, Grapes & 5 game modes
@@ -83,7 +84,8 @@ KEY FEATURES
 
 ## 4. Changelog — v1.0.1 (2026-12-25)
 
-### Release & Packaging Updates
+### Release & Brand Identity Updates
+- **New Sweet Block Puzzle Logo & Brand Unification**: Replaced default Capacitor launcher icons, splash screens, PWA favicon, and HomeScreen crest with a cohesive 3×3 warm wood-ceramic fruit & star-block emblem across all Android densities (`mdpi`–`xxxhdpi`), adaptive foreground/background drawables, 11 portrait/landscape splash screens, `Theme.SplashScreen` (`#43567a`), `public/icon.svg`, and `release/aurelia-play-store-icon-512.png`.
 - **Play Console Version Bump**: Incremented release metadata to **`v1.0.1` (`versionCode 2`)** across `package.json`, `package-lock.json`, and `android/app/build.gradle` for clean Google Play Console upload.
 - **Fresh Clean Android Bundle**: Executed full `clean bundleRelease` with synchronized Vite production assets (`npx cap sync android`), R8 code minification, resource shrinking, and SHA384withRSA upload-key signing.
 - **Repository & Documentation Sync**: Added 10-specialist architectural audit & roadmap report (`AURELIA_10_Ajan_Gelistirme_Raporu.pdf`), updated `README.md`, and published `v1.0.1` GitHub Release.

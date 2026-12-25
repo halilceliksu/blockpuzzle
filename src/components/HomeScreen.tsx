@@ -585,90 +585,308 @@ const ZEN_HOME_STYLES = `
 
 const OriginalAureliaJewelCrest: React.FC = () => {
   const uid = useId().replace(/:/g, '');
+  const gx = (col: number) => 128 + col * 88;
+  const gy = (row: number) => 128 + row * 88;
+
+  const renderTile = (
+    x: number,
+    y: number,
+    size: number,
+    rx: number,
+    id: string,
+    lip: string,
+    rimLight: string,
+    inner?: React.ReactNode,
+  ) => {
+    const inset = Math.round(size * 0.11);
+    const innerSize = size - inset * 2;
+    const innerRx = Math.max(6, rx - 5);
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        <rect x="0" y="6" width={size} height={size} rx={rx} fill="#141c33" fillOpacity="0.46" />
+        <rect x="0" y="5" width={size} height={size} rx={rx} fill={lip} />
+        <rect x="0" y="0" width={size} height={size} rx={rx} fill={`url(#${uid}-${id}-body)`} />
+        <rect
+          x="1.5"
+          y="1.5"
+          width={size - 3}
+          height={size - 3}
+          rx={rx - 1.5}
+          fill="none"
+          stroke={rimLight}
+          strokeOpacity="0.58"
+          strokeWidth="2.4"
+        />
+        <rect
+          x={inset}
+          y={inset}
+          width={innerSize}
+          height={innerSize}
+          rx={innerRx}
+          fill={`url(#${uid}-${id}-dome)`}
+        />
+        <path
+          d={`M${inset + 8} ${inset + 6} Q${size * 0.42} ${inset + 2} ${size - inset - 12} ${inset + 7} Q${size * 0.42} ${inset + 12} ${inset + 8} ${inset + 11} Z`}
+          fill="#ffffff"
+          fillOpacity="0.34"
+        />
+        <circle cx={inset + 8} cy={inset + 8} r="3.4" fill="#ffffff" fillOpacity="0.45" />
+        {inner}
+      </g>
+    );
+  };
+
   return (
     <svg
-      viewBox="0 0 140 140"
+      viewBox="38 38 436 436"
       fill="none"
       className="zen-home__crest-svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={`${uid}-gold`} x1="20" y1="16" x2="120" y2="124" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fff8d6" />
-          <stop offset="40%" stopColor="#f5cb5c" />
-          <stop offset="78%" stopColor="#c9891d" />
-          <stop offset="100%" stopColor="#ffe599" />
+        <linearGradient id={`${uid}-tray-rim`} x1="10%" y1="6%" x2="90%" y2="94%">
+          <stop offset="0%" stopColor="#fff4db" />
+          <stop offset="35%" stopColor="#f0d4a4" />
+          <stop offset="78%" stopColor="#d2a568" />
+          <stop offset="100%" stopColor="#b58347" />
         </linearGradient>
-        <linearGradient id={`${uid}-dia-top`} x1="42" y1="22" x2="98" y2="62" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${uid}-tray-well`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#273454" />
+          <stop offset="100%" stopColor="#1d2742" />
+        </linearGradient>
+
+        <linearGradient id={`${uid}-coral-body`} x1="12%" y1="4%" x2="88%" y2="96%">
+          <stop offset="0%" stopColor="#ff8a96" />
+          <stop offset="52%" stopColor="#f05467" />
+          <stop offset="100%" stopColor="#cf344a" />
+        </linearGradient>
+        <linearGradient id={`${uid}-coral-dome`} x1="18%" y1="10%" x2="84%" y2="92%">
+          <stop offset="0%" stopColor="#ff9ca6" />
+          <stop offset="100%" stopColor="#e34458" />
+        </linearGradient>
+
+        <linearGradient id={`${uid}-emerald-body`} x1="12%" y1="4%" x2="88%" y2="96%">
+          <stop offset="0%" stopColor="#79eb9f" />
+          <stop offset="52%" stopColor="#44c979" />
+          <stop offset="100%" stopColor="#289e59" />
+        </linearGradient>
+        <linearGradient id={`${uid}-emerald-dome`} x1="18%" y1="10%" x2="84%" y2="92%">
+          <stop offset="0%" stopColor="#8cf2af" />
+          <stop offset="100%" stopColor="#34b568" />
+        </linearGradient>
+
+        <linearGradient id={`${uid}-sky-body`} x1="12%" y1="4%" x2="88%" y2="96%">
+          <stop offset="0%" stopColor="#85c4ff" />
+          <stop offset="52%" stopColor="#4d98f0" />
+          <stop offset="100%" stopColor="#2e72cf" />
+        </linearGradient>
+        <linearGradient id={`${uid}-sky-dome`} x1="18%" y1="10%" x2="84%" y2="92%">
+          <stop offset="0%" stopColor="#96cfff" />
+          <stop offset="100%" stopColor="#3c85e0" />
+        </linearGradient>
+
+        <linearGradient id={`${uid}-plum-body`} x1="12%" y1="4%" x2="88%" y2="96%">
+          <stop offset="0%" stopColor="#caa3ff" />
+          <stop offset="52%" stopColor="#9b6ee3" />
+          <stop offset="100%" stopColor="#7549bf" />
+        </linearGradient>
+        <linearGradient id={`${uid}-plum-dome`} x1="18%" y1="10%" x2="84%" y2="92%">
+          <stop offset="0%" stopColor="#d7b8ff" />
+          <stop offset="100%" stopColor="#895cd4" />
+        </linearGradient>
+
+        <linearGradient id={`${uid}-gold-body`} x1="12%" y1="4%" x2="88%" y2="96%">
+          <stop offset="0%" stopColor="#ffea80" />
+          <stop offset="52%" stopColor="#f9be38" />
+          <stop offset="100%" stopColor="#df8e14" />
+        </linearGradient>
+        <linearGradient id={`${uid}-gold-dome`} x1="18%" y1="10%" x2="84%" y2="92%">
+          <stop offset="0%" stopColor="#fff09e" />
+          <stop offset="100%" stopColor="#f0a822" />
+        </linearGradient>
+
+        <radialGradient id={`${uid}-berry`} cx="36%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#ff7888" />
+          <stop offset="48%" stopColor="#ee344c" />
+          <stop offset="100%" stopColor="#b81730" />
+        </radialGradient>
+        <radialGradient id={`${uid}-pear`} cx="35%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#e3ff85" />
+          <stop offset="52%" stopColor="#7cd94c" />
+          <stop offset="100%" stopColor="#3fa334" />
+        </radialGradient>
+        <radialGradient id={`${uid}-orange`} cx="35%" cy="30%" r="72%">
+          <stop offset="0%" stopColor="#ffe070" />
+          <stop offset="48%" stopColor="#ff9b29" />
+          <stop offset="100%" stopColor="#db5f0d" />
+        </radialGradient>
+        <linearGradient id={`${uid}-leaf`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#87f58f" />
+          <stop offset="100%" stopColor="#2ca34a" />
+        </linearGradient>
+        <linearGradient id={`${uid}-star`} x1="20%" y1="10%" x2="80%" y2="90%">
           <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="52%" stopColor="#c4fbff" />
-          <stop offset="100%" stopColor="#48d6f5" />
-        </linearGradient>
-        <linearGradient id={`${uid}-dia-bot`} x1="36" y1="54" x2="104" y2="108" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#72ecff" />
-          <stop offset="55%" stopColor="#269be0" />
-          <stop offset="100%" stopColor="#0f418a" />
-        </linearGradient>
-        <linearGradient id={`${uid}-emerald`} x1="16" y1="78" x2="48" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7effc2" />
-          <stop offset="100%" stopColor="#0f915b" />
-        </linearGradient>
-        <linearGradient id={`${uid}-ruby`} x1="92" y1="78" x2="124" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff9ab3" />
-          <stop offset="100%" stopColor="#be173e" />
+          <stop offset="55%" stopColor="#fff7d1" />
+          <stop offset="100%" stopColor="#ffe184" />
         </linearGradient>
       </defs>
 
-      {/* Ornate Octagonal Aurelia Halo Ring */}
-      <polygon
-        points="70,8 114,26 132,70 114,114 70,132 26,114 8,70 26,26"
-        fill="rgba(74, 58, 128, 0.84)"
-        stroke={`url(#${uid}-gold)`}
-        strokeWidth="2.8"
-      />
-      <polygon
-        points="70,16 108,32 124,70 108,108 70,124 32,108 16,70 32,32"
-        fill="none"
-        stroke="#ffe9a6"
-        strokeOpacity="0.32"
-        strokeWidth="1.2"
-      />
+      <g transform="translate(250, 262) translate(-256, -256)">
+        {/* Slightly tilted cozy ceramic puzzle board */}
+        <g transform="rotate(-4.2 256 260)">
+          <rect x="102" y="114" width="308" height="308" rx="54" fill="#8f6234" />
+          <rect x="102" y="102" width="308" height="308" rx="54" fill={`url(#${uid}-tray-rim)`} />
+          <rect
+            x="105"
+            y="105"
+            width="302"
+            height="302"
+            rx="51"
+            fill="none"
+            stroke="#fffaf0"
+            strokeOpacity="0.78"
+            strokeWidth="3.5"
+          />
+          <rect x="118" y="118" width="276" height="276" rx="38" fill={`url(#${uid}-tray-well)`} />
 
-      {/* Sculpted Jewel-Block Pedestal (Original AURELIA Motif) */}
-      <rect x="26" y="84" width="26" height="26" rx="7" fill={`url(#${uid}-emerald)`} stroke="#c8ffea" strokeWidth="1.5" />
-      <rect x="57" y="84" width="26" height="26" rx="7" fill={`url(#${uid}-gold)`} stroke="#fff6cc" strokeWidth="1.5" />
-      <rect x="88" y="84" width="26" height="26" rx="7" fill={`url(#${uid}-ruby)`} stroke="#ffd1dc" strokeWidth="1.5" />
+          {/* Glowing golden snap target socket */}
+          <rect
+            x={gx(2)}
+            y={gy(0)}
+            width="80"
+            height="80"
+            rx="19"
+            fill="#35466e"
+            stroke="#ffd86b"
+            strokeOpacity="0.78"
+            strokeWidth="3.2"
+            strokeDasharray="9 6"
+          />
+          <rect x={gx(2) + 8} y={gy(0) + 8} width="64" height="64" rx="13" fill="#ffd86b" fillOpacity="0.16" />
 
-      {/* Center Brilliant-Cut Aurelia Sovereign Diamond */}
-      <polygon points="50,30 90,30 108,54 70,96 32,54" fill={`url(#${uid}-dia-bot)`} />
-      <polygon points="50,30 90,30 108,54 32,54" fill={`url(#${uid}-dia-top)`} />
-      <polygon points="56,36 84,36 90,54 50,54" fill="#ffffff" fillOpacity="0.62" />
-      <polygon points="50,54 70,54 70,96" fill="#ffffff" fillOpacity="0.22" />
-      <path
-        d="M50 30 H90 L108 54 L70 96 L32 54 Z"
-        stroke="#eefdff"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M32 54 H108 M50 54 L70 96 L90 54 M50 30 L56 54 M90 30 L84 54"
-        stroke="#ffffff"
-        strokeOpacity="0.55"
-        strokeWidth="1.1"
-      />
+          {/* Row 0 */}
+          {renderTile(
+            gx(0),
+            gy(0),
+            80,
+            19,
+            'coral',
+            '#a6263c',
+            '#ffd9de',
+            <g transform="translate(40, 42) scale(1.18)">
+              <path
+                d="M 0,-13 C 14,-13 21,-3 18,10 C 15,21 6,27 0,27 C -6,27 -15,21 -18,10 C -21,-3 -14,-13 0,-13 Z"
+                fill={`url(#${uid}-berry)`}
+                stroke="#9e1429"
+                strokeWidth="1.5"
+              />
+              <ellipse cx="-7" cy="1" rx="4.5" ry="7.5" transform="rotate(-18 -7 1)" fill="#ff9eb0" fillOpacity="0.58" />
+              <g fill="#ffeba3">
+                <ellipse cx="-7" cy="2" rx="1.6" ry="2.5" />
+                <ellipse cx="0" cy="4" rx="1.6" ry="2.5" />
+                <ellipse cx="7" cy="2" rx="1.6" ry="2.5" />
+                <ellipse cx="-4.5" cy="12" rx="1.5" ry="2.4" />
+                <ellipse cx="4.5" cy="12" rx="1.5" ry="2.4" />
+                <ellipse cx="0" cy="19" rx="1.4" ry="2.2" />
+              </g>
+              <path
+                d="M -14,-11 C -9,-19 -3,-16 0,-12 C 3,-16 9,-19 14,-11 C 9,-9 5,-10 0,-7 C -5,-10 -9,-9 -14,-11 Z"
+                fill={`url(#${uid}-leaf)`}
+                stroke="#1e7538"
+                strokeWidth="1.25"
+                strokeLinejoin="round"
+              />
+              <path d="M 0,-14 Q 1,-20 5,-22" stroke="#2f8f47" strokeWidth="2.9" strokeLinecap="round" fill="none" />
+            </g>,
+          )}
+          {renderTile(gx(1), gy(0), 80, 19, 'coral', '#a6263c', '#ffd9de')}
 
-      {/* Sovereign Gold Crown perched atop the Diamond */}
-      <path
-        d="M52 29 L48 16 L60 23 L70 11 L80 23 L92 16 L88 29 Z"
-        fill={`url(#${uid}-gold)`}
-        stroke="#fff7d1"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
+          {/* Row 1 */}
+          {renderTile(gx(0), gy(1), 80, 19, 'emerald', '#1c7843', '#d6ffe4')}
+          {renderTile(gx(1), gy(1), 80, 19, 'sky', '#1f539e', '#d9eeff')}
+          {renderTile(gx(2), gy(1), 80, 19, 'plum', '#543094', '#efe3ff')}
 
-      {/* Starlight Glints */}
-      <path d="M27 38 L29 44 L35 46 L29 48 L27 54 L25 48 L19 46 L25 44 Z" fill="#fff7d1" />
-      <path d="M113 38 L114.6 42.6 L119 44 L114.6 45.4 L113 50 L111.4 45.4 L107 44 L111.4 42.6 Z" fill="#a8f5ff" />
+          {/* Row 2 */}
+          {renderTile(
+            gx(0),
+            gy(2),
+            80,
+            19,
+            'emerald',
+            '#1c7843',
+            '#d6ffe4',
+            <g transform="translate(40, 42) scale(1.16)">
+              <path
+                d="M 0,-17 C 7,-17 10,-11 11,-5 C 12,1 19,6 18,15 C 17,23 9,27 0,27 C -9,27 -17,23 -18,15 C -19,6 -12,1 -11,-5 C -10,-11 -7,-17 0,-17 Z"
+                fill={`url(#${uid}-pear)`}
+                stroke="#2d7a2c"
+                strokeWidth="1.5"
+              />
+              <ellipse cx="-6.5" cy="9" rx="4.2" ry="7.8" transform="rotate(-14 -6.5 9)" fill="#f0ffad" fillOpacity="0.64" />
+              <ellipse cx="7.5" cy="13" rx="5.5" ry="5" fill="#ffb86c" fillOpacity="0.4" />
+              <path d="M 0,-16 Q 1,-23 5,-25" stroke="#784c24" strokeWidth="3" strokeLinecap="round" fill="none" />
+              <path
+                d="M 2,-20 C 10,-25 18,-21 16,-14 C 11,-13 5,-15 2,-20 Z"
+                fill={`url(#${uid}-leaf)`}
+                stroke="#1e7538"
+                strokeWidth="1.15"
+              />
+            </g>,
+          )}
+          {renderTile(gx(1), gy(2), 80, 19, 'emerald', '#1c7843', '#d6ffe4')}
+          {renderTile(
+            gx(2),
+            gy(2),
+            80,
+            19,
+            'plum',
+            '#543094',
+            '#efe3ff',
+            <g transform="translate(40, 42) scale(1.16)">
+              <circle cx="0" cy="4" r="19" fill={`url(#${uid}-orange)`} stroke="#b8530b" strokeWidth="1.5" />
+              <ellipse cx="-7.5" cy="-2" rx="4.8" ry="8" transform="rotate(-30 -7.5 -2)" fill="#fff2b5" fillOpacity="0.6" />
+              <path d="M 0,-14 Q 0,-20 -3,-23" stroke="#6e451e" strokeWidth="2.9" strokeLinecap="round" fill="none" />
+              <path
+                d="M 1,-15 C 9,-23 19,-20 17,-12 C 11,-10 5,-11 1,-15 Z"
+                fill={`url(#${uid}-leaf)`}
+                stroke="#1e7538"
+                strokeWidth="1.15"
+              />
+            </g>,
+          )}
+        </g>
+
+        {/* Floating Golden Star Block */}
+        <g transform="translate(318, 92) rotate(9.5 42 42)">
+          {renderTile(
+            0,
+            0,
+            84,
+            20,
+            'gold',
+            '#b06609',
+            '#fff9d6',
+            <g transform="translate(42, 42)">
+              <path
+                d="M 0,-23 C 3,-6.5 6.5,-3 23,0 C 6.5,3 3,6.5 0,23 C -3,6.5 -6.5,3 -23,0 C -6.5,-3 -3,-6.5 0,-23 Z"
+                fill={`url(#${uid}-star)`}
+                stroke="#c77708"
+                strokeOpacity="0.36"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <circle cx="0" cy="0" r="5" fill="#ffffff" fillOpacity="0.78" />
+            </g>,
+          )}
+        </g>
+
+        {/* Warm Starlight Sparkles */}
+        <path d="M 418,64 L 422,78 L 436,82 L 422,86 L 418,100 L 414,86 L 400,82 L 414,78 Z" fill="#fff9db" />
+        <path d="M 288,62 L 290.8,71.5 L 300,74.3 L 290.8,77.1 L 288,86.6 L 285.2,77.1 L 276,74.3 L 285.2,71.5 Z" fill="#ffe48f" />
+        <path d="M 432,178 L 434.4,186 L 442.4,188.4 L 434.4,190.8 L 432,198.8 L 429.6,190.8 L 421.6,188.4 L 429.6,186 Z" fill="#fff5cc" />
+        <circle cx="72" cy="142" r="5.5" fill="#fff3c4" fillOpacity="0.88" />
+        <circle cx="430" cy="226" r="4.5" fill="#ffe082" fillOpacity="0.86" />
+      </g>
     </svg>
   );
 };

@@ -1,7 +1,7 @@
 /* AURELIA — Offline-Ready Luxury PWA Service Worker */
 
-const CACHE_NAME = 'aurelia-v2';
-const PRECACHE_URLS = ['/', '/index.html', '/icon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'aurelia-v3';
+const PRECACHE_URLS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

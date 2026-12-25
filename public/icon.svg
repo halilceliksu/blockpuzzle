@@ -1,213 +1,471 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <defs>
-    <!-- Deep obsidian velvet squircle base -->
-    <radialGradient id="obsidian-bg" cx="50%" cy="28%" r="78%">
-      <stop offset="0%" stop-color="#1e2742" />
-      <stop offset="48%" stop-color="#0f1424" />
-      <stop offset="100%" stop-color="#06080f" />
+    
+
+    <!-- Cheerful, calm, sunlit velvety twilight-periwinkle backdrop -->
+    <radialGradient id="bg-sky" cx="48%" cy="28%" r="76%">
+      <stop offset="0%" stop-color="#7ba7f0" />
+      <stop offset="48%" stop-color="#5075bf" />
+      <stop offset="100%" stop-color="#344e85" />
     </radialGradient>
 
-    <!-- Radiant golden aura behind emblem -->
-    <radialGradient id="gold-aura" cx="50%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#f5d178" stop-opacity="0.34" />
-      <stop offset="48%" stop-color="#5de2e7" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#06080f" stop-opacity="0" />
+    <!-- Warm golden behind-board glow halo -->
+    <radialGradient id="warm-halo" cx="52%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#ffefc2" stop-opacity="0.42" />
+      <stop offset="55%" stop-color="#9cc5ff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#31497d" stop-opacity="0" />
     </radialGradient>
 
-    <!-- Brushed warm-gold filigree rim -->
-    <linearGradient id="gold-rim" x1="48" y1="36" x2="464" y2="476" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fff4c8" />
-      <stop offset="28%" stop-color="#f2c96b" />
-      <stop offset="65%" stop-color="#c28922" />
-      <stop offset="100%" stop-color="#7a4c08" />
+    <!-- Cozy toasted caramel-cream ceramic puzzle board frame -->
+    <linearGradient id="tray-rim" x1="10%" y1="6%" x2="90%" y2="94%">
+      <stop offset="0%" stop-color="#fff4db" />
+      <stop offset="35%" stop-color="#f0d4a4" />
+      <stop offset="78%" stop-color="#d2a568" />
+      <stop offset="100%" stop-color="#b58347" />
     </linearGradient>
 
-    <linearGradient id="gold-rim-inner" x1="80" y1="72" x2="432" y2="440" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffe9a3" stop-opacity="0.72" />
-      <stop offset="50%" stop-color="#d49a2a" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#ffe69c" stop-opacity="0.6" />
+    <linearGradient id="tray-well" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#273454" />
+      <stop offset="100%" stop-color="#1d2742" />
     </linearGradient>
 
-    <!-- 3D Beveled Warm Gold Block -->
-    <linearGradient id="block-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fff3be" />
-      <stop offset="42%" stop-color="#f2c14e" />
-      <stop offset="82%" stop-color="#b87914" />
-      <stop offset="100%" stop-color="#7c4b06" />
+    <!-- Tile palettes -->
+    
+      <linearGradient id="pal-coral-body" x1="12%" y1="4%" x2="88%" y2="96%">
+        <stop offset="0%" stop-color="#ff8a96" />
+        <stop offset="52%" stop-color="#f05467" />
+        <stop offset="100%" stop-color="#cf344a" />
+      </linearGradient>
+      <linearGradient id="pal-coral-dome" x1="18%" y1="10%" x2="84%" y2="92%">
+        <stop offset="0%" stop-color="#ff9ca6" />
+        <stop offset="100%" stop-color="#e34458" />
+      </linearGradient>
+    
+
+      <linearGradient id="pal-emerald-body" x1="12%" y1="4%" x2="88%" y2="96%">
+        <stop offset="0%" stop-color="#79eb9f" />
+        <stop offset="52%" stop-color="#44c979" />
+        <stop offset="100%" stop-color="#289e59" />
+      </linearGradient>
+      <linearGradient id="pal-emerald-dome" x1="18%" y1="10%" x2="84%" y2="92%">
+        <stop offset="0%" stop-color="#8cf2af" />
+        <stop offset="100%" stop-color="#34b568" />
+      </linearGradient>
+    
+
+      <linearGradient id="pal-sky-body" x1="12%" y1="4%" x2="88%" y2="96%">
+        <stop offset="0%" stop-color="#85c4ff" />
+        <stop offset="52%" stop-color="#4d98f0" />
+        <stop offset="100%" stop-color="#2e72cf" />
+      </linearGradient>
+      <linearGradient id="pal-sky-dome" x1="18%" y1="10%" x2="84%" y2="92%">
+        <stop offset="0%" stop-color="#96cfff" />
+        <stop offset="100%" stop-color="#3c85e0" />
+      </linearGradient>
+    
+
+      <linearGradient id="pal-plum-body" x1="12%" y1="4%" x2="88%" y2="96%">
+        <stop offset="0%" stop-color="#caa3ff" />
+        <stop offset="52%" stop-color="#9b6ee3" />
+        <stop offset="100%" stop-color="#7549bf" />
+      </linearGradient>
+      <linearGradient id="pal-plum-dome" x1="18%" y1="10%" x2="84%" y2="92%">
+        <stop offset="0%" stop-color="#d7b8ff" />
+        <stop offset="100%" stop-color="#895cd4" />
+      </linearGradient>
+    
+
+      <linearGradient id="pal-gold-body" x1="12%" y1="4%" x2="88%" y2="96%">
+        <stop offset="0%" stop-color="#ffea80" />
+        <stop offset="52%" stop-color="#f9be38" />
+        <stop offset="100%" stop-color="#df8e14" />
+      </linearGradient>
+      <linearGradient id="pal-gold-dome" x1="18%" y1="10%" x2="84%" y2="92%">
+        <stop offset="0%" stop-color="#fff09e" />
+        <stop offset="100%" stop-color="#f0a822" />
+      </linearGradient>
+    
+
+    <!-- Fruit & Star gradients -->
+    <radialGradient id="berry-grad" cx="36%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#ff7888" />
+      <stop offset="48%" stop-color="#ee344c" />
+      <stop offset="100%" stop-color="#b81730" />
+    </radialGradient>
+
+    <radialGradient id="pear-grad" cx="35%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#e3ff85" />
+      <stop offset="52%" stop-color="#7cd94c" />
+      <stop offset="100%" stop-color="#3fa334" />
+    </radialGradient>
+
+    <radialGradient id="orange-grad" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#ffe070" />
+      <stop offset="48%" stop-color="#ff9b29" />
+      <stop offset="100%" stop-color="#db5f0d" />
+    </radialGradient>
+
+    <linearGradient id="leaf-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#87f58f" />
+      <stop offset="100%" stop-color="#2ca34a" />
     </linearGradient>
 
-    <linearGradient id="block-gold-table" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fff8da" />
-      <stop offset="55%" stop-color="#e9b23a" />
-      <stop offset="100%" stop-color="#9e620c" />
-    </linearGradient>
-
-    <!-- 3D Faceted Imperial Diamond -->
-    <linearGradient id="dia-table" x1="200" y1="112" x2="312" y2="188" gradientUnits="userSpaceOnUse">
+    <linearGradient id="cream-star" x1="20%" y1="10%" x2="80%" y2="90%">
       <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="55%" stop-color="#dcfcff" />
-      <stop offset="100%" stop-color="#7cebff" />
-    </linearGradient>
-    <linearGradient id="dia-crown-l" x1="146" y1="112" x2="212" y2="184" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#80e8ff" />
-    </linearGradient>
-    <linearGradient id="dia-crown-r" x1="296" y1="112" x2="366" y2="184" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#96eeff" />
-      <stop offset="100%" stop-color="#229ed8" />
-    </linearGradient>
-    <linearGradient id="dia-pav-l" x1="146" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#9af2ff" />
-      <stop offset="55%" stop-color="#35bae8" />
-      <stop offset="100%" stop-color="#1167a8" />
-    </linearGradient>
-    <linearGradient id="dia-pav-m" x1="256" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ebfeff" />
-      <stop offset="50%" stop-color="#60ddfc" />
-      <stop offset="100%" stop-color="#1686cc" />
-    </linearGradient>
-    <linearGradient id="dia-pav-r" x1="366" y1="184" x2="256" y2="318" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#30b1e2" />
-      <stop offset="55%" stop-color="#105d9e" />
-      <stop offset="100%" stop-color="#083264" />
+      <stop offset="55%" stop-color="#fff7d1" />
+      <stop offset="100%" stop-color="#ffe184" />
     </linearGradient>
 
-    <filter id="drop-glow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55" />
+    <filter id="tray-shadow" x="-20%" y="-20%" width="145%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#141f3d" flood-opacity="0.46" />
     </filter>
-    <filter id="dia-glow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="#67e8ff" flood-opacity="0.45" />
+
+    <filter id="float-shadow" x="-30%" y="-30%" width="165%" height="175%">
+      <feDropShadow dx="-5" dy="16" stdDeviation="11" flood-color="#141e3b" flood-opacity="0.50" />
+    </filter>
+
+    <filter id="fruit-shadow" x="-25%" y="-25%" width="150%" height="155%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#1a1226" flood-opacity="0.30" />
+    </filter>
+
+    <filter id="star-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#fff4bf" flood-opacity="0.72" />
     </filter>
   </defs>
 
-  <!-- Outer Obsidian Squircle -->
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#obsidian-bg)" />
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#gold-aura)" />
+  <g >
+    
+    <!-- Full-bleed smooth twilight-sky background -->
+    <rect x="0" y="0" width="512" height="512" fill="url(#bg-sky)" />
+    <rect x="0" y="0" width="512" height="512" fill="url(#warm-halo)" />
+    <!-- Soft subtle atmospheric bokeh bubbles -->
+    <circle cx="96" cy="96" r="54" fill="#ffffff" fill-opacity="0.06" />
+    <circle cx="430" cy="410" r="68" fill="#ffe6a8" fill-opacity="0.06" />
+    <circle cx="424" cy="92" r="32" fill="#fff7d6" fill-opacity="0.08" />
+    <circle cx="88" cy="422" r="38" fill="#8bc2ff" fill-opacity="0.07" />
+    
 
-  <!-- Subtle architectural diagonal grid sheen -->
-  <g opacity="0.08" stroke="#f2c96b" stroke-width="1.5">
-    <path d="M120 40 L40 120 M472 120 L392 40 M40 392 L120 472 M392 472 L472 392" />
-  </g>
+    <!-- Hero Centerpiece (optically centered inside Android 66dp safe circle when heroScale < 1) -->
+    <g transform="translate(250, 262) scale(1) translate(-256, -256)">
+      <!-- Slightly tilted cozy puzzle board -->
+      <g transform="rotate(-4.2 256 260)">
+        <!-- Board 3D wooden-ceramic underside thickness + shadow -->
+        <g filter="url(#tray-shadow)">
+          <rect x="102" y="114" width="308" height="308" rx="54" fill="#8f6234" />
+          <rect x="102" y="102" width="308" height="308" rx="54" fill="url(#tray-rim)" />
+          <!-- Top sunlit bevel highlight on board rim -->
+          <rect x="105" y="105" width="302" height="302" rx="51"
+                fill="none" stroke="#fffaf0" stroke-opacity="0.78" stroke-width="3.5" />
+        </g>
 
-  <!-- Golden Filigree Outer & Inner Rims -->
-  <rect
-    x="22"
-    y="22"
-    width="468"
-    height="468"
-    rx="106"
-    stroke="url(#gold-rim)"
-    stroke-width="10"
-  />
-  <rect
-    x="42"
-    y="42"
-    width="428"
-    height="428"
-    rx="88"
-    stroke="url(#gold-rim-inner)"
-    stroke-width="2.5"
-    stroke-dasharray="14 6"
-  />
+        <!-- Recessed dark-slate puzzle well -->
+        <rect x="118" y="118" width="276" height="276" rx="38" fill="url(#tray-well)" />
+        <rect x="119.5" y="119.5" width="273" height="273" rx="36.5"
+              fill="none" stroke="#131b30" stroke-opacity="0.65" stroke-width="3" />
 
-  <!-- Filigree Corner Accents -->
-  <g fill="url(#gold-rim)">
-    <polygon points="88,74 96,82 88,90 80,82" />
-    <polygon points="424,74 432,82 424,90 416,82" />
-    <polygon points="88,422 96,430 88,438 80,430" />
-    <polygon points="424,422 432,430 424,438 416,430" />
-  </g>
+        <!-- Subtle recessed golden snap target socket at top-right (0,2) -->
+        <rect x="304" y="128" width="80" height="80" rx="19"
+              fill="#35466e" stroke="#ffd86b" stroke-opacity="0.78" stroke-width="3.2" stroke-dasharray="9 6" />
+        <rect x="312" y="136" width="64" height="64" rx="13"
+              fill="#ffd86b" fill-opacity="0.16" />
 
-  <!-- Royal Crown T-Block Base (4-cell Inverted-T Tetris Jewel Pedestal) -->
-  <g filter="url(#drop-glow)">
-    <!-- Left Base Cell -->
-    <g transform="translate(114, 308)">
-      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
-      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
-      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
+        <!-- Row 0: Warm Coral pair (0,0 with Strawberry, 0,1 crisp carved coral) -->
+        
+      <g transform="translate(128, 128)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#a6263c" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-coral-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#ffd9de" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-coral-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+    <g transform="translate(40, 42) scale(1.18)" filter="url(#fruit-shadow)">
+      <!-- Berry body (plump sweet rounded heart-berry) -->
+      <path d="M 0,-13 C 14,-13 21,-3 18,10 C 15,21 6,27 0,27 C -6,27 -15,21 -18,10 C -21,-3 -14,-13 0,-13 Z"
+            fill="url(#berry-grad)" stroke="#9e1429" stroke-width="1.5" />
+      <!-- Soft rosy sheen -->
+      <ellipse cx="-7" cy="1" rx="4.5" ry="7.5" transform="rotate(-18 -7 1)" fill="#ff9eb0" fill-opacity="0.58" />
+      <!-- Sweet golden-cream seeds -->
+      <g fill="#ffeba3">
+        <ellipse cx="-7" cy="2" rx="1.6" ry="2.5" transform="rotate(-14 -7 2)" />
+        <ellipse cx="0" cy="4" rx="1.6" ry="2.5" />
+        <ellipse cx="7" cy="2" rx="1.6" ry="2.5" transform="rotate(14 7 2)" />
+        <ellipse cx="-4.5" cy="12" rx="1.5" ry="2.4" transform="rotate(-10 -4.5 12)" />
+        <ellipse cx="4.5" cy="12" rx="1.5" ry="2.4" transform="rotate(10 4.5 12)" />
+        <ellipse cx="0" cy="19" rx="1.4" ry="2.2" />
+      </g>
+      <!-- Fresh leafy emerald crown -->
+      <path d="M -14,-11 C -9,-19 -3,-16 0,-12 C 3,-16 9,-19 14,-11 C 9,-9 5,-10 0,-7 C -5,-10 -9,-9 -14,-11 Z"
+            fill="url(#leaf-grad)" stroke="#1e7538" stroke-width="1.25" stroke-linejoin="round" />
+      <path d="M -8,-14 C -4,-19 4,-19 8,-14 C 4,-12 -4,-12 -8,-14 Z"
+            fill="#8ff296" fill-opacity="0.68" />
+      <!-- Little cute stem -->
+      <path d="M 0,-14 Q 1,-20 5,-22" stroke="#2f8f47" stroke-width="2.9" stroke-linecap="round" fill="none" />
     </g>
+  
+      </g>
+    
+        
+      <g transform="translate(216, 128)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#a6263c" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-coral-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#ffd9de" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-coral-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+      </g>
+    
 
-    <!-- Center Base Cell -->
-    <g transform="translate(212, 308)">
-      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
-      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
-      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
-      <!-- Engraved Aurelia Royal Star -->
-      <polygon
-        points="44,24 49,38 64,39 52,48 56,62 44,54 32,62 36,48 24,39 39,38"
-        fill="#fff8d6"
-        stroke="#8d5509"
-        stroke-width="1.5"
-        stroke-linejoin="round"
-      />
+        <!-- Row 1: Fresh Emerald (1,0), Cheerful Sky (1,1), Sweet Plum (1,2) -->
+        
+      <g transform="translate(128, 216)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#1c7843" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-emerald-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#d6ffe4" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-emerald-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+      </g>
+    
+        
+      <g transform="translate(216, 216)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#1f539e" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-sky-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#d9eeff" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-sky-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+      </g>
+    
+        
+      <g transform="translate(304, 216)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#543094" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-plum-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#efe3ff" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-plum-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+      </g>
+    
+
+        <!-- Row 2: Fresh Emerald with Pear (2,0), Fresh Emerald (2,1), Sweet Plum with Orange (2,2) -->
+        
+      <g transform="translate(128, 304)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#1c7843" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-emerald-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#d6ffe4" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-emerald-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+    <g transform="translate(40, 42) scale(1.16)" filter="url(#fruit-shadow)">
+      <!-- Plump teardrop pear body -->
+      <path d="M 0,-17 C 7,-17 10,-11 11,-5 C 12,1 19,6 18,15 C 17,23 9,27 0,27 C -9,27 -17,23 -18,15 C -19,6 -12,1 -11,-5 C -10,-11 -7,-17 0,-17 Z"
+            fill="url(#pear-grad)" stroke="#2d7a2c" stroke-width="1.5" />
+      <!-- Soft sunlit highlight -->
+      <ellipse cx="-6.5" cy="9" rx="4.2" ry="7.8" transform="rotate(-14 -6.5 9)" fill="#f0ffad" fill-opacity="0.64" />
+      <!-- Rosy warm cheek blush on pear -->
+      <ellipse cx="7.5" cy="13" rx="5.5" ry="5" fill="#ffb86c" fill-opacity="0.40" />
+      <!-- Cute stem -->
+      <path d="M 0,-16 Q 1,-23 5,-25" stroke="#784c24" stroke-width="3.0" stroke-linecap="round" fill="none" />
+      <!-- Crisp mint leaf -->
+      <path d="M 2,-20 C 10,-25 18,-21 16,-14 C 11,-13 5,-15 2,-20 Z"
+            fill="url(#leaf-grad)" stroke="#1e7538" stroke-width="1.15" />
     </g>
-
-    <!-- Right Base Cell -->
-    <g transform="translate(310, 308)">
-      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
-      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
-      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.22" />
+  
+      </g>
+    
+        
+      <g transform="translate(216, 304)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#1c7843" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-emerald-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#d6ffe4" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-emerald-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+      </g>
+    
+        
+      <g transform="translate(304, 304)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="80" height="80" rx="19" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="80" height="80" rx="19" fill="#543094" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="80" height="80" rx="19" fill="url(#pal-plum-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="77" height="77" rx="17.5"
+          fill="none" stroke="#efe3ff" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="62" height="62" rx="14"
+          fill="url(#pal-plum-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q33.6 11 59 16
+                 Q33.6 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+    <g transform="translate(40, 42) scale(1.16)" filter="url(#fruit-shadow)">
+      <!-- Round juicy tangerine body -->
+      <circle cx="0" cy="4" r="19" fill="url(#orange-grad)" stroke="#b8530b" stroke-width="1.5" />
+      <!-- Soft sunny crescent highlight -->
+      <ellipse cx="-7.5" cy="-2" rx="4.8" ry="8" transform="rotate(-30 -7.5 -2)" fill="#fff2b5" fill-opacity="0.60" />
+      <!-- Tiny citrus texture dimples -->
+      <g fill="#c95e0c" fill-opacity="0.38">
+        <circle cx="9" cy="9" r="1.3" />
+        <circle cx="5" cy="14" r="1.2" />
+        <circle cx="12" cy="3" r="1.1" />
+      </g>
+      <!-- Top calyx dimple & stem -->
+      <path d="M 0,-14 Q 0,-20 -3,-23" stroke="#6e451e" stroke-width="2.9" stroke-linecap="round" fill="none" />
+      <!-- Cute bright citrus leaf -->
+      <path d="M 1,-15 C 9,-23 19,-20 17,-12 C 11,-10 5,-11 1,-15 Z"
+            fill="url(#leaf-grad)" stroke="#1e7538" stroke-width="1.15" />
     </g>
+  
+      </g>
+    
+      </g>
 
-    <!-- Crown Spire Pedestal Cell (Center Upper) -->
-    <g transform="translate(212, 210)">
-      <rect width="88" height="88" rx="18" fill="url(#block-gold)" stroke="#fff3c4" stroke-width="2.5" />
-      <rect x="13" y="13" width="62" height="62" rx="11" fill="url(#block-gold-table)" stroke="#fff7d6" stroke-opacity="0.55" stroke-width="1.6" />
-      <path d="M10 18 C10 12 16 8 24 8 H68 L14 62 Z" fill="#ffffff" fill-opacity="0.24" />
+      <!-- Hero Floating / Snapping-In Sunny Golden Block (joyful puzzle storytelling!) -->
+      <g transform="translate(318, 92) rotate(9.5 42 42)" filter="url(#float-shadow)">
+        
+      <g transform="translate(0, 0)">
+        <!-- Soft base shadow into well -->
+        <rect x="0" y="6" width="84" height="84" rx="20" fill="#141c33" fill-opacity="0.48" />
+        <!-- Plump 3D bottom thickness lip -->
+        <rect x="0" y="5" width="84" height="84" rx="20" fill="#b06609" />
+        <!-- Main sculpted 4-facet beveled body -->
+        <rect x="0" y="0" width="84" height="84" rx="20" fill="url(#pal-gold-body)" />
+        <!-- Top-left sunlit bevel rim -->
+        <rect x="1.5" y="1.5" width="81" height="81" rx="18.5"
+          fill="none" stroke="#fff9d6" stroke-opacity="0.58" stroke-width="2.2" />
+        <!-- Inner velvety pillow dome -->
+        <rect x="9" y="9" width="66" height="66" rx="15"
+          fill="url(#pal-gold-dome)" />
+        <!-- Soft top-left cushion specular pill -->
+        <path d="M17 15 Q35.28 11 63 16
+                 Q35.28 21 17 20 Z"
+              fill="#ffffff" fill-opacity="0.34" />
+        <!-- Tiny warm corner catchlight dot -->
+        <circle cx="17" cy="17" r="3.4" fill="#ffffff" fill-opacity="0.45" />
+        
+    <g transform="translate(42, 42)" filter="url(#star-glow)">
+      <path d="M 0,-23 C 3,-6.5 6.5,-3 23,0 C 6.5,3 3,6.5 0,23 C -3,6.5 -6.5,3 -23,0 C -6.5,-3 -3,-6.5 0,-23 Z"
+            fill="url(#cream-star)" stroke="#c77708" stroke-opacity="0.36" stroke-width="1.5" stroke-linejoin="round" />
+      <circle cx="0" cy="0" r="5" fill="#ffffff" fill-opacity="0.78" />
+    </g>
+  
+      </g>
+    
+      </g>
+
+      <!-- Sweet Warm Cream-Gold Starlight Sparkles cleanly framing the snapping gold piece -->
+      <g>
+        <!-- Top-right main sparkle -->
+        <path d="M 418,64 L 422,78 L 436,82 L 422,86 L 418,100 L 414,86 L 400,82 L 414,78 Z"
+              fill="#fff9db" />
+        <!-- Upper-left delicate sparkle -->
+        <path d="M 288,62 L 290.8,71.5 L 300,74.3 L 290.8,77.1 L 288,86.6 L 285.2,77.1 L 276,74.3 L 285.2,71.5 Z"
+              fill="#ffe48f" />
+        <!-- Right-side delicate sparkle -->
+        <path d="M 432,178 L 434.4,186 L 442.4,188.4 L 434.4,190.8 L 432,198.8 L 429.6,190.8 L 421.6,188.4 L 429.6,186 Z"
+              fill="#fff5cc" />
+        <!-- Tiny warm golden glint dots (positioned cleanly outside board rim) -->
+        <circle cx="72" cy="142" r="5.5" fill="#fff3c4" fill-opacity="0.88" />
+        <circle cx="430" cy="226" r="4.5" fill="#ffe082" fill-opacity="0.86" />
+        <circle cx="96" cy="406" r="5" fill="#d2e9ff" fill-opacity="0.76" />
+      </g>
     </g>
   </g>
-
-  <!-- Crown Flank Points (Golden Prongs) -->
-  <path
-    d="M126 296 L106 202 L176 244 L212 204 M386 296 L406 202 L336 244 L300 204"
-    stroke="url(#gold-rim)"
-    stroke-width="11"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    fill="none"
-  />
-  <circle cx="106" cy="196" r="11" fill="url(#gold-rim)" stroke="#fff5cc" stroke-width="2" />
-  <circle cx="406" cy="196" r="11" fill="url(#gold-rim)" stroke="#fff5cc" stroke-width="2" />
-
-  <!-- Radiant 3D Faceted Centerpiece Diamond -->
-  <g filter="url(#dia-glow)">
-    <polygon points="200,104 312,104 294,132 218,132" fill="#f2feff" />
-    <polygon points="200,104 218,132 198,176 146,176" fill="url(#dia-crown-l)" />
-    <polygon points="312,104 366,176 314,176 294,132" fill="url(#dia-crown-r)" />
-    <polygon points="218,132 294,132 314,176 198,176" fill="url(#dia-table)" />
-
-    <polygon points="146,176 198,176 256,304" fill="url(#dia-pav-l)" />
-    <polygon points="198,176 314,176 256,304" fill="url(#dia-pav-m)" />
-    <polygon points="314,176 366,176 256,304" fill="url(#dia-pav-r)" />
-
-    <polygon points="218,132 256,176 198,176" fill="#ffffff" fill-opacity="0.65" />
-    <polygon points="198,176 256,176 256,304" fill="#ffffff" fill-opacity="0.18" />
-
-    <path
-      d="M200 104 H312 L366 176 L256 304 L146 176 Z"
-      stroke="#e8fcff"
-      stroke-width="3.5"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M146 176 H366 M198 176 L218 132 H294 L314 176 M198 176 L256 304 L314 176"
-      stroke="#ffffff"
-      stroke-opacity="0.58"
-      stroke-width="2"
-    />
-  </g>
-
-  <!-- Prismatic 4-Point Sparkle Glints -->
-  <path
-    d="M174 114 L179 131 L196 136 L179 141 L174 158 L169 141 L152 136 L169 131 Z"
-    fill="#ffffff"
-  />
-  <path
-    d="M350 108 L353.5 119 L364.5 122.5 L353.5 126 L350 137 L346.5 126 L335.5 122.5 L346.5 119 Z"
-    fill="#ffe9a6"
-  />
-  <path
-    d="M256 64 L259 75 L270 78 L259 81 L256 92 L253 81 L242 78 L253 75 Z"
-    fill="#fff6d4"
-  />
 </svg>
