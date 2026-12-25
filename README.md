@@ -33,7 +33,11 @@ cd android
 .\gradlew.bat bundleRelease
 ```
 
-Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/aurelia-block-puzzle-v1.0.0-release.aab`).
+Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/aurelia-block-puzzle-v1.0.1-release.aab`).
 
 ## Sürüm Notları
-- [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md)
+- [RELEASE_NOTES_v1.0.1.md](./RELEASE_NOTES_v1.0.1.md) (Güncel · `versionCode 2`)
+- [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md) (`versionCode 1`)
+
+## Geliştirme Yol Haritası Raporu
+- [AURELIA_10_Ajan_Gelistirme_Raporu.pdf](./AURELIA_10_Ajan_Gelistirme_Raporu.pdf) — 10 uzman ajanın kapsamlı kod denetimi ve 30 görselli geliştirme raporu (10 sayfa)
