@@ -1,4 +1,4 @@
-# Block Boom — v1.0.0 (versionCode 1) · Google Play Store Release Notes (All 84 Locales) & Listings
+# Block Boom — v1.0.0 (versionCode 1) · Google Play Store Release Notes (All 86 Official Locales) & Listings
 
 - **App Name**: `Block Boom`
 - **Application ID**: `com.blockboom.puzzle`
@@ -11,7 +11,7 @@
 
 ---
 
-## 1. Google Play Console — Ready-to-Paste Release Notes (All 84 Official Locales · Each ≤ 500 chars)
+## 1. Google Play Console — Ready-to-Paste Release Notes (All 86 Official Locales · Each ≤ 500 chars)
 
 > Copy & paste this entire XML block directly into **Google Play Console → Production / Testing → Release notes**:
 
@@ -280,14 +280,30 @@ Block Boom v1.0.0 آ گیا ہے!
 • 5 حالت بازی: ماجراجویی، بی‌نهایت، جدول 9×9، تقویم روزانه و چالش 2 دقیقه‌ای
 • روان 60–120 فریم و مناسب خانواده: آفلاین، تم‌های مات و موسیقی خاموش پیش‌فرض
 </fa>
-<uz>
-Block Boom v1.0.0 chiqdi!
+<fa-AE>
+نسخه 1.0.0 بازی Block Boom منتشر شد!
 
-• Jonli ramkasiz qahramonlar: Quvnoq 5×5 bomba, ↔/↕ oʻqlar, prizma, 2× va 5 meva qoʻl silkitadi, koʻz qisadi va shishib portlaydi!
-• 4 Mozaika dunyosi va 120 bosqich: Shinam uy, Mayoq, Qalʼa va Qirollik saroyi
-• 5 Oʻyin rejimi: Sarguzasht, Cheksiz, 9×9 jadval, Kunlik taqvim va 2 daq Tezkor
-• Ravon 60–120 FPS va oilaviy: Oflayn oʻyin, mat mavzular, musiqa sukut boʻyicha oʻchiq
-</uz>
+• شخصیت‌های زنده بدون قاب: بمب بامزه 5×5، پیکان‌های ↔/↕، منشور، 2× و 5 میوه دست تکان می‌دهند، چشمک می‌زنند و شادمانه منفجر می‌شوند!
+• 4 دنیای موزاییکی و 120 مرحله: خانه دنج، فانوس دریایی، قلعه و کاخ سلطنتی
+• 5 حالت بازی: ماجراجویی، بی‌نهایت، جدول 9×9، تقویم روزانه و چالش 2 دقیقه‌ای
+• روان 60–120 فریم و مناسب خانواده: آفلاین، تم‌های مات و موسیقی خاموش پیش‌فرض
+</fa-AE>
+<fa-AF>
+نسخه 1.0.0 بازی Block Boom منتشر شد!
+
+• شخصیت‌های زنده بدون قاب: بمب بامزه 5×5، تیرهای ↔/↕، منشور، 2× و 5 میوه دست تکان می‌دهند، چشمک می‌زنند و شادمانه منفجر می‌شوند!
+• 4 دنیای موزاییکی و 120 مرحله: خانه دنج، فانوس دریایی، قلعه و قصر سلطنتی
+• 5 حالت بازی: ماجراجویی، بی‌نهایت، جدول 9×9، تقویم روزانه و چالش 2 دقیقه‌ای
+• روان 60–120 فریم و مناسب خانواده: آفلاین، تم‌های مات و موسیقی خاموش پیش‌فرض
+</fa-AF>
+<fa-IR>
+نسخه 1.0.0 بازی Block Boom منتشر شد!
+
+• شخصیت‌های زنده بدون قاب: بمب بامزه 5×5، پیکان‌های ↔/↕، منشور، 2× و 5 میوه دست تکان می‌دهند، چشمک می‌زنند و شادمانه منفجر می‌شوند!
+• 4 دنیای موزاییکی و 120 مرحله: خانه دنج، فانوس دریایی، قلعه و کاخ سلطنتی
+• 5 حالت بازی: ماجراجویی، بی‌نهایت، جدول 9×9، تقویم روزانه و چالش 2 دقیقه‌ای
+• روان 60–120 فریم و مناسب خانواده: آفلاین، تم‌های مات و موسیقی خاموش پیش‌فرض
+</fa-IR>
 <kk>
 Block Boom v1.0.0 жарық көрді!
 
@@ -336,6 +352,14 @@ Block Boom v1.0.0 a sosit!
 • 5 Moduri de joc: Aventură, Infinit, Grilă 9×9, Calendar zilnic și Blitz 2 min
 • Fluid 60–120 FPS pentru familie: Offline, teme mate și muzică oprită implicit
 </ro>
+<rm>
+Block Boom v1.0.0 è arrivà!
+
+• Figuras vivas senza ur: Bumba 5×5, frizzas ↔/↕, prisma, 2× e 5 fritgs fan segn, clignan ils egls e scrottan cun legria!
+• 4 Munds da mosaic e 120 nivels: Chasa miaivla, Tur da glisch, Chastè e Palaz roial
+• 5 Modos da gieus: Aventura, Infinit, 9×9, Chalender dal di e Blitz da 2 min
+• Fluent 60–120 FPS per famiglias: Offline, temas mats e musica deactivada da standard
+</rm>
 <sv-SE>
 Block Boom v1.0.0 är här!
 
@@ -680,14 +704,6 @@ Block Boom v1.0.0 వచ్చేసింది!
 • 5 గేమ్ మోడ్‌లు: అడ్వెంచర్, ఎండ్‌లెస్, 9×9 గ్రిడ్, డైలీ క్యాలెండర్ & 2-నిమిషాల బ్లిట్జ్
 • స్మూత్ 60–120 FPS కుటుంబానికి అనుకూలం: ఆఫ్‌లైన్ ఆట, మ్యాట్ థీమ్‌లు, సంగీతం డిఫాల్ట్‌గా ఆఫ్
 </te-IN>
-<zu>
-I-Block Boom v1.0.0 isifikile!
-
-• Abalingiswa Abaphilayo Abangenamngcele: Ibhomu elihle 5×5, imicibisholo ↔/↕, i-prism, 2× nezithelo ezi-5 bayavayiza, bacwayize futhi baqhume ngenjabulo!
-• Imihlaba Emi-4 Nezigaba Eziyi-120: Indlu Enhle, Indlu Yokukhanya, Inqaba neSigodlo
-• Izindlela Ezi-5 Zokudlala: Uhambo, Okungapheli, Igridi 9×9, Ikhalenda Lansuku Zonke & I-Blitz Yemizuzu Emi-2
-• Bushelelezi 60–120 FPS Komndeni: Dlala ngaphandle kwe-inthanethi, umculo uvaliwe ekuqaleni
-</zu>
 ```
 
 ---
