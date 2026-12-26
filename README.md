@@ -42,7 +42,13 @@ cd android
 Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/block-boom-v1.0.0-release.aab`).
 
 ## Sürüm Notları (Tüm Google Play Locale'leri)
-- [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md) (`v1.0.0` · `versionCode 1` · Tüm Google Play Console locale'leri için hazır `<locale>...</locale>` sürüm notları ve mağaza metinleri)
+- [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md) (`v1.0.0` · `versionCode 1` · Tüm 86 resmi Google Play Console locale'i için hazır `<locale>...</locale>` sürüm notları ve mağaza metinleri)
+
+## Yasal Sayfalar (`docs/` · GitHub Pages Hazır)
+- **Genel Bakış**: [docs/index.html](./docs/index.html) → `https://halilceliksu.github.io/blockpuzzle/`
+- **Gizlilik Politikası (Privacy Policy)**: [docs/privacy-policy.html](./docs/privacy-policy.html) → `https://halilceliksu.github.io/blockpuzzle/privacy-policy.html`
+- **Kullanım Koşulları (Terms & Conditions)**: [docs/terms-and-conditions.html](./docs/terms-and-conditions.html) → `https://halilceliksu.github.io/blockpuzzle/terms-and-conditions.html`
+- **Hesap ve Veri Silme (Delete Account)**: [docs/delete-account.html](./docs/delete-account.html) → `https://halilceliksu.github.io/blockpuzzle/delete-account.html`
 
 ## Geliştirme Yol Haritası Raporu
 - [AURELIA_10_Ajan_Gelistirme_Raporu.pdf](./AURELIA_10_Ajan_Gelistirme_Raporu.pdf) — 10 uzman ajanın kapsamlı kod denetimi ve 30 görselli geliştirme raporu (10 sayfa)
