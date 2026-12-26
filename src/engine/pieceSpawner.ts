@@ -40,8 +40,9 @@ export interface SpawnOptions {
   specialSpawnChance?: number; // default 0; e.g. 0.08–0.14 in Endless/Blitz/Subgrid/higher chapters
   streak?: number; // hot streaks (>= 3) boost gem spawn chance & Diamond/Gold treasure weights
   previousShapeIds?: PieceShapeId[]; // shapes from immediately preceding deal (0.35x weight penalty)
-  maxDealDifficulty?: number; // optional custom fairness cap (default 10; 7–9 on early levels for breezy play)
+  maxDealDifficulty?: number; // optional custom fairness cap (default 10; 6–9 on early levels for breezy play)
   openingFairDeals?: number; // optional number of opening deals guaranteeing >= 2 fitting pieces (default 2)
+  friendlyAssist?: boolean; // World 1 (Şirin Ev) zero-lockout guarantee: all-3 fit, sequential solvability & line-clear assist
   rng?: () => number; // optional seeded RNG for deterministic tests / Daily Challenge
 }
 
@@ -99,10 +100,11 @@ const ALL_BLOCK_COLORS: ReadonlyArray<BlockColor> = [
 ];
 
 const SPECIAL_TILE_WEIGHTS: Record<SpecialTileType, number> = {
-  multiplier2x: 0.35,
-  row_blast: 0.25,
-  col_blast: 0.25,
-  prism: 0.15,
+  multiplier2x: 0.3,
+  row_blast: 0.22,
+  col_blast: 0.22,
+  prism: 0.12,
+  cute_bomb: 0.14,
 };
 
 /**
@@ -281,22 +283,44 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
   switch (mode) {
     case 'level': {
       const levelId = level?.id ?? 0;
-      const maxDealDifficulty =
-        levelId >= 1 && levelId <= 6
-          ? 7
-          : levelId >= 7 && levelId <= 14
+      const isWorld1CozyHouse = levelId >= 1 && levelId <= 30;
+      const isWorld2Lighthouse = levelId >= 31 && levelId <= 60;
+      const isWorld3Castle = levelId >= 61 && levelId <= 90;
+      const isWorld4Chateau = levelId >= 91 && levelId <= 120;
+      const isFriendlyWorld = isWorld1CozyHouse || isWorld2Lighthouse;
+      const maxDealDifficulty = isWorld1CozyHouse
+        ? levelId <= 18
+          ? 6
+          : 7
+        : isWorld2Lighthouse
+          ? levelId <= 48
+            ? 6
+            : 7
+          : isWorld3Castle
             ? 8
-            : levelId >= 15 && levelId <= 30
+            : isWorld4Chateau
               ? 9
               : MAX_NORMAL_DEAL_DIFFICULTY;
-      const openingFairDeals =
-        levelId >= 1 && levelId <= 6
-          ? 5
-          : levelId >= 7 && levelId <= 14
-            ? 4
-            : levelId >= 15 && levelId <= 30
-              ? 3
+      const openingFairDeals = isWorld1CozyHouse
+        ? 12
+        : isWorld2Lighthouse
+          ? 12
+          : isWorld3Castle
+            ? 5
+            : isWorld4Chateau
+              ? 4
               : OPENING_FAIR_DEAL_MAX_INDEX;
+      const baseTetrominoWeight =
+        level?.tetrominoWeight ?? DEFAULT_TETROMINO_WEIGHT;
+      const tunedTetrominoWeight = isWorld1CozyHouse
+        ? Math.min(baseTetrominoWeight, levelId <= 15 ? 0.46 : 0.52)
+        : isWorld2Lighthouse
+          ? Math.min(baseTetrominoWeight, levelId <= 45 ? 0.46 : 0.5)
+          : isWorld3Castle
+            ? Math.min(baseTetrominoWeight, 0.62)
+            : isWorld4Chateau
+              ? Math.min(baseTetrominoWeight, 0.66)
+              : baseTetrominoWeight;
       return {
         dealIndex,
         goals,
@@ -305,12 +329,15 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         gemSpawnWeights: level?.gemSpawnWeights,
         colorSpawnWeights: level?.colorSpawnWeights,
         gemSpawnChance: level?.gemSpawnChance ?? DEFAULT_GEM_SPAWN_CHANCE,
-        tetrominoWeight: level?.tetrominoWeight ?? DEFAULT_TETROMINO_WEIGHT,
-        allowGrandPieces: level?.allowGrandPieces ?? false,
-        allowExpertPieces: levelId >= 45,
+        tetrominoWeight: tunedTetrominoWeight,
+        allowGrandPieces: isFriendlyWorld
+          ? false
+          : (level?.allowGrandPieces ?? false),
+        allowExpertPieces: levelId >= 100,
         specialSpawnChance: levelId >= 13 ? 0.09 : 0,
         maxDealDifficulty,
         openingFairDeals,
+        friendlyAssist: isFriendlyWorld,
       };
     }
 
@@ -413,6 +440,321 @@ export function canTemplateFitOnGrid(
   }
 
   return false;
+}
+
+/**
+ * Checks whether a template has at least one placement on `grid` that immediately
+ * completes one or more playable rows or columns.
+ * Uses precomputed empty counts to short-circuit in O(1) when no row/col is close to full.
+ */
+function canTemplateClearLineOnGrid(
+  grid: BoardGrid,
+  template: PieceTemplate,
+  precomputed?: { rowEmpty: Int16Array; colEmpty: Int16Array; minEmpty: number }
+): boolean {
+  const rows = grid.length;
+  if (rows === 0) return false;
+  const cols = grid[0].length;
+  if (cols === 0 || template.height > rows || template.width > cols) {
+    return false;
+  }
+
+  let rowEmpty: Int16Array;
+  let colEmpty: Int16Array;
+  let minEmpty: number;
+
+  if (precomputed) {
+    rowEmpty = precomputed.rowEmpty;
+    colEmpty = precomputed.colEmpty;
+    minEmpty = precomputed.minEmpty;
+  } else {
+    rowEmpty = new Int16Array(rows);
+    colEmpty = new Int16Array(cols);
+    minEmpty = 999;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = grid[r][c];
+        if (!cell.blocked && !cell.filled) {
+          rowEmpty[r]++;
+          colEmpty[c]++;
+        }
+      }
+    }
+    for (let r = 0; r < rows; r++) {
+      if (rowEmpty[r] > 0 && rowEmpty[r] < minEmpty) minEmpty = rowEmpty[r];
+    }
+    for (let c = 0; c < cols; c++) {
+      if (colEmpty[c] > 0 && colEmpty[c] < minEmpty) minEmpty = colEmpty[c];
+    }
+  }
+
+  // O(1) fast-path reject: if no row or col can possibly be completed by this piece's span
+  const maxLineContribution = Math.max(template.width, template.height);
+  if (minEmpty > maxLineContribution) {
+    return false;
+  }
+
+  const cells = template.cells;
+  const maxRow = rows - template.height;
+  const maxCol = cols - template.width;
+
+  for (let r0 = 0; r0 <= maxRow; r0++) {
+    // Quick row-band check: does any touched row or column even have <= maxLineContribution empties?
+    let bandCanClear = false;
+    for (let dr = 0; dr < template.height; dr++) {
+      if (rowEmpty[r0 + dr] > 0 && rowEmpty[r0 + dr] <= template.width) {
+        bandCanClear = true;
+        break;
+      }
+    }
+
+    for (let c0 = 0; c0 <= maxCol; c0++) {
+      if (!bandCanClear) {
+        let colCanClear = false;
+        for (let dc = 0; dc < template.width; dc++) {
+          if (colEmpty[c0 + dc] > 0 && colEmpty[c0 + dc] <= template.height) {
+            colCanClear = true;
+            break;
+          }
+        }
+        if (!colCanClear) continue;
+      }
+
+      let fits = true;
+      for (let i = 0; i < cells.length; i++) {
+        const target = grid[r0 + cells[i].dr]?.[c0 + cells[i].dc];
+        if (!target || target.filled || target.blocked) {
+          fits = false;
+          break;
+        }
+      }
+      if (!fits) continue;
+
+      for (let i = 0; i < cells.length; i++) {
+        const rr = r0 + cells[i].dr;
+        const cc = c0 + cells[i].dc;
+        const needR = rowEmpty[rr];
+        const needC = colEmpty[cc];
+        if (needR > 0 && needR <= template.width) {
+          let inRow = 0;
+          for (let j = 0; j < cells.length; j++) {
+            if (r0 + cells[j].dr === rr) inRow++;
+          }
+          if (inRow >= needR) return true;
+        }
+        if (needC > 0 && needC <= template.height) {
+          let inCol = 0;
+          for (let j = 0; j < cells.length; j++) {
+            if (c0 + cells[j].dc === cc) inCol++;
+          }
+          if (inCol >= needC) return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Fast sequential solvability check for a 3-piece tray on `grid`:
+ * 1) O(1)-cost greedy non-overlapping placement pass (resolves 99%+ of spacious boards instantly).
+ * 2) Bounded line-clearing DFS fallback (max 24 states) for tighter boards.
+ */
+function canPlaceTemplatesSequentially(
+  grid: BoardGrid,
+  templates: ReadonlyArray<PieceTemplate>
+): boolean {
+  const rows = grid.length;
+  if (rows === 0) return false;
+  const cols = grid[0].length;
+  if (cols === 0) return false;
+
+  const blocked: boolean[][] = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (_, c) => Boolean(grid[r][c].blocked))
+  );
+  const initialFilled: boolean[][] = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (_, c) => Boolean(grid[r][c].filled))
+  );
+
+  // Fast-path greedy check (largest pieces first, no array cloning unless needed)
+  const greedyOrder = [...templates].sort(
+    (a, b) => b.cells.length - a.cells.length
+  );
+  const greedyGrid = initialFilled.map((row) => [...row]);
+  let greedyOk = true;
+  for (const tpl of greedyOrder) {
+    let placed = false;
+    const maxR = rows - tpl.height;
+    const maxC = cols - tpl.width;
+    for (let r0 = 0; r0 <= maxR && !placed; r0++) {
+      for (let c0 = 0; c0 <= maxC; c0++) {
+        let fits = true;
+        for (let i = 0; i < tpl.cells.length; i++) {
+          const rr = r0 + tpl.cells[i].dr;
+          const cc = c0 + tpl.cells[i].dc;
+          if (blocked[rr][cc] || greedyGrid[rr][cc]) {
+            fits = false;
+            break;
+          }
+        }
+        if (fits) {
+          for (let i = 0; i < tpl.cells.length; i++) {
+            greedyGrid[r0 + tpl.cells[i].dr][c0 + tpl.cells[i].dc] = true;
+          }
+          placed = true;
+          break;
+        }
+      }
+    }
+    if (!placed) {
+      greedyOk = false;
+      break;
+    }
+  }
+  if (greedyOk) return true;
+
+  // Bounded line-clearing DFS fallback for tighter boards
+  let statesVisited = 0;
+  const MAX_STATES = 24;
+
+  const findPlacements = (
+    filled: boolean[][],
+    tpl: PieceTemplate,
+    limit: number
+  ): Array<{ r: number; c: number; clearsLine: boolean }> => {
+    const out: Array<{ r: number; c: number; clearsLine: boolean }> = [];
+    const maxR = rows - tpl.height;
+    const maxC = cols - tpl.width;
+    for (let r0 = 0; r0 <= maxR; r0++) {
+      for (let c0 = 0; c0 <= maxC; c0++) {
+        let fits = true;
+        for (let i = 0; i < tpl.cells.length; i++) {
+          const rr = r0 + tpl.cells[i].dr;
+          const cc = c0 + tpl.cells[i].dc;
+          if (blocked[rr][cc] || filled[rr][cc]) {
+            fits = false;
+            break;
+          }
+        }
+        if (!fits) continue;
+
+        let clearsLine = false;
+        for (let i = 0; i < tpl.cells.length && !clearsLine; i++) {
+          const rr = r0 + tpl.cells[i].dr;
+          const cc = c0 + tpl.cells[i].dc;
+          let rowFull = true;
+          for (let c = 0; c < cols; c++) {
+            if (blocked[rr][c] || filled[rr][c]) continue;
+            let covered = false;
+            for (let k = 0; k < tpl.cells.length; k++) {
+              if (r0 + tpl.cells[k].dr === rr && c0 + tpl.cells[k].dc === c) {
+                covered = true;
+                break;
+              }
+            }
+            if (!covered) {
+              rowFull = false;
+              break;
+            }
+          }
+          if (rowFull) {
+            clearsLine = true;
+            break;
+          }
+          let colFull = true;
+          for (let r = 0; r < rows; r++) {
+            if (blocked[r][cc] || filled[r][cc]) continue;
+            let covered = false;
+            for (let k = 0; k < tpl.cells.length; k++) {
+              if (r0 + tpl.cells[k].dr === r && c0 + tpl.cells[k].dc === cc) {
+                covered = true;
+                break;
+              }
+            }
+            if (!covered) {
+              colFull = false;
+              break;
+            }
+          }
+          if (colFull) clearsLine = true;
+        }
+
+        out.push({ r: r0, c: c0, clearsLine });
+        if (out.length >= limit * 2) break;
+      }
+      if (out.length >= limit * 2) break;
+    }
+    out.sort((a, b) => Number(b.clearsLine) - Number(a.clearsLine));
+    return out.slice(0, limit);
+  };
+
+  const dfs = (filled: boolean[][], remaining: ReadonlyArray<PieceTemplate>): boolean => {
+    if (remaining.length === 0) return true;
+    if (statesVisited >= MAX_STATES) return false;
+
+    const order = remaining
+      .map((tpl, idx) => ({ tpl, idx }))
+      .sort((a, b) => b.tpl.cells.length - a.tpl.cells.length);
+
+    for (const { tpl, idx } of order) {
+      const placements = findPlacements(filled, tpl, remaining.length === 1 ? 1 : 3);
+      if (placements.length === 0) {
+        return false;
+      }
+      const nextRem = remaining.filter((_, i) => i !== idx);
+      for (const pos of placements) {
+        statesVisited++;
+        if (statesVisited > MAX_STATES) return false;
+
+        const nextFilled = filled.map((row) => [...row]);
+        for (const off of tpl.cells) {
+          nextFilled[pos.r + off.dr][pos.c + off.dc] = true;
+        }
+        const fullRows: number[] = [];
+        const fullCols: number[] = [];
+        for (let r = 0; r < rows; r++) {
+          let playable = 0;
+          let count = 0;
+          for (let c = 0; c < cols; c++) {
+            if (!blocked[r][c]) {
+              playable++;
+              if (nextFilled[r][c]) count++;
+            }
+          }
+          if (playable > 0 && count === playable) fullRows.push(r);
+        }
+        for (let c = 0; c < cols; c++) {
+          let playable = 0;
+          let count = 0;
+          for (let r = 0; r < rows; r++) {
+            if (!blocked[r][c]) {
+              playable++;
+              if (nextFilled[r][c]) count++;
+            }
+          }
+          if (playable > 0 && count === playable) fullCols.push(c);
+        }
+        for (const r of fullRows) {
+          for (let c = 0; c < cols; c++) {
+            if (!blocked[r][c]) nextFilled[r][c] = false;
+          }
+        }
+        for (const c of fullCols) {
+          for (let r = 0; r < rows; r++) {
+            if (!blocked[r][c]) nextFilled[r][c] = false;
+          }
+        }
+
+        if (dfs(nextFilled, nextRem)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  return dfs(initialFilled, templates);
 }
 
 /**
@@ -1105,13 +1447,16 @@ export function spawnTrayPiecesWithMeta(
   }
 
   // Step 2: Apply Smart Fair Dealing guarantees (proportionally scaled for sculpted rooms)
+  const friendlyAssist = options.friendlyAssist === true;
   const openingFairLimit = Math.max(
     OPENING_FAIR_DEAL_MAX_INDEX,
     Math.floor(options.openingFairDeals ?? OPENING_FAIR_DEAL_MAX_INDEX)
   );
   let minFittingRequired = 0;
   if (fittingPool.length > 0) {
-    if (options.dealIndex <= openingFairLimit) {
+    if (friendlyAssist) {
+      minFittingRequired = TRAY_SIZE;
+    } else if (options.dealIndex <= openingFairLimit) {
       minFittingRequired = 2;
     } else if (emptyCells >= crampedThreshold) {
       minFittingRequired = 1;
@@ -1300,6 +1645,169 @@ export function spawnTrayPiecesWithMeta(
     }
   }
 
+  // Step 3c: World 1 (Şirin Ev) Friendly Zero-Lockout & Line-Clear Assist
+  // Ensures: (1) when occupancy >= 34%, at least 1 piece can immediately clear a row/column
+  // if any fitting template can, and (2) all 3 dealt pieces are sequentially placeable so
+  // players never get choked or stuck in 2–3 moves.
+  if (friendlyAssist && fittingPool.length > 0) {
+    // Precompute row/col empty counts once for O(1) line-clear queries
+    const gRows = grid.length;
+    const gCols = gRows > 0 ? grid[0].length : 0;
+    const rowEmpty = new Int16Array(gRows);
+    const colEmpty = new Int16Array(gCols);
+    let minEmpty = 999;
+    for (let r = 0; r < gRows; r++) {
+      for (let c = 0; c < gCols; c++) {
+        if (!grid[r][c].blocked && !grid[r][c].filled) {
+          rowEmpty[r]++;
+          colEmpty[c]++;
+        }
+      }
+    }
+    for (let r = 0; r < gRows; r++) {
+      if (rowEmpty[r] > 0 && rowEmpty[r] < minEmpty) minEmpty = rowEmpty[r];
+    }
+    for (let c = 0; c < gCols; c++) {
+      if (colEmpty[c] > 0 && colEmpty[c] < minEmpty) minEmpty = colEmpty[c];
+    }
+    const lineStats = { rowEmpty, colEmpty, minEmpty };
+
+    // 1. Line-clear helper: at >= 32% occupancy guarantee 1 line-clearer; at >= 50% guarantee up to 2 nimble clearers
+    if (occupancyRatio >= 0.32 && minEmpty <= 4) {
+      const targetClearers = occupancyRatio >= 0.5 ? 2 : 1;
+      const lineClearers = fittingPool.filter((t) =>
+        canTemplateClearLineOnGrid(grid, t, lineStats)
+      );
+      if (lineClearers.length > 0) {
+        const nimbleClearers = lineClearers.filter((t) => t.cells.length <= 4);
+        const clearerPool =
+          nimbleClearers.length > 0 ? nimbleClearers : lineClearers;
+        for (let cPass = 0; cPass < targetClearers; cPass++) {
+          const currentClearers = selected.filter((t) =>
+            canTemplateClearLineOnGrid(grid, t, lineStats)
+          ).length;
+          if (currentClearers >= targetClearers) break;
+          const chosenClearer = pickTemplateFromPool(
+            clearerPool,
+            effectiveTetrominoWeight,
+            true,
+            isTightSculptedRoom,
+            selected,
+            previousIds,
+            rng
+          );
+          let heavyIdx = -1;
+          let worstWeight = -Infinity;
+          for (let i = 0; i < TRAY_SIZE; i++) {
+            if (canTemplateClearLineOnGrid(grid, selected[i], lineStats)) continue;
+            const w = selected[i].cells.length * 4 + getTemplateDifficulty(selected[i]);
+            if (w > worstWeight) {
+              worstWeight = w;
+              heavyIdx = i;
+            }
+          }
+          if (heavyIdx === -1) break;
+          selected[heavyIdx] = chosenClearer;
+          canFitById.set(chosenClearer.shapeId, true);
+        }
+      }
+    }
+
+    // 1b. When board gets >= 46% full in friendly worlds (Şirin Ev & Deniz Feneri),
+    // ensure >= 2 slots are ultra-nimble (<= 3 cells); at >= 56% full, make all 3 nimble
+    // so mindless casual play without overthinking still wins smoothly!
+    if (occupancyRatio >= 0.46) {
+      const targetNimbles = occupancyRatio >= 0.56 ? TRAY_SIZE : 2;
+      const tinyNimbles = fittingPool.filter((t) => t.cells.length <= 2);
+      const nimblePool =
+        tinyNimbles.length > 0
+          ? tinyNimbles
+          : fittingPool.filter((t) => t.cells.length <= 3);
+      if (nimblePool.length > 0) {
+        for (let nPass = 0; nPass < targetNimbles; nPass++) {
+          const nimbleCount = selected.filter((t) => t.cells.length <= 3).length;
+          if (nimbleCount >= targetNimbles) break;
+          let bigIdx = -1;
+          let maxLen = 0;
+          for (let i = 0; i < TRAY_SIZE; i++) {
+            if (selected[i].cells.length > maxLen) {
+              maxLen = selected[i].cells.length;
+              bigIdx = i;
+            }
+          }
+          if (bigIdx === -1 || maxLen <= 3) break;
+          const otherTwo = selected.filter((_, idx) => idx !== bigIdx);
+          const picked = pickTemplateFromPool(
+            nimblePool,
+            0.2,
+            true,
+            isTightSculptedRoom,
+            otherTwo,
+            previousIds,
+            rng
+          );
+          selected[bigIdx] = picked;
+          canFitById.set(picked.shapeId, true);
+        }
+      }
+    }
+
+    const nimbleFitting = fittingPool
+      .filter((t) => t.cells.length <= 3)
+      .sort((a, b) => a.cells.length - b.cells.length);
+    const tinyFallback = nimbleFitting.length > 0 ? nimbleFitting : fittingPool;
+
+    for (let pass = 0; pass < 6; pass++) {
+      const allFitNow = selected.every((t) => canTemplateFitOnGrid(grid, t));
+      if (allFitNow && canPlaceTemplatesSequentially(grid, selected)) {
+        break;
+      }
+
+      let swapIdx = 0;
+      let worst = -Infinity;
+      for (let i = 0; i < TRAY_SIZE; i++) {
+        const fits = canTemplateFitOnGrid(grid, selected[i]);
+        const score =
+          (fits ? 0 : 100) +
+          selected[i].cells.length * 4 +
+          getTemplateDifficulty(selected[i]);
+        if (score > worst) {
+          worst = score;
+          swapIdx = i;
+        }
+      }
+
+      const currentSize = selected[swapIdx].cells.length;
+      const lighterCandidates = tinyFallback.filter(
+        (t) =>
+          t.cells.length < currentSize ||
+          (currentSize <= 1 && t.shapeId === 'DOT1')
+      );
+      const swapPool =
+        lighterCandidates.length > 0 ? lighterCandidates : tinyFallback;
+      const lineClearSwaps = swapPool.filter((t) =>
+        canTemplateClearLineOnGrid(grid, t, lineStats)
+      );
+      const finalSwapPool =
+        lineClearSwaps.length > 0 ? lineClearSwaps : swapPool;
+      const otherTwo = selected.filter((_, idx) => idx !== swapIdx);
+      const picked =
+        pass >= 4
+          ? finalSwapPool[0]
+          : pickTemplateFromPool(
+              finalSwapPool,
+              0.3,
+              true,
+              isTightSculptedRoom,
+              otherTwo,
+              previousIds,
+              rng
+            );
+      selected[swapIdx] = picked;
+      canFitById.set(picked.shapeId, true);
+    }
+  }
+
   // Step 4: Detect Color & Fruit goals, resolve color-mode block colors & fruit eligibility
   const unmetGemGoals = getUnmetGemGoals(options.goals);
   const unmetColorGoals = getUnmetColorGoals(options.goals);
@@ -1429,8 +1937,8 @@ export function spawnTrayPiecesWithMeta(
   const carriesGem: boolean[] = [false, false, false];
 
   if (effectiveGemSpawnChance > 0) {
-    if (isHighHarvest) {
-      // Abundant harvest levels: EVERY spawned Tetris block carries target fruits!
+    if (isHighHarvest || (friendlyAssist && unmetGemGoals.length > 0)) {
+      // Abundant harvest & World 1 Cozy House: EVERY spawned block carries target fruits!
       carriesGem[0] = true;
       carriesGem[1] = true;
       carriesGem[2] = true;

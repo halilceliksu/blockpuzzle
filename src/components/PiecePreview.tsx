@@ -48,7 +48,7 @@ export const PiecePreview: React.FC<PiecePreviewProps> = React.memo(function Pie
       data-piece-shape={piece.shapeId}
       data-piece-uid={piece.uid}
     >
-      {piece.cells.map((cell) => (
+      {piece.cells.map((cell, idx) => (
         <div
           key={`${cell.dr}-${cell.dc}`}
           className="aurelia-piece-preview__cell"
@@ -63,6 +63,7 @@ export const PiecePreview: React.FC<PiecePreviewProps> = React.memo(function Pie
             special={cell.special ?? null}
             preserveColorFace={preserveColorFace}
             colorblindMode={colorblindMode}
+            phaseDelaySec={-(((idx * 5 + cell.dr * 3 + cell.dc * 7) % 11) * 0.37)}
             size={cellSize}
           />
         </div>

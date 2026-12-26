@@ -1,9 +1,9 @@
 {
-  "name": "aurelia-block-puzzle",
+  "name": "block-boom",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.0",
   "type": "module",
-  "description": "AURELIA — Family-friendly 120-level fruit & color block puzzle across 4 architectural mosaic worlds",
+  "description": "Block Boom — Family-friendly 120-level fruit, color & cute bomb block puzzle across 4 architectural mosaic worlds",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "tsc -b && vite build",

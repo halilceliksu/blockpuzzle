@@ -1244,83 +1244,198 @@ export class SoundEngine {
   }
 
   /**
-   * Radiant jewel-beam sweep for Row / Column Laser Blast special tiles.
+   * Playful swell-up -> joyful cartoon BOOM! synced to the 360ms cute eye-bomb growth animation.
+   */
+  public playCuteBombBlast(): void {
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const boomAt = now + 0.34;
+
+    // 1. Rapid bubbly cartoon swell-up (0.00s -> 0.34s matching 1× -> 1.65× -> 2.75× inflation!)
+    this.playTone({
+      freq: 210,
+      endFreq: 690,
+      type: 'sine',
+      startTime: now,
+      attack: 0.012,
+      duration: 0.33,
+      gain: 0.14,
+    });
+    // Two cute elastic puff-up blips during inflation surges
+    this.playTone({
+      freq: 330,
+      endFreq: 470,
+      type: 'triangle',
+      startTime: now + 0.08,
+      attack: 0.004,
+      duration: 0.08,
+      gain: 0.11,
+      filterFreq: 1800,
+    });
+    this.playTone({
+      freq: 460,
+      endFreq: 720,
+      type: 'triangle',
+      startTime: now + 0.2,
+      attack: 0.004,
+      duration: 0.1,
+      gain: 0.13,
+      filterFreq: 2400,
+    });
+
+    // 2. At 0.34s: Huge bouncy joyful cartoon BOOM!
+    this.playTone({
+      freq: 300,
+      endFreq: 52,
+      type: 'sine',
+      startTime: boomAt,
+      attack: 0.004,
+      duration: 0.32,
+      gain: 0.3,
+    });
+    this.playTone({
+      freq: 210,
+      endFreq: 76,
+      type: 'triangle',
+      startTime: boomAt + 0.008,
+      attack: 0.005,
+      duration: 0.25,
+      gain: 0.18,
+      filterFreq: 1300,
+    });
+
+    // 3. Soft airy cartoon cloud-puff burst
+    this.playFilteredNoise({
+      startTime: boomAt + 0.01,
+      duration: 0.28,
+      filterType: 'bandpass',
+      startFreq: 1850,
+      endFreq: 360,
+      q: 1.05,
+      gain: 0.18,
+    });
+
+    // 4. Cheerful ascending cartoon sparkle fanfare (C5 -> E5 -> G5 -> C6 -> E6)
+    const sparkles = [523.25, 659.25, 783.99, 1046.5, 1318.51] as const;
+    sparkles.forEach((freq, idx) => {
+      this.playCrystalBell(freq, boomAt + 0.04 + idx * 0.034, 0.1 - idx * 0.01, 0.36, 0.68);
+    });
+  }
+
+  /**
+   * Playful swell-up -> radiant jewel-beam sweep for Row / Column living arrow characters!
    */
   public playLaserBlast(): void {
     const ctx = this.prepareSfx();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const fireAt = now + 0.25;
 
-    // Sleek luminous beam glide
+    // Quick bubbly elastic swell-up charge (0.00s -> 0.25s)
+    this.playTone({
+      freq: 280,
+      endFreq: 860,
+      type: 'sine',
+      startTime: now,
+      attack: 0.008,
+      duration: 0.24,
+      gain: 0.12,
+    });
+    this.playTone({
+      freq: 440,
+      endFreq: 760,
+      type: 'triangle',
+      startTime: now + 0.1,
+      attack: 0.004,
+      duration: 0.09,
+      gain: 0.1,
+      filterFreq: 2400,
+    });
+
+    // Sleek luminous beam glide at peak swell (0.25s)
     this.playTone({
       freq: 1960,
       endFreq: 415,
       type: 'triangle',
-      startTime: now,
+      startTime: fireAt,
       attack: 0.006,
       duration: 0.3,
-      gain: 0.18,
+      gain: 0.19,
       filterFreq: 3600,
     });
     this.playTone({
       freq: 2940,
       endFreq: 622,
       type: 'sine',
-      startTime: now + 0.004,
+      startTime: fireAt + 0.004,
       attack: 0.005,
       duration: 0.26,
-      gain: 0.11,
+      gain: 0.12,
       filterFreq: 4800,
     });
     // Warm sub pulse under beam
     this.playTone({
-      freq: 220,
-      endFreq: 98,
+      freq: 240,
+      endFreq: 90,
       type: 'sine',
-      startTime: now,
+      startTime: fireAt,
       attack: 0.005,
       duration: 0.24,
-      gain: 0.19,
+      gain: 0.21,
     });
     // Airy energy swoosh
     this.playFilteredNoise({
-      startTime: now,
+      startTime: fireAt,
       duration: 0.28,
       filterType: 'bandpass',
       startFreq: 2800,
       endFreq: 520,
       q: 1.4,
-      gain: 0.13,
+      gain: 0.14,
     });
     // Sparkling jewel tail
-    this.playCrystalBell(1318.51, now + 0.08, 0.085, 0.36, 0.65);
-    this.playCrystalBell(2093.0, now + 0.13, 0.068, 0.4, 0.7);
+    this.playCrystalBell(1318.51, fireAt + 0.07, 0.085, 0.36, 0.65);
+    this.playCrystalBell(2093.0, fireAt + 0.12, 0.068, 0.4, 0.7);
   }
 
   /**
-   * Kaleidoscopic crystal burst for Prism special tiles.
+   * Playful swell-up -> kaleidoscopic crystal burst for living Prism characters!
    */
   public playPrismShatter(): void {
     const ctx = this.prepareSfx();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const burstAt = now + 0.25;
 
-    // Faceted crystalline crack burst
-    this.playFilteredNoise({
+    // Sparkling elastic prism swell-up charge (0.00s -> 0.25s)
+    this.playTone({
+      freq: 340,
+      endFreq: 1080,
+      type: 'sine',
       startTime: now,
-      duration: 0.085,
+      attack: 0.008,
+      duration: 0.24,
+      gain: 0.11,
+    });
+    this.playCrystalBell(783.99, now + 0.08, 0.075, 0.16, 0.58);
+
+    // Faceted crystalline crack burst at peak swell
+    this.playFilteredNoise({
+      startTime: burstAt,
+      duration: 0.095,
       filterType: 'bandpass',
       startFreq: 3400,
-      endFreq: 6200,
+      endFreq: 6400,
       q: 2.0,
-      gain: 0.13,
+      gain: 0.14,
     });
 
     // Warm prismatic anchor
     this.playTone({
       freq: 523.25,
       type: 'triangle',
-      startTime: now,
+      startTime: burstAt,
       attack: 0.006,
       duration: 0.48,
       gain: 0.13,
@@ -1330,7 +1445,43 @@ export class SoundEngine {
     // Iridescent 5-bell rainbow cascade
     const spectrum = [1046.5, 1318.51, 1567.98, 1975.53, 2637.02] as const;
     spectrum.forEach((freq, idx) => {
-      this.playCrystalBell(freq, now + 0.015 + idx * 0.028, 0.105 - idx * 0.01, 0.46 + idx * 0.06, 0.72);
+      this.playCrystalBell(freq, burstAt + 0.015 + idx * 0.028, 0.105 - idx * 0.01, 0.46 + idx * 0.06, 0.72);
+    });
+  }
+
+  /**
+   * Bouncy golden swell-up -> bright royal 2× coin-fanfare chime!
+   */
+  public playMultiplierBlast(): void {
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const popAt = now + 0.22;
+
+    // Quick playful golden inflation swell
+    this.playTone({
+      freq: 300,
+      endFreq: 920,
+      type: 'sine',
+      startTime: now,
+      attack: 0.008,
+      duration: 0.21,
+      gain: 0.11,
+    });
+
+    // Bright royal golden 2× pop chord (G5 -> B5 -> D6 -> G6)
+    this.playTone({
+      freq: 392.0,
+      type: 'triangle',
+      startTime: popAt,
+      attack: 0.006,
+      duration: 0.42,
+      gain: 0.13,
+      filterFreq: 2200,
+    });
+    const fanfare = [783.99, 987.77, 1174.66, 1567.98] as const;
+    fanfare.forEach((freq, idx) => {
+      this.playCrystalBell(freq, popAt + idx * 0.026, 0.105 - idx * 0.01, 0.42 + idx * 0.05, 0.72);
     });
   }
 

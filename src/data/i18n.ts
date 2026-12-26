@@ -2,7 +2,7 @@ import type { GameMode, Language, MoveGrade } from '../types/game';
 
 const TR_TRANSLATIONS = {
   // Brand & Home screen
-  appTitle: 'AURELIA',
+  appTitle: 'Block Boom',
   appSubtitle: 'Meyve & Blok Bulmaca',
   continueLevel: 'Devam Et',
   continueLevelNumber: 'Bölüm {level} ile Devam Et',
@@ -197,7 +197,7 @@ const TR_TRANSLATIONS = {
   grade_C: 'C — Tamamlandı',
 
   // Shop & Themes
-  shopTitle: 'Aurelia Mağazası',
+  shopTitle: 'Block Boom Mağazası',
   boostersTab: 'Güçlendiriciler',
   themesTab: 'Temalar',
   owned: 'Sahipsin',
@@ -294,7 +294,7 @@ const TR_TRANSLATIONS = {
   close: 'Kapat',
 
   // Onboarding
-  onboardingTitle: 'AURELIA’ya Hoş Geldin',
+  onboardingTitle: 'Block Boom’a Hoş Geldin',
   onboardingStep1: 'Meyveli Tetris parçalarını ızgaraya sürükleyip yerleştir.',
   onboardingStep2: 'Yatay veya dikey satırları tamamlayarak çilek, armut ve ananas gibi meyveleri topla.',
   onboardingStep3: 'Ardışık kombolarla seri bonusları kazan, zor anlarda güçlendiricileri kullan.',
@@ -308,7 +308,7 @@ const TR_TRANSLATIONS = {
   hallOfFameStreak: '{streak}× seri',
 
   // Mastery & Completionist Tracker
-  masteryTitle: 'Aurelia Ustalığı',
+  masteryTitle: 'Block Boom Ustalığı',
   masteryPercent: '%{percent} Tamamlandı',
   masteryLevels: '{done}/{total} Bölüm',
   masteryStars: '{done}/{total} Yıldız',
@@ -323,7 +323,7 @@ const TR_TRANSLATIONS = {
 
   // How to Play Modal
   howToPlay: 'Nasıl Oynanır',
-  howToPlayTitle: 'AURELIA Rehberi',
+  howToPlayTitle: 'Block Boom Rehberi',
   howToPlayBasicsTitle: 'Temel Kurallar',
   howToPlayBasicsBody:
     'Tepsideki 3 parçayı ızgaraya yerleştir. Yatay, dikey veya 9×9 modda 3×3 bölgeleri doldurarak temizle.',
@@ -359,7 +359,7 @@ export type TranslationKey = keyof typeof TR_TRANSLATIONS;
 
 const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   // Brand & Home screen
-  appTitle: 'AURELIA',
+  appTitle: 'Block Boom',
   appSubtitle: 'Fruit & Block Puzzle',
   continueLevel: 'Continue',
   continueLevelNumber: 'Continue Level {level}',
@@ -554,7 +554,7 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   grade_C: 'C — Cleared',
 
   // Shop & Themes
-  shopTitle: 'Aurelia Boutique',
+  shopTitle: 'Block Boom Boutique',
   boostersTab: 'Boosters',
   themesTab: 'Themes',
   owned: 'Owned',
@@ -651,7 +651,7 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   close: 'Close',
 
   // Onboarding
-  onboardingTitle: 'Welcome to AURELIA',
+  onboardingTitle: 'Welcome to Block Boom',
   onboardingStep1: 'Drag and place fruit-topped Tetris blocks onto the board.',
   onboardingStep2: 'Complete full rows or columns to shatter lines and collect juicy fruits like strawberries & pears.',
   onboardingStep3: 'Chain consecutive clears for streak bonuses and use boosters when stuck.',
@@ -665,7 +665,7 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   hallOfFameStreak: '{streak}× streak',
 
   // Mastery & Completionist Tracker
-  masteryTitle: 'Aurelia Mastery',
+  masteryTitle: 'Block Boom Mastery',
   masteryPercent: '{percent}% Complete',
   masteryLevels: '{done}/{total} Levels',
   masteryStars: '{done}/{total} Stars',
@@ -680,7 +680,7 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
 
   // How to Play Modal
   howToPlay: 'How to Play',
-  howToPlayTitle: 'How to Play AURELIA',
+  howToPlayTitle: 'How to Play Block Boom',
   howToPlayBasicsTitle: 'Core Rules',
   howToPlayBasicsBody:
     'Place pieces from your tray onto the grid. Fill full rows, columns, or 3×3 boxes in 9×9 mode to clear them.',

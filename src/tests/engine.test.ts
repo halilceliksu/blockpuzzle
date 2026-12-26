@@ -1681,6 +1681,65 @@ describe('Board Engine — Special Tile Chain Effects & Infinite-Recursion Safet
     expect(nextState.grid[7][2].filled).toBe(false);
     expect(nextState.grid[2][7].filled).toBe(true);
   });
+
+  it('cute_bomb explodes a 5×5 zone (2 rows & 2 cols in every direction), collects fruits, leaves distance-3 cells untouched, and chains into another cute_bomb', () => {
+    const presets: PresetCellSpec[] = [
+      // Row 3 has 7 filled cells; col 3 holds our primary cute_bomb, col 7 is open for DOT1 completion
+      { row: 3, col: 0, color: 'crimson' },
+      { row: 3, col: 1, color: 'amber' },
+      { row: 3, col: 2, color: 'emerald' },
+      { row: 3, col: 3, color: 'crimson', special: 'cute_bomb' },
+      { row: 3, col: 4, color: 'sapphire' },
+      { row: 3, col: 5, color: 'amethyst' },
+      { row: 3, col: 6, color: 'cyan' },
+      // Cells 1 and 2 steps away from (3, 3) -> MUST all blast & collect their fruits!
+      { row: 1, col: 1, color: 'emerald', gem: 'emerald' }, // (-2, -2) corner of 5×5
+      { row: 1, col: 5, color: 'amber', gem: 'gold' },      // (-2, +2) corner of 5×5
+      { row: 5, col: 1, color: 'crimson', gem: 'ruby' },    // (+2, -2) corner of 5×5
+      { row: 5, col: 5, color: 'sapphire', special: 'cute_bomb' }, // (+2, +2) 2nd bomb -> chains to (7, 7)!
+      { row: 7, col: 7, color: 'amethyst', gem: 'sapphire' }, // (+2, +2) from chained bomb at (5, 5)!
+      // Cell at distance 3 from BOTH (3,3) and (5,5) -> MUST survive!
+      { row: 0, col: 0, color: 'obsidian' },
+      { row: 0, col: 7, color: 'obsidian' },
+    ];
+
+    const grid = createGridFromPresets(8, presets);
+    const dot = makePiece('DOT1', 'u-bomb-trigger', { color: 'amber' });
+    const state = createInitialGameState({
+      mode: 'endless',
+      level: null,
+      initialTray: [dot, makePiece('DOT1', 'u-b2'), makePiece('DOT1', 'u-b3')],
+      endlessPresetCells: presets,
+    });
+
+    // Preview should also report the 5×5 blast cells and fruits to be collected
+    const preview = previewPlacement(grid, dot, 3, 7);
+    expect(preview.valid).toBe(true);
+    expect(preview.willBombBlastCells?.some((c) => c.row === 1 && c.col === 1)).toBe(true);
+    expect(preview.willCollectGems.some((g) => g.row === 1 && g.col === 1 && g.gem === 'emerald')).toBe(true);
+    expect(preview.willCollectGems.some((g) => g.row === 7 && g.col === 7 && g.gem === 'sapphire')).toBe(true);
+
+    const { nextState, result } = applyPlacement(state, 'u-bomb-trigger', 3, 7, makeDummyRefill());
+    expect(result.valid).toBe(true);
+    expect(result.specialTriggers?.filter((t) => t.type === 'cute_bomb')).toHaveLength(2);
+
+    // Every cell inside the primary 5×5 and chained 5×5 blast must be cleared
+    expect(nextState.grid[1][1].filled).toBe(false);
+    expect(nextState.grid[1][5].filled).toBe(false);
+    expect(nextState.grid[5][1].filled).toBe(false);
+    expect(nextState.grid[5][5].filled).toBe(false);
+    expect(nextState.grid[7][7].filled).toBe(false);
+
+    // Fruits inside both 5×5 blasts must be collected
+    expect(nextState.collectedGems.emerald).toBe(1);
+    expect(nextState.collectedGems.gold).toBe(1);
+    expect(nextState.collectedGems.ruby).toBe(1);
+    expect(nextState.collectedGems.sapphire).toBe(1);
+
+    // Cells at distance >= 3 from both bombs must remain intact
+    expect(nextState.grid[0][0].filled).toBe(true);
+    expect(nextState.grid[0][7].filled).toBe(true);
+  });
 });
 
 // =============================================================================

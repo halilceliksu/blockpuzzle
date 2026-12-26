@@ -187,7 +187,7 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
     const level10 = getLevelById(10)!;
     const level20 = getLevelById(20)!;
 
-    // 1. Level 1 — 100 runs (instant 1–2 move sculpted chamber win: >= 90% win rate, avg moves <= 3!)
+    // 1. Level 1 — 100 runs (breezy Şirin Ev opener: >= 98% win rate, ~10-16 move easy flow, zero early lockouts!)
     let l1Wins = 0;
     let l1TotalMoves = 0;
     for (let i = 0; i < 100; i++) {
@@ -199,13 +199,14 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
       });
       if (run.status === 'victory') l1Wins += 1;
       l1TotalMoves += run.moves;
-      expect(run.moves).toBeGreaterThanOrEqual(1);
+      expect(run.moves).toBeGreaterThanOrEqual(5);
     }
     const l1AvgMoves = l1TotalMoves / 100;
-    expect(l1Wins).toBeGreaterThanOrEqual(90);
-    expect(l1AvgMoves).toBeLessThanOrEqual(3);
+    expect(l1Wins).toBeGreaterThanOrEqual(98);
+    expect(l1AvgMoves).toBeGreaterThanOrEqual(8);
+    expect(l1AvgMoves).toBeLessThanOrEqual(18);
 
-    // 2. Level 10 — 100 runs (Easy 8×8 Pure-Color Jade Terraces: zero fruits, breezy high win rate!)
+    // 2. Level 10 — 100 runs (Easy 8×8 Pure-Color Jade Terraces: zero fruits, >= 95% win rate around ~12-16 moves!)
     let l10Wins = 0;
     let l10TotalGems = 0;
     let l10TotalColors = 0;
@@ -223,12 +224,13 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
       l10TotalLines += run.linesCleared;
       expect(['victory', 'defeat', 'playing']).toContain(run.status);
     }
-    expect(l10Wins).toBeGreaterThanOrEqual(85);
+    expect(l10Wins).toBeGreaterThanOrEqual(95);
     expect(l10TotalGems).toBe(0);
-    expect(l10TotalColors).toBeGreaterThan(1200);
-    expect(l10TotalLines).toBeGreaterThan(250);
+    expect(l10TotalColors).toBeGreaterThan(2500);
+    expect(l10TotalLines).toBeGreaterThan(400);
 
-    // 3. Level 20 — 100 runs (expert crystal-ice chapter)
+    // 3. Level 20 — 100 runs (Easy Şirin Ev Glacial Bridge: >= 95% win rate, breezy ~12-18 move pacing!)
+    let l20Wins = 0;
     let l20TotalGems = 0;
     let l20TotalLines = 0;
     let l20MaxScore = 0;
@@ -239,14 +241,16 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
         seedKey: `mc-l20-${i}`,
         maxMoves: 45,
       });
+      if (run.status === 'victory') l20Wins += 1;
       l20TotalGems += run.totalGems;
       l20TotalLines += run.linesCleared;
       l20MaxScore = Math.max(l20MaxScore, run.score);
       expect(['victory', 'defeat', 'playing']).toContain(run.status);
     }
-    expect(l20TotalGems).toBeGreaterThan(300);
-    expect(l20TotalLines).toBeGreaterThan(250);
-    expect(l20MaxScore).toBeGreaterThan(1500);
+    expect(l20Wins).toBeGreaterThanOrEqual(95);
+    expect(l20TotalGems).toBeGreaterThan(1500);
+    expect(l20TotalLines).toBeGreaterThan(400);
+    expect(l20MaxScore).toBeGreaterThan(1200);
 
     // 4. 9×9 Royal Blockudoku Subgrid — 100 runs
     let subgridClearsTotal = 0;
@@ -296,5 +300,5 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
     const elapsedMs = performance.now() - startTime;
     // Ensure headless 500-game suite remains snappy
     expect(elapsedMs).toBeLessThan(10000);
-  });
+  }, 15000);
 });

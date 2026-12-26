@@ -1,6 +1,11 @@
 export type GemType = 'diamond' | 'gold' | 'ruby' | 'emerald' | 'sapphire';
 
-export type SpecialTileType = 'multiplier2x' | 'row_blast' | 'col_blast' | 'prism';
+export type SpecialTileType =
+  | 'multiplier2x'
+  | 'row_blast'
+  | 'col_blast'
+  | 'prism'
+  | 'cute_bomb';
 
 export type BlockColor =
   | 'amber'
@@ -270,6 +275,7 @@ export interface ClearPreview {
   willClearRows: number[];
   willClearCols: number[];
   willClearSubgrids?: ClearedSubgridEvent[];
+  willBombBlastCells?: Array<{ row: number; col: number }>;
   willCollectGems: Array<{ row: number; col: number; gem: GemType }>;
 }
 

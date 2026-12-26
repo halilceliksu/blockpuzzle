@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   BlockColor,
   BoardGrid,
@@ -9,6 +9,8 @@ import type {
   SpecialTileType,
   TrayPiece,
 } from '../types/game';
+
+type BoardCell = BoardGrid[number][number];
 import { BlockCell } from './BlockCell';
 
 export type ShakeTier = 0 | 1 | 2 | 3;
@@ -214,16 +216,12 @@ const BOARD_EFFECT_STYLES = `
 
 @keyframes aureliaGemCollectPreviewPulse {
   0%, 100% {
-    box-shadow:
-      inset 0 0 0 2px rgba(255, 246, 200, 0.96),
-      0 0 14px 2px rgba(126, 249, 255, 0.72);
+    opacity: 0.78;
     transform: scale(1);
   }
   50% {
-    box-shadow:
-      inset 0 0 0 2.5px #ffffff,
-      0 0 22px 5px rgba(255, 230, 156, 0.96);
-    transform: scale(1.045);
+    opacity: 1;
+    transform: scale(1.04);
   }
 }
 
@@ -277,16 +275,17 @@ const BOARD_EFFECT_STYLES = `
 }
 
 .board-cell-slot--gem-will-collect {
-  z-index: 6;
+  z-index: 7;
 }
 
 .board-cell-slot--gem-will-collect::after {
   content: '';
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 196, 0.42) 0%, rgba(255, 230, 156, 0) 70%);
   pointer-events: none;
-  z-index: 8;
+  z-index: 1;
   animation: aureliaGemCollectPreviewPulse 780ms ease-in-out infinite;
 }
 
@@ -397,6 +396,216 @@ const BombReticle: React.FC<{ isCenter: boolean }> = ({ isCenter }) => (
   </svg>
 );
 
+const BoardStaticStyles: React.FC = React.memo(function BoardStaticStyles() {
+  return <style>{BOARD_EFFECT_STYLES}</style>;
+});
+
+interface BoardCellSlotProps {
+  row: number;
+  col: number;
+  cell: BoardCell;
+  isBoxAlt: boolean;
+  isBoxRight: boolean;
+  isBoxBottom: boolean;
+  isValidGhost: boolean;
+  isInvalidGhost: boolean;
+  ghostGem: GemType | null;
+  ghostSpecial: SpecialTileType | null;
+  hintColor: BlockColor | null;
+  hintGem: GemType | null;
+  hintSpecial: SpecialTileType | null;
+  isInSubgridPreview: boolean;
+  isInClearLane: boolean;
+  willCollectGem: boolean;
+  isJustPlaced: boolean;
+  isClutchCell: boolean;
+  isHammerTarget: boolean;
+  isHammerHovered: boolean;
+  isBombHoverZone: boolean;
+  isBombCenter: boolean;
+  isBombPassiveHint: boolean;
+  hasSelectedPiece: boolean;
+  isBoardBoosterArmed: boolean;
+  resolvedPreviewColor: BlockColor;
+  preserveCellColor: boolean;
+  preservePreviewColor: boolean;
+  preserveHintColor: boolean;
+  colorblindMode: boolean;
+  onSlotEnter: (row: number, col: number) => void;
+  onSlotClick: (row: number, col: number) => void;
+}
+
+const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCellSlot({
+  row,
+  col,
+  cell,
+  isBoxAlt,
+  isBoxRight,
+  isBoxBottom,
+  isValidGhost,
+  isInvalidGhost,
+  ghostGem,
+  ghostSpecial,
+  hintColor,
+  hintGem,
+  hintSpecial,
+  isInSubgridPreview,
+  isInClearLane,
+  willCollectGem,
+  isJustPlaced,
+  isClutchCell,
+  isHammerTarget,
+  isHammerHovered,
+  isBombHoverZone,
+  isBombCenter,
+  isBombPassiveHint,
+  hasSelectedPiece,
+  isBoardBoosterArmed,
+  resolvedPreviewColor,
+  preserveCellColor,
+  preservePreviewColor,
+  preserveHintColor,
+  colorblindMode,
+  onSlotEnter,
+  onSlotClick,
+}) {
+  if (cell.blocked === true) {
+    return (
+      <div
+        className="board-cell-slot board-cell-slot--blocked"
+        data-row={row}
+        data-col={col}
+        data-blocked="true"
+        role="gridcell"
+        aria-disabled="true"
+      />
+    );
+  }
+
+  const slotClasses = [
+    'board-cell-slot',
+    (row + col) % 2 === 1 ? 'board-cell-slot--alt' : '',
+    isBoxAlt ? 'board-cell-slot--box-alt' : '',
+    isBoxRight ? 'board-cell-slot--box-right' : '',
+    isBoxBottom ? 'board-cell-slot--box-bottom' : '',
+    !cell.filled && isValidGhost ? 'board-cell-slot--target-valid' : '',
+    isClutchCell ? 'board-cell-slot--clutch-hint' : '',
+    isInSubgridPreview ? 'board-cell-slot--subgrid-preview' : '',
+    isInClearLane ? 'board-cell-slot--clear-lane' : '',
+    willCollectGem ? 'board-cell-slot--gem-will-collect' : '',
+    cell.filled && (cell.special != null || cell.gem != null)
+      ? 'board-cell-slot--cute-bomb'
+      : '',
+    !cell.filled && isValidGhost && (ghostSpecial != null || ghostGem != null)
+      ? 'board-cell-slot--cute-bomb'
+      : '',
+    hasSelectedPiece && !isBoardBoosterArmed ? 'board-cell-slot--tap-ready' : '',
+    isHammerTarget || isBombPassiveHint ? 'board-cell-slot--booster-target' : '',
+    isBombHoverZone ? 'board-cell-slot--bomb-zone' : '',
+    isBombCenter ? 'board-cell-slot--bomb-center' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      className={slotClasses}
+      data-row={row}
+      data-col={col}
+      role="gridcell"
+      onPointerEnter={
+        isBoardBoosterArmed || hasSelectedPiece
+          ? () => onSlotEnter(row, col)
+          : undefined
+      }
+      onClick={
+        isBoardBoosterArmed || hasSelectedPiece
+          ? () => onSlotClick(row, col)
+          : undefined
+      }
+    >
+      {/* Existing Filled Carved Architectural Block / Living Character */}
+      {cell.filled && (
+        <BlockCell
+          color={cell.color ?? 'amber'}
+          gem={cell.gem}
+          special={cell.special ?? null}
+          iceLayers={cell.iceLayers}
+          locked={cell.locked}
+          isClearPreview={isInClearLane}
+          isJustPlaced={isJustPlaced}
+          preserveColorFace={preserveCellColor}
+          colorblindMode={colorblindMode}
+          phaseDelaySec={-(((row * 7 + col * 11) % 13) * 0.31)}
+        />
+      )}
+
+      {/* Empty Slot Valid or Invalid Ghost Preview */}
+      {!cell.filled && isValidGhost && (
+        <BlockCell
+          color={resolvedPreviewColor}
+          gem={ghostGem}
+          special={ghostSpecial}
+          isGhost
+          isClearPreview={isInClearLane}
+          preserveColorFace={preservePreviewColor}
+          colorblindMode={colorblindMode}
+        />
+      )}
+
+      {!cell.filled && isInvalidGhost && (
+        <BlockCell
+          color={resolvedPreviewColor}
+          gem={ghostGem}
+          special={ghostSpecial}
+          isInvalidGhost
+          preserveColorFace={preservePreviewColor}
+          colorblindMode={colorblindMode}
+        />
+      )}
+
+      {/* Smart Best-Move Hint Beacon Ghost */}
+      {!cell.filled && !isValidGhost && !isInvalidGhost && hintColor && (
+        <BlockCell
+          color={hintColor}
+          gem={hintGem}
+          special={hintSpecial}
+          isHintGhost
+          preserveColorFace={preserveHintColor}
+          colorblindMode={colorblindMode}
+        />
+      )}
+
+      {/* Invalid overlap indicator when dragging over an already filled cell */}
+      {cell.filled && isInvalidGhost && (
+        <span
+          className="board-cell-slot__invalid-conflict"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Booster Crosshair / Blast Zone Overlay */}
+      {isHammerTarget && (
+        <span
+          className="board-cell-slot__booster-overlay"
+          aria-hidden="true"
+        >
+          <HammerReticle active={isHammerHovered} />
+        </span>
+      )}
+
+      {isBombHoverZone && (
+        <span
+          className="board-cell-slot__booster-overlay"
+          aria-hidden="true"
+        >
+          <BombReticle isCenter={isBombCenter} />
+        </span>
+      )}
+    </div>
+  );
+});
+
 export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard({
   grid,
   boardSize,
@@ -448,16 +657,17 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
     const clearRowSet = new Set<number>();
     const clearColSet = new Set<number>();
     const clearSubgridSet = new Set<string>();
+    const bombBlastSet = new Set<string>();
     const collectGemSet = new Set<string>();
 
-    if (clearPreview) {
+    if (clearPreview && clearPreview.valid) {
       for (const cell of clearPreview.cells) {
         ghostMap.set(`${cell.row},${cell.col}`, {
           gem: cell.gem,
           special: cell.special ?? null,
         });
       }
-      if (clearPreview.valid && showPlacementHints) {
+      if (showPlacementHints) {
         for (const r of clearPreview.willClearRows) {
           clearRowSet.add(r);
         }
@@ -467,6 +677,11 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
         if (clearPreview.willClearSubgrids) {
           for (const box of clearPreview.willClearSubgrids) {
             clearSubgridSet.add(`${box.boxRow},${box.boxCol}`);
+          }
+        }
+        if (clearPreview.willBombBlastCells) {
+          for (const bCell of clearPreview.willBombBlastCells) {
+            bombBlastSet.add(`${bCell.row},${bCell.col}`);
           }
         }
         for (const g of clearPreview.willCollectGems) {
@@ -480,6 +695,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
       clearRowSet,
       clearColSet,
       clearSubgridSet,
+      bombBlastSet,
       collectGemSet,
     };
   }, [clearPreview, showPlacementHints]);
@@ -516,16 +732,45 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
     .filter(Boolean)
     .join(' ');
 
-  const gridStyle = {
-    '--board-size': boardSize,
-  } as React.CSSProperties;
+  const gridStyle = useMemo(
+    () =>
+      ({
+        '--board-size': boardSize,
+      }) as React.CSSProperties,
+    [boardSize],
+  );
 
-  const handleGridPointerLeave = () => {
-    if (boosterHover !== null) {
-      setBoosterHover(null);
-    }
+  const handleGridPointerLeave = useCallback(() => {
+    setBoosterHover((prev) => (prev !== null ? null : prev));
     onBoardLeave?.();
-  };
+  }, [onBoardLeave]);
+
+  const handleSlotEnter = useCallback(
+    (r: number, c: number) => {
+      if (isBoardBoosterArmed) {
+        setBoosterHover((prev) =>
+          prev?.row === r && prev?.col === c ? prev : { row: r, col: c },
+        );
+      } else if (hasSelectedPiece) {
+        onCellHover?.(r, c);
+      }
+    },
+    [hasSelectedPiece, isBoardBoosterArmed, onCellHover],
+  );
+
+  const handleSlotClick = useCallback(
+    (r: number, c: number) => {
+      if (isBoardBoosterArmed) {
+        onBoosterCellClick?.(r, c);
+      } else if (hasSelectedPiece) {
+        onCellClick?.(r, c);
+      }
+    },
+    [hasSelectedPiece, isBoardBoosterArmed, onBoosterCellClick, onCellClick],
+  );
+
+  const preservePreviewColor = Boolean(targetColors?.has(resolvedPreviewColor));
+  const preserveHintColor = Boolean(hintPiece && targetColors?.has(hintPiece.color));
 
   return (
     <div
@@ -535,7 +780,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
       data-board-size={boardSize}
       data-fever={feverActive ? 'true' : undefined}
     >
-      <style>{BOARD_EFFECT_STYLES}</style>
+      <BoardStaticStyles />
 
       <div
         ref={gridRef}
@@ -549,20 +794,6 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
         {grid.map((rowCells, r) =>
           rowCells.map((cell, c) => {
             const coordKey = `${r},${c}`;
-            if (cell.blocked === true) {
-              return (
-                <div
-                  key={coordKey}
-                  className="board-cell-slot board-cell-slot--blocked"
-                  data-row={r}
-                  data-col={c}
-                  data-blocked="true"
-                  role="gridcell"
-                  aria-disabled="true"
-                />
-              );
-            }
-
             const ghostEntry = previewLookups.ghostMap.get(coordKey);
             const hasGhost = ghostEntry !== undefined;
             const isValidGhost = hasGhost && clearPreview?.valid === true;
@@ -584,7 +815,8 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
               clearPreview?.valid === true &&
               (previewLookups.clearRowSet.has(r) ||
                 previewLookups.clearColSet.has(c) ||
-                isInSubgridPreview);
+                isInSubgridPreview ||
+                previewLookups.bombBlastSet.has(coordKey));
 
             const willCollectGem = previewLookups.collectGemSet.has(coordKey);
             const isJustPlaced = justPlacedKeys.has(coordKey);
@@ -611,129 +843,44 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
             const isBombPassiveHint =
               activeBooster === 'bomb' && boosterHover === null && cell.filled;
 
-            const slotClasses = [
-              'board-cell-slot',
-              (r + c) % 2 === 1 ? 'board-cell-slot--alt' : '',
-              isBoxAlt ? 'board-cell-slot--box-alt' : '',
-              isBoxRight ? 'board-cell-slot--box-right' : '',
-              isBoxBottom ? 'board-cell-slot--box-bottom' : '',
-              !cell.filled && isValidGhost ? 'board-cell-slot--target-valid' : '',
-              isClutchCell ? 'board-cell-slot--clutch-hint' : '',
-              isInSubgridPreview ? 'board-cell-slot--subgrid-preview' : '',
-              isInClearLane ? 'board-cell-slot--clear-lane' : '',
-              willCollectGem ? 'board-cell-slot--gem-will-collect' : '',
-              hasSelectedPiece && !isBoardBoosterArmed ? 'board-cell-slot--tap-ready' : '',
-              isHammerTarget || isBombPassiveHint ? 'board-cell-slot--booster-target' : '',
-              isBombHoverZone ? 'board-cell-slot--bomb-zone' : '',
-              isBombCenter ? 'board-cell-slot--bomb-center' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-
-            const handleSlotEnter = () => {
-              if (isBoardBoosterArmed) {
-                setBoosterHover({ row: r, col: c });
-              } else if (hasSelectedPiece) {
-                onCellHover?.(r, c);
-              }
-            };
-
-            const handleSlotClick = () => {
-              if (isBoardBoosterArmed) {
-                onBoosterCellClick?.(r, c);
-              } else if (hasSelectedPiece) {
-                onCellClick?.(r, c);
-              }
-            };
-
             return (
-              <div
+              <BoardCellSlot
                 key={coordKey}
-                className={slotClasses}
-                data-row={r}
-                data-col={c}
-                role="gridcell"
-                onPointerEnter={handleSlotEnter}
-                onClick={handleSlotClick}
-              >
-                {/* Existing Filled Carved Architectural Block */}
-                {cell.filled && (
-                  <BlockCell
-                    color={cell.color ?? 'amber'}
-                    gem={cell.gem}
-                    special={cell.special ?? null}
-                    iceLayers={cell.iceLayers}
-                    locked={cell.locked}
-                    isClearPreview={isInClearLane}
-                    isJustPlaced={isJustPlaced}
-                    preserveColorFace={Boolean(targetColors?.has(cell.color ?? 'amber'))}
-                    colorblindMode={colorblindMode}
-                  />
+                row={r}
+                col={c}
+                cell={cell}
+                isBoxAlt={isBoxAlt}
+                isBoxRight={isBoxRight}
+                isBoxBottom={isBoxBottom}
+                isValidGhost={isValidGhost}
+                isInvalidGhost={isInvalidGhost}
+                ghostGem={ghostEntry?.gem ?? null}
+                ghostSpecial={ghostEntry?.special ?? null}
+                hintColor={hintEntry && hintPiece ? hintPiece.color : null}
+                hintGem={hintEntry?.gem ?? null}
+                hintSpecial={hintEntry?.special ?? null}
+                isInSubgridPreview={isInSubgridPreview}
+                isInClearLane={isInClearLane}
+                willCollectGem={willCollectGem}
+                isJustPlaced={isJustPlaced}
+                isClutchCell={isClutchCell}
+                isHammerTarget={isHammerTarget}
+                isHammerHovered={isHammerHovered}
+                isBombHoverZone={isBombHoverZone}
+                isBombCenter={isBombCenter}
+                isBombPassiveHint={isBombPassiveHint}
+                hasSelectedPiece={hasSelectedPiece}
+                isBoardBoosterArmed={isBoardBoosterArmed}
+                resolvedPreviewColor={resolvedPreviewColor}
+                preserveCellColor={Boolean(
+                  cell.filled && targetColors?.has(cell.color ?? 'amber'),
                 )}
-
-                {/* Empty Slot Valid or Invalid Ghost Preview */}
-                {!cell.filled && isValidGhost && (
-                  <BlockCell
-                    color={resolvedPreviewColor}
-                    gem={ghostEntry.gem}
-                    special={ghostEntry.special}
-                    isGhost
-                    isClearPreview={isInClearLane}
-                    preserveColorFace={Boolean(targetColors?.has(resolvedPreviewColor))}
-                    colorblindMode={colorblindMode}
-                  />
-                )}
-
-                {!cell.filled && isInvalidGhost && (
-                  <BlockCell
-                    color={resolvedPreviewColor}
-                    gem={ghostEntry.gem}
-                    special={ghostEntry.special}
-                    isInvalidGhost
-                    preserveColorFace={Boolean(targetColors?.has(resolvedPreviewColor))}
-                    colorblindMode={colorblindMode}
-                  />
-                )}
-
-                {/* Smart Best-Move Hint Beacon Ghost */}
-                {!cell.filled && !hasGhost && hintEntry && hintPiece && (
-                  <BlockCell
-                    color={hintPiece.color}
-                    gem={hintEntry.gem}
-                    special={hintEntry.special}
-                    isHintGhost
-                    preserveColorFace={Boolean(targetColors?.has(hintPiece.color))}
-                    colorblindMode={colorblindMode}
-                  />
-                )}
-
-                {/* Invalid overlap indicator when dragging over an already filled cell */}
-                {cell.filled && isInvalidGhost && (
-                  <span
-                    className="board-cell-slot__invalid-conflict"
-                    aria-hidden="true"
-                  />
-                )}
-
-                {/* Booster Crosshair / Blast Zone Overlay */}
-                {isHammerTarget && (
-                  <span
-                    className="board-cell-slot__booster-overlay"
-                    aria-hidden="true"
-                  >
-                    <HammerReticle active={isHammerHovered} />
-                  </span>
-                )}
-
-                {isBombHoverZone && (
-                  <span
-                    className="board-cell-slot__booster-overlay"
-                    aria-hidden="true"
-                  >
-                    <BombReticle isCenter={isBombCenter} />
-                  </span>
-                )}
-              </div>
+                preservePreviewColor={preservePreviewColor}
+                preserveHintColor={preserveHintColor}
+                colorblindMode={colorblindMode}
+                onSlotEnter={handleSlotEnter}
+                onSlotClick={handleSlotClick}
+              />
             );
           }),
         )}

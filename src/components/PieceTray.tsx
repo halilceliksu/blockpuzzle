@@ -63,12 +63,10 @@ const ZEN_TRAY_STYLES = `
 
 @keyframes aureliaZenHintFloat {
   0%, 100% {
-    filter: drop-shadow(0 6px 14px rgba(69, 217, 150, 0.36));
-    transform: translateY(0px) scale(1.03);
+    transform: translate3d(0, 0, 0) scale(1.03);
   }
   50% {
-    filter: drop-shadow(0 10px 22px rgba(69, 217, 150, 0.72));
-    transform: translateY(-4px) scale(1.07);
+    transform: translate3d(0, -4px, 0) scale(1.07);
   }
 }
 
@@ -128,18 +126,22 @@ const ZEN_TRAY_STYLES = `
   display: flex;
   align-items: center;
   justify-content: center;
-  will-change: transform, opacity;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.36));
-  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zen-tray__piece-wrap .aurelia-block-cell {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.24);
 }
 
 .zen-tray__piece-wrap--dealing {
-  animation: aureliaTrayDealIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: aureliaTrayDealIn 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .zen-tray__piece-wrap--dragging {
-  opacity: 0.12;
-  transform: scale(0.86);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
 .zen-tray__piece-wrap--hint {
@@ -190,6 +192,10 @@ const ZEN_TRAY_STYLES = `
   }
 }
 `;
+
+const ZenTrayStaticStyles: React.FC = React.memo(function ZenTrayStaticStyles() {
+  return <style>{ZEN_TRAY_STYLES}</style>;
+});
 
 function computePieceCellSize(
   piece: TrayPiece,
@@ -291,7 +297,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
       aria-label="Piece Tray"
       data-testid="aurelia-piece-tray"
     >
-      <style>{ZEN_TRAY_STYLES}</style>
+      <ZenTrayStaticStyles />
 
       {tray.map((piece, slotIdx) => {
         const isEmpty = piece.placed;
@@ -384,7 +390,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
           >
             {!isEmpty && (
               <>
-                {isHinted && !rotateModeActive && (
+                {isHinted && !isDragging && !rotateModeActive && (
                   <span
                     className="zen-tray__micro-badge zen-tray__micro-badge--hint"
                     aria-hidden="true"
@@ -393,7 +399,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
                   </span>
                 )}
 
-                {isRotateCandidate && (
+                {isRotateCandidate && !isDragging && (
                   <span
                     className="zen-tray__micro-badge zen-tray__micro-badge--rotate"
                     aria-hidden="true"
@@ -402,7 +408,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
                   </span>
                 )}
 
-                {cannotFit && !rotateModeActive && (
+                {cannotFit && !isDragging && !rotateModeActive && (
                   <span
                     className="zen-tray__micro-badge zen-tray__micro-badge--locked"
                     aria-hidden="true"
@@ -417,7 +423,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
                     'zen-tray__piece-wrap',
                     !reducedMotion ? 'zen-tray__piece-wrap--dealing' : '',
                     isDragging ? 'zen-tray__piece-wrap--dragging' : '',
-                    isHinted && !rotateModeActive && !reducedMotion
+                    isHinted && !isDragging && !rotateModeActive && !reducedMotion
                       ? 'zen-tray__piece-wrap--hint'
                       : '',
                   ]

@@ -327,8 +327,8 @@ export const CROWN_RANKS: CrownRankDefinition[] = [
   {
     level: 10,
     minXp: 18000,
-    titleTr: 'Aurelia Baş Ustası',
-    titleEn: 'Aurelia Grandmaster',
+    titleTr: 'Block Boom Baş Ustası',
+    titleEn: 'Block Boom Grandmaster',
     colorHex: '#f2c96b',
   },
 ];

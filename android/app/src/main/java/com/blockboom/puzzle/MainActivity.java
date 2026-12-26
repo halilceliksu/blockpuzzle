@@ -1,4 +1,4 @@
-package com.aurelia.blockpuzzle;
+package com.blockboom.puzzle;
 
 import android.graphics.Color;
 import android.os.Bundle;
@@ -19,12 +19,12 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(
             this,
-            SystemBarStyle.dark(Color.parseColor("#43567a")),
-            SystemBarStyle.dark(Color.parseColor("#364766"))
+            SystemBarStyle.dark(Color.parseColor("#0c122c")),
+            SystemBarStyle.dark(Color.parseColor("#080d22"))
         );
 
         View decorView = getWindow().getDecorView();
-        decorView.setBackgroundColor(Color.parseColor("#43567a"));
+        decorView.setBackgroundColor(Color.parseColor("#0c122c"));
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
             getWindow(),
@@ -39,7 +39,7 @@ public class MainActivity extends BridgeActivity {
         // so bottom controls never sit behind Samsung/Android system navigation bars.
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
-            contentView.setBackgroundColor(Color.parseColor("#43567a"));
+            contentView.setBackgroundColor(Color.parseColor("#0c122c"));
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (view, windowInsets) -> {
                 Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);

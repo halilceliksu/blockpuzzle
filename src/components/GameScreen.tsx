@@ -168,6 +168,10 @@ const GameOverModalView: React.ComponentType<Cycle2GameOverModalProps> = GameOve
 
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set<string>();
 
+const GameScreenStaticStyles: React.FC = React.memo(function GameScreenStaticStyles() {
+  return <style>{SCREEN_STYLES}</style>;
+});
+
 interface InlineToastState {
   id: number;
   text: string;
@@ -709,11 +713,50 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     [scheduleTimeout],
   );
 
+  const pendingSaveTimerRef = useRef<number | null>(null);
+  const pendingSavePayloadRef = useRef<SavedGameSession | null | undefined>(undefined);
+  const onSaveSessionRef = useRef(onSaveSession);
+  onSaveSessionRef.current = onSaveSession;
+
+  const flushPendingSessionSave = useCallback(() => {
+    if (pendingSaveTimerRef.current !== null) {
+      window.clearTimeout(pendingSaveTimerRef.current);
+      pendingSaveTimerRef.current = null;
+    }
+    if (pendingSavePayloadRef.current !== undefined) {
+      const payload = pendingSavePayloadRef.current;
+      pendingSavePayloadRef.current = undefined;
+      onSaveSessionRef.current?.(payload);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleFlush = () => {
+      if (
+        typeof document === 'undefined' ||
+        document.visibilityState === 'hidden'
+      ) {
+        flushPendingSessionSave();
+      }
+    };
+    window.addEventListener('pagehide', flushPendingSessionSave);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleFlush);
+    }
+    return () => {
+      window.removeEventListener('pagehide', flushPendingSessionSave);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleFlush);
+      }
+      flushPendingSessionSave();
+    };
+  }, [flushPendingSessionSave]);
+
   const persistSession = useCallback(
     (nextState: GameState) => {
-      if (!onSaveSession) return;
+      if (!onSaveSessionRef.current) return;
       if (nextState.status === 'playing') {
-        onSaveSession({
+        pendingSavePayloadRef.current = {
           savedAt: new Date().toISOString(),
           state: {
             ...nextState,
@@ -721,12 +764,25 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           },
           levelId: nextState.levelId,
           mode: nextState.mode,
-        });
+        };
+        if (pendingSaveTimerRef.current !== null) {
+          window.clearTimeout(pendingSaveTimerRef.current);
+        }
+        // Defer synchronous JSON.stringify/localStorage & App profile update off the drop/VFX frame
+        pendingSaveTimerRef.current = window.setTimeout(() => {
+          pendingSaveTimerRef.current = null;
+          flushPendingSessionSave();
+        }, 420);
       } else if (nextState.status === 'victory' || nextState.status === 'defeat') {
-        onSaveSession(null);
+        if (pendingSaveTimerRef.current !== null) {
+          window.clearTimeout(pendingSaveTimerRef.current);
+          pendingSaveTimerRef.current = null;
+        }
+        pendingSavePayloadRef.current = undefined;
+        onSaveSessionRef.current(null);
       }
     },
-    [onSaveSession],
+    [flushPendingSessionSave],
   );
 
   // Re-initialize run cleanly whenever mode, levelId, dailyDateKey, or runKey changes
@@ -738,6 +794,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     }
 
     clearAllTimers();
+    if (pendingSaveTimerRef.current !== null) {
+      window.clearTimeout(pendingSaveTimerRef.current);
+      pendingSaveTimerRef.current = null;
+    }
+    pendingSavePayloadRef.current = undefined;
     vfxEngine.clearAll();
     recordedOutcomeRef.current = false;
 
@@ -1376,6 +1437,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           const boardRect = getBoardGridRect(boardGridRef.current) ?? undefined;
           let playedLaser = false;
           let playedPrism = false;
+          let playedCuteBomb = false;
+          let playedMultiplier = false;
 
           for (const trigger of specialTriggers) {
             const center = getBoardCellCenter(
@@ -1384,17 +1447,61 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               trigger.col,
             );
             if (center) {
-              vfxEngine.emitSpecialBlast(center, trigger.type, boardRect);
+              if (trigger.type === 'cute_bomb') {
+                const blastCenters: Array<{ x: number; y: number }> = [];
+                for (const clearedCell of result.clearedCells) {
+                  if (
+                    Math.abs(clearedCell.row - trigger.row) <= 2 &&
+                    Math.abs(clearedCell.col - trigger.col) <= 2
+                  ) {
+                    const pt = getBoardCellCenter(
+                      boardGridRef.current,
+                      clearedCell.row,
+                      clearedCell.col,
+                    );
+                    if (pt) blastCenters.push(pt);
+                  }
+                }
+                vfxEngine.emitCuteBombBlast(center, blastCenters, boardRect);
+              } else {
+                vfxEngine.emitSpecialBlast(center, trigger.type, boardRect);
+              }
             }
 
-            if (trigger.type === 'prism' && !playedPrism) {
+            if (trigger.type === 'cute_bomb' && !playedCuteBomb) {
+              soundEngine.playCuteBombBlast();
+              const boomDelay = settings.reducedMotion ? 80 : 340;
+              scheduleTimeout(() => {
+                haptics.booster();
+                triggerBoardShake(3);
+              }, boomDelay);
+              playedCuteBomb = true;
+            } else if (trigger.type === 'prism' && !playedPrism) {
               soundEngine.playPrismShatter();
+              const prismDelay = settings.reducedMotion ? 40 : 260;
+              scheduleTimeout(() => {
+                haptics.booster();
+                triggerBoardShake(2);
+              }, prismDelay);
               playedPrism = true;
+            } else if (trigger.type === 'multiplier2x' && !playedMultiplier) {
+              soundEngine.playMultiplierBlast();
+              const multDelay = settings.reducedMotion ? 40 : 230;
+              scheduleTimeout(() => {
+                haptics.booster();
+                triggerBoardShake(1);
+              }, multDelay);
+              playedMultiplier = true;
             } else if (
               (trigger.type === 'row_blast' || trigger.type === 'col_blast') &&
               !playedLaser
             ) {
               soundEngine.playLaserBlast();
+              const laserDelay = settings.reducedMotion ? 40 : 260;
+              scheduleTimeout(() => {
+                haptics.booster();
+                triggerBoardShake(2);
+              }, laserDelay);
               playedLaser = true;
             }
           }
@@ -1663,6 +1770,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   const canHoldPieceNow = !gameState.holdUsedThisDeal && !isBoardInteractionLocked;
 
+  const handleDropOnHoldVault = useCallback(
+    (pieceUid: string, fromCenter: DragPoint) => executeHoldSwap(pieceUid, fromCenter),
+    [executeHoldSwap],
+  );
+
   const drag = useDragController({
     grid: gameState.grid,
     tray: gameState.tray,
@@ -1673,7 +1785,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     canHoldPiece: canHoldPieceNow,
     disabled: isBoardInteractionLocked,
     onPlacePiece: handlePlacePiece,
-    onDropOnHoldVault: (pieceUid, fromCenter) => executeHoldSwap(pieceUid, fromCenter),
+    onDropOnHoldVault: handleDropOnHoldVault,
     onPickup: handlePickup,
     onInvalidDrop: handleInvalidDrop,
     onSelectPiece: handleSelectPiece,
@@ -2553,9 +2665,68 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           ? t(language, 'boosterSelectRotatePiece')
           : null;
 
+  const handlePieceRotateClick = useCallback(
+    (piece: TrayPiece, slotEl: HTMLElement | null) =>
+      executeRotatePiece(piece, slotEl, true),
+    [executeRotatePiece],
+  );
+
+  const showCriticalScarcityChip =
+    nextMoveDanger.criticalScarcity && gameState.status === 'playing' && !isPaused;
+
+  const boardOverlayChildren = useMemo(
+    () => (
+      <>
+        {(inlineToast || showCriticalScarcityChip) && (
+          <div style={BOARD_INLINE_TOAST_WRAPPER_STYLE}>
+            {inlineToast ? (
+              <div
+                key={inlineToast.id}
+                className={`aurelia-toast-inline aurelia-toast-inline--${inlineToast.variant}`}
+                role="status"
+                aria-live="polite"
+                data-testid="aurelia-inline-toast"
+              >
+                <span>{inlineToast.text}</span>
+              </div>
+            ) : (
+              <div
+                className="aurelia-toast-inline aurelia-toast-inline--warn"
+                role="status"
+                aria-live="polite"
+                data-testid="aurelia-critical-moves-chip"
+              >
+                <AlertTriangle size={13} strokeWidth={2.5} aria-hidden="true" />
+                <span>
+                  {t(language, 'criticalMovesLeft', {
+                    count: nextMoveDanger.totalValidPlacements,
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+        <ComboBanner
+          callout={callout}
+          reducedMotion={settings.reducedMotion}
+          onComplete={handleCalloutComplete}
+        />
+      </>
+    ),
+    [
+      callout,
+      handleCalloutComplete,
+      inlineToast,
+      language,
+      nextMoveDanger.totalValidPlacements,
+      settings.reducedMotion,
+      showCriticalScarcityChip,
+    ],
+  );
+
   return (
     <main className="game-layout" data-testid="aurelia-game-screen">
-      <style>{SCREEN_STYLES}</style>
+      <GameScreenStaticStyles />
 
       {/* Screen-Reader Polite Live Announcements */}
       <div
@@ -2653,43 +2824,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         onBoosterCellClick={handleBoosterCellClick}
         onBoardContextMenu={handleBoardRightClick}
       >
-        {(inlineToast ||
-          (nextMoveDanger.criticalScarcity &&
-            gameState.status === 'playing' &&
-            !isPaused)) && (
-          <div style={BOARD_INLINE_TOAST_WRAPPER_STYLE}>
-            {inlineToast ? (
-              <div
-                key={inlineToast.id}
-                className={`aurelia-toast-inline aurelia-toast-inline--${inlineToast.variant}`}
-                role="status"
-                aria-live="polite"
-                data-testid="aurelia-inline-toast"
-              >
-                <span>{inlineToast.text}</span>
-              </div>
-            ) : (
-              <div
-                className="aurelia-toast-inline aurelia-toast-inline--warn"
-                role="status"
-                aria-live="polite"
-                data-testid="aurelia-critical-moves-chip"
-              >
-                <AlertTriangle size={13} strokeWidth={2.5} aria-hidden="true" />
-                <span>
-                  {t(language, 'criticalMovesLeft', {
-                    count: nextMoveDanger.totalValidPlacements,
-                  })}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-        <ComboBanner
-          callout={callout}
-          reducedMotion={settings.reducedMotion}
-          onComplete={handleCalloutComplete}
-        />
+        {boardOverlayChildren}
       </GameBoard>
 
       {/* Containerless Floating 3-Piece Tray (directly below board, open space!) */}
@@ -2715,7 +2850,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         onPiecePointerDown={drag.handlePiecePointerDown}
         onPieceKeyboardSelect={drag.toggleSelectPiece}
         onHoldClick={handleHoldClick}
-        onPieceRotateClick={(piece, slotEl) => executeRotatePiece(piece, slotEl, true)}
+        onPieceRotateClick={handlePieceRotateClick}
         onPieceContextMenu={handlePieceRightClick}
       />
 
@@ -2799,9 +2934,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         })}
       </div>
 
-      {/* 60fps Floating Dragged Piece Synced to Exact Board Cell Size */}
+      {/* 120fps Direct-DOM Floating Dragged Piece Synced to Exact Board Cell Size */}
       {drag.draggingPiece && drag.floatingPos && (
         <div
+          ref={drag.floatingPieceRef}
           aria-hidden="true"
           data-testid="aurelia-floating-piece"
           style={{

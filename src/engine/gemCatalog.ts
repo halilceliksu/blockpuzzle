@@ -109,6 +109,7 @@ export const ALL_SPECIAL_TILES: SpecialTileType[] = [
   'row_blast',
   'col_blast',
   'prism',
+  'cute_bomb',
 ];
 
 export const SPECIAL_TILE_CATALOG: Record<SpecialTileType, SpecialTileMeta> = {
@@ -147,6 +148,15 @@ export const SPECIAL_TILE_CATALOG: Record<SpecialTileType, SpecialTileMeta> = {
     descEn: 'Emits a 3×3 prismatic glow that clears surrounding cells when triggered.',
     accentHex: '#c77dff',
     symbol: '✦',
+  },
+  cute_bomb: {
+    id: 'cute_bomb',
+    nameTr: 'Tatlı Bomba',
+    nameEn: 'Cute Bomb',
+    descTr: 'Patladığında tatlı bir şölenle etrafındaki ikişer sırayı (5×5) patlatır.',
+    descEn: 'Bursts with a cheerful cartoon blast clearing a 5×5 zone (2 rows all around).',
+    accentHex: '#ff6229',
+    symbol: '💥',
   },
 };
 

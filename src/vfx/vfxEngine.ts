@@ -5,6 +5,7 @@ import type {
   GemType,
   SpecialTileType,
 } from '../types/game';
+import { LIVING_FRUIT_POP_SVG_URI } from '../components/LivingFruitCharacter';
 
 export type Point2D = {
   x: number;
@@ -279,12 +280,25 @@ interface ArcStreak {
   coreColor: string;
 }
 
+interface CuteBombPop {
+  kind: SpecialTileType;
+  x: number;
+  y: number;
+  baseSize: number;
+  age: number;
+  swellLife: number;
+  blastCellCenters: Point2D[];
+  boardRect?: Rect2D;
+}
+
 interface FlyingGem {
   from: Point2D;
   control: Point2D;
   to: Point2D;
   gem: GemType;
   age: number;
+  swellLife: number;
+  popBurstDone: boolean;
   life: number;
   spin: number;
   trail: Point2D[];
@@ -387,14 +401,14 @@ const PRISM_SPECTRUM: Array<{ r: number; g: number; b: number; hex: string }> = 
   { r: 244, g: 114, b: 182, hex: '#ffa8d8' }, // Rose Quartz
 ];
 
-const MAX_PARTICLES = 320;
-const MAX_RINGS = 36;
-const MAX_BEAMS = 18;
-const MAX_FLYING_GEMS = 24;
-const MAX_FLYING_COLOR_TILES = 24;
-const MAX_FLOATING_TEXTS = 16;
-const MAX_ARC_STREAKS = 12;
-const MAX_EMBERS = 48;
+const MAX_PARTICLES = 160;
+const MAX_RINGS = 22;
+const MAX_BEAMS = 14;
+const MAX_FLYING_GEMS = 18;
+const MAX_FLYING_COLOR_TILES = 18;
+const MAX_FLOATING_TEXTS = 12;
+const MAX_ARC_STREAKS = 10;
+const MAX_EMBERS = 24;
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
@@ -451,6 +465,7 @@ export class VfxEngine {
   private flyingColorTiles: FlyingColorTile[] = [];
   private floatingTexts: FloatingText[] = [];
   private arcStreaks: ArcStreak[] = [];
+  private cuteBombPops: CuteBombPop[] = [];
 
   private feverMode = false;
   private feverSpawnAccum = 0;
@@ -461,6 +476,18 @@ export class VfxEngine {
 
   private detachCurrentCanvas: (() => void) | null = null;
   private flightCurveToggle = 1;
+  private fruitSpriteCache: Partial<Record<GemType, HTMLImageElement>> = {};
+
+  private getFruitPopSprite(gem: GemType): HTMLImageElement | null {
+    if (typeof Image === 'undefined') return null;
+    let img = this.fruitSpriteCache[gem];
+    if (!img) {
+      img = new Image();
+      img.src = LIVING_FRUIT_POP_SVG_URI[gem];
+      this.fruitSpriteCache[gem] = img;
+    }
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
 
   public attachCanvas(canvas: HTMLCanvasElement): () => void {
     if (this.detachCurrentCanvas) {
@@ -480,7 +507,8 @@ export class VfxEngine {
         (typeof window !== 'undefined' ? window.innerHeight : 0);
       const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
 
-      this.dpr = clamp(rawDpr, 1, 2);
+      // Cap at 1.5x DPR for mobile GPU fill-rate efficiency (saves ~44% pixels on 3.5x-4x OLED screens)
+      this.dpr = clamp(rawDpr, 1, 1.5);
       this.viewportWidth = Math.max(1, width);
       this.viewportHeight = Math.max(1, height);
 
@@ -1542,27 +1570,264 @@ export class VfxEngine {
     this.ensureLoopRunning();
   }
 
-  public emitSpecialBlast(
+  /**
+   * Sweet cartoon 5×5 detonation sequence for Block Boom's living cute eye-bomb:
+   * Phase 1 (0–360ms): Rapidly swells bigger -> bigger -> HUGE (1× -> 1.65× -> 2.75×)
+   *   with excited cartoon wobble, wide eyes, hands thrown up & glowing fiery core!
+   * Phase 2 (360ms): KABOOM! White-gold flash starburst, triple shockwaves, fluffy
+   *   cartoon cloud puffs, golden stars, rainbow mini-brick confetti, "BOOM!" pop,
+   *   and staggered 2-ring domino ripple across the 5×5 blast zone.
+   */
+  public emitCuteBombBlast(
     center: Point2D,
-    type: SpecialTileType,
+    blastCellCenters: Point2D[] = [],
     boardRect?: Rect2D,
   ): void {
+    const cellSpan = boardRect ? boardRect.width / 8 : 42;
+    const pop: CuteBombPop = {
+      kind: 'cute_bomb',
+      x: center.x,
+      y: center.y,
+      baseSize: cellSpan,
+      age: 0,
+      swellLife: this.reducedMotion ? 0.08 : 0.36,
+      blastCellCenters: blastCellCenters.map((pt) => ({ x: pt.x, y: pt.y })),
+      boardRect,
+    };
+
+    if (this.reducedMotion) {
+      this.triggerCuteBombDetonation(pop);
+    } else {
+      this.cuteBombPops.push(pop);
+    }
+    this.ensureLoopRunning();
+  }
+
+  private triggerCuteBombDetonation(pop: CuteBombPop): void {
+    const center = { x: pop.x, y: pop.y };
+    const cellSpan = pop.baseSize;
+    const blastRadius = clamp(cellSpan * 2.65, 92, 168);
+
+    // 1. Bright center flash starburst + triple cartoon shockwaves covering 5×5 zone
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 10,
+      radiusEnd: this.reducedMotion ? blastRadius * 0.65 : blastRadius * 1.04,
+      lineWidthStart: 7.5,
+      lineWidthEnd: 0.6,
+      color: '#ffffff',
+      glowColor: '#ff962e',
+      alpha: 1,
+      age: 0,
+      life: this.reducedMotion ? 0.26 : 0.46,
+      delay: 0,
+      shape: 'starburst',
+      rotation: 0,
+      vRot: this.reducedMotion ? 0 : 2.1,
+      additive: true,
+    });
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 14,
+      radiusEnd: this.reducedMotion ? blastRadius * 0.55 : blastRadius * 1.18,
+      lineWidthStart: 5.2,
+      lineWidthEnd: 0.5,
+      color: '#ffd866',
+      glowColor: '#ff4f2e',
+      alpha: 0.96,
+      age: 0,
+      life: this.reducedMotion ? 0.26 : 0.54,
+      delay: 0.03,
+      shape: 'circle',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 18,
+      radiusEnd: this.reducedMotion ? blastRadius * 0.45 : blastRadius * 0.84,
+      lineWidthStart: 4.0,
+      lineWidthEnd: 0.4,
+      color: '#ff7043',
+      glowColor: '#ffd166',
+      alpha: 0.88,
+      age: 0,
+      life: 0.42,
+      delay: 0.06,
+      shape: 'circle',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+
+    // 2. Giant cheerful "BOOM!" cartoon floating text pop
+    this.emitFloatingText({
+      pos: { x: center.x, y: center.y - 12 },
+      text: 'BOOM!',
+      color: '#ffe066',
+      scale: 1.24,
+    });
+
+    if (!this.reducedMotion) {
+      // 3. Fluffy pastel-cream & warm-peach cartoon cloud puffs billowing outward
+      const puffCount = 16;
+      for (let i = 0; i < puffCount; i++) {
+        const angle = (Math.PI * 2 * i) / puffCount + randRange(-0.16, 0.16);
+        const speed = randRange(85, 225);
+        const isWarmPeach = i % 3 === 0;
+        const isGoldFlash = i % 5 === 0;
+        this.pushParticle({
+          x: center.x + Math.cos(angle) * randRange(4, 14),
+          y: center.y + Math.sin(angle) * randRange(4, 14),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - randRange(12, 36),
+          ax: 0,
+          ay: -20,
+          drag: 0.9,
+          size: randRange(12, 20),
+          sizeEnd: randRange(22, 32),
+          rotation: 0,
+          vRot: 0,
+          color: isGoldFlash ? '#ffe184' : isWarmPeach ? '#ffd6ad' : '#faf6ff',
+          secondaryColor: isWarmPeach ? '#fff4db' : '#ffffff',
+          alpha: 0.78,
+          age: 0,
+          life: randRange(0.44, 0.7),
+          delay: randRange(0, 0.035),
+          shape: 'dot',
+          additive: false,
+          twinkleFreq: 0,
+          twinklePhase: 0,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
+      }
+
+      // 4. Playful golden cartoon stars & colorful brick confetti fountain
+      const confettiPalette = ['#ff5940', '#ffbe33', '#3cd483', '#4da3ff', '#b86bff', '#ff73b9'];
+      const sparkCount = 36;
+      for (let i = 0; i < sparkCount; i++) {
+        const angle = (Math.PI * 2 * i) / sparkCount + randRange(-0.12, 0.12);
+        const speed = randRange(140, 370);
+        const isStar = i % 2 === 0;
+        const color = isStar
+          ? i % 4 === 0
+            ? '#fff085'
+            : '#ff9d3b'
+          : confettiPalette[i % confettiPalette.length];
+        this.pushParticle({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - randRange(28, 82),
+          ax: 0,
+          ay: isStar ? 120 : 285,
+          drag: 0.94,
+          size: isStar ? randRange(5.5, 9.2) : randRange(5.0, 8.0),
+          sizeEnd: 0.4,
+          rotation: randRange(0, Math.PI * 2),
+          vRot: randRange(-10, 10),
+          color,
+          secondaryColor: '#ffffff',
+          alpha: 1,
+          age: 0,
+          life: randRange(0.48, 0.84),
+          delay: randRange(0, 0.04),
+          shape: isStar ? 'star' : i % 3 === 0 ? 'ribbon' : 'diamond',
+          additive: isStar,
+          twinkleFreq: isStar ? randRange(14, 22) : 0,
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: isStar ? 0 : randRange(7, 13),
+          flipPhase: i,
+        });
+      }
+
+      // 5. Staggered 2-ring domino ripple across the affected 5×5 surrounding tiles
+      for (let i = 0; i < pop.blastCellCenters.length; i++) {
+        const pt = pop.blastCellCenters[i];
+        const distPx = Math.hypot(pt.x - center.x, pt.y - center.y);
+        if (distPx < cellSpan * 0.35) continue;
+        const isOuterRing = distPx > cellSpan * 1.55;
+        const delay = isOuterRing ? 0.095 : 0.025;
+
+        this.pushRing({
+          x: pt.x,
+          y: pt.y,
+          radiusStart: 6,
+          radiusEnd: cellSpan * 0.6,
+          lineWidthStart: 2.8,
+          lineWidthEnd: 0.3,
+          color: isOuterRing ? '#ffbf66' : '#fff0b3',
+          glowColor: '#ff6b35',
+          alpha: 0.86,
+          age: 0,
+          life: 0.32,
+          delay,
+          shape: 'square',
+          rotation: 0,
+          vRot: 0,
+          additive: true,
+        });
+
+        this.pushParticle({
+          x: pt.x,
+          y: pt.y,
+          vx: ((pt.x - center.x) / Math.max(1, distPx)) * randRange(55, 135),
+          vy: ((pt.y - center.y) / Math.max(1, distPx)) * randRange(55, 135) - 26,
+          ax: 0,
+          ay: 145,
+          drag: 0.93,
+          size: randRange(3.8, 6.2),
+          sizeEnd: 0.3,
+          rotation: randRange(0, Math.PI),
+          vRot: randRange(-7, 7),
+          color: isOuterRing ? '#ffd166' : '#fff5ba',
+          secondaryColor: '#ffffff',
+          alpha: 0.96,
+          age: 0,
+          life: 0.4,
+          delay,
+          shape: 'star',
+          additive: true,
+          twinkleFreq: 16,
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
+      }
+    }
+  }
+
+  private triggerArrowLaserDetonation(pop: CuteBombPop): void {
+    const center = { x: pop.x, y: pop.y };
+    const boardRect = pop.boardRect;
+    const isRow = pop.kind === 'row_blast';
     const fallbackHalfW =
       this.viewportWidth > 0 ? Math.min(260, this.viewportWidth * 0.44) : 220;
     const fallbackHalfH =
       this.viewportHeight > 0 ? Math.min(260, this.viewportHeight * 0.36) : 220;
+    const beamLife = this.reducedMotion ? 0.26 : 0.58;
 
-    if (type === 'row_blast') {
+    if (isRow) {
       const leftX = boardRect ? boardRect.x : center.x - fallbackHalfW;
       const rightX = boardRect ? boardRect.x + boardRect.width : center.x + fallbackHalfW;
-      const beamLife = this.reducedMotion ? 0.26 : 0.56;
-
-      // Twin ruby laser beams firing outward from the special tile to both row ends
       this.pushBeam({
         start: { x: center.x, y: center.y },
         end: { x: leftX, y: center.y },
         orientation: 'row',
-        intensity: 1.7,
+        intensity: 1.85,
         age: 0,
         life: beamLife,
         sparkleAccum: 0,
@@ -1572,75 +1837,20 @@ export class VfxEngine {
         start: { x: center.x, y: center.y },
         end: { x: rightX, y: center.y },
         orientation: 'row',
-        intensity: 1.7,
+        intensity: 1.85,
         age: 0,
         life: beamLife,
         sparkleAccum: 0,
         theme: RUBY_LASER_BEAM_THEME,
       });
-
-      this.pushRing({
-        x: center.x,
-        y: center.y,
-        radiusStart: 8,
-        radiusEnd: this.reducedMotion ? 36 : 64,
-        lineWidthStart: 4,
-        lineWidthEnd: 0.4,
-        color: '#ffe0e8',
-        glowColor: '#ef3f64',
-        alpha: 0.96,
-        age: 0,
-        life: this.reducedMotion ? 0.26 : 0.4,
-        delay: 0,
-        shape: 'diamond',
-        rotation: 0,
-        vRot: this.reducedMotion ? 0 : 2.2,
-        additive: true,
-      });
-
-      if (!this.reducedMotion) {
-        for (let i = 0; i < 20; i++) {
-          const dir = i % 2 === 0 ? 1 : -1;
-          this.pushParticle({
-            x: center.x + randRange(-8, 8),
-            y: center.y + randRange(-6, 6),
-            vx: dir * randRange(160, 440),
-            vy: randRange(-65, 65),
-            ax: 0,
-            ay: 30,
-            drag: 0.94,
-            size: i % 3 === 0 ? randRange(4.2, 7.2) : randRange(2.8, 4.8),
-            sizeEnd: 0.25,
-            rotation: dir > 0 ? 0 : Math.PI,
-            vRot: i % 3 === 0 ? randRange(-5, 5) : 0,
-            color: i % 4 === 0 ? GOLD_BRIGHT : '#ff698b',
-            secondaryColor: '#fff0f5',
-            alpha: 1,
-            age: 0,
-            life: randRange(0.32, 0.58),
-            delay: 0,
-            shape: i % 3 === 0 ? 'star' : 'spark',
-            additive: true,
-            twinkleFreq: 18,
-            twinklePhase: i,
-            swayAmp: 0,
-            swayFreq: 0,
-            flipSpeed: 0,
-            flipPhase: 0,
-          });
-        }
-      }
-    } else if (type === 'col_blast') {
+    } else {
       const topY = boardRect ? boardRect.y : center.y - fallbackHalfH;
       const bottomY = boardRect ? boardRect.y + boardRect.height : center.y + fallbackHalfH;
-      const beamLife = this.reducedMotion ? 0.26 : 0.56;
-
-      // Twin azure laser beams firing vertically up and down from the special tile
       this.pushBeam({
         start: { x: center.x, y: center.y },
         end: { x: center.x, y: topY },
         orientation: 'col',
-        intensity: 1.7,
+        intensity: 1.85,
         age: 0,
         life: beamLife,
         sparkleAccum: 0,
@@ -1650,245 +1860,422 @@ export class VfxEngine {
         start: { x: center.x, y: center.y },
         end: { x: center.x, y: bottomY },
         orientation: 'col',
-        intensity: 1.7,
+        intensity: 1.85,
         age: 0,
         life: beamLife,
         sparkleAccum: 0,
         theme: AZURE_LASER_BEAM_THEME,
       });
+    }
 
-      this.pushRing({
-        x: center.x,
-        y: center.y,
-        radiusStart: 8,
-        radiusEnd: this.reducedMotion ? 36 : 64,
-        lineWidthStart: 4,
-        lineWidthEnd: 0.4,
-        color: '#e8f7ff',
-        glowColor: '#2d75f5',
-        alpha: 0.96,
-        age: 0,
-        life: this.reducedMotion ? 0.26 : 0.4,
-        delay: 0,
-        shape: 'diamond',
-        rotation: 0,
-        vRot: this.reducedMotion ? 0 : -2.2,
-        additive: true,
-      });
+    // Sweet center starburst + diamond shockwave ring
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 10,
+      radiusEnd: this.reducedMotion ? 44 : 88,
+      lineWidthStart: 5.5,
+      lineWidthEnd: 0.4,
+      color: '#ffffff',
+      glowColor: isRow ? '#ef3f64' : '#2d75f5',
+      alpha: 0.98,
+      age: 0,
+      life: this.reducedMotion ? 0.26 : 0.44,
+      delay: 0,
+      shape: 'starburst',
+      rotation: 0,
+      vRot: this.reducedMotion ? 0 : isRow ? 2.2 : -2.2,
+      additive: true,
+    });
 
-      if (!this.reducedMotion) {
-        for (let i = 0; i < 20; i++) {
-          const dir = i % 2 === 0 ? 1 : -1;
-          this.pushParticle({
-            x: center.x + randRange(-6, 6),
-            y: center.y + randRange(-8, 8),
-            vx: randRange(-65, 65),
-            vy: dir * randRange(160, 440),
-            ax: 0,
-            ay: 10,
-            drag: 0.94,
-            size: i % 3 === 0 ? randRange(4.2, 7.2) : randRange(2.8, 4.8),
-            sizeEnd: 0.25,
-            rotation: dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5,
-            vRot: i % 3 === 0 ? randRange(-5, 5) : 0,
-            color: i % 4 === 0 ? PRISM_CYAN : '#73b2ff',
-            secondaryColor: '#f0faff',
-            alpha: 1,
-            age: 0,
-            life: randRange(0.32, 0.58),
-            delay: 0,
-            shape: i % 3 === 0 ? 'star' : 'spark',
-            additive: true,
-            twinkleFreq: 18,
-            twinklePhase: i,
-            swayAmp: 0,
-            swayFreq: 0,
-            flipSpeed: 0,
-            flipPhase: 0,
-          });
-        }
-      }
-    } else if (type === 'prism') {
-      // Prismatic 8-ray rainbow burst (calm 4-axis soft cross under reducedMotion)
-      const rayLength = boardRect
-        ? clamp(Math.hypot(boardRect.width, boardRect.height) * 0.42, 120, 260)
-        : 175;
-      const beamLife = this.reducedMotion ? 0.24 : 0.58;
-      const rayCount = this.reducedMotion ? 4 : 8;
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 12,
+      radiusEnd: this.reducedMotion ? 36 : 68,
+      lineWidthStart: 4,
+      lineWidthEnd: 0.4,
+      color: isRow ? '#ffe0e8' : '#e8f7ff',
+      glowColor: isRow ? '#ef3f64' : '#2d75f5',
+      alpha: 0.94,
+      age: 0,
+      life: this.reducedMotion ? 0.24 : 0.4,
+      delay: 0.03,
+      shape: 'diamond',
+      rotation: 0,
+      vRot: this.reducedMotion ? 0 : isRow ? -1.8 : 1.8,
+      additive: true,
+    });
 
-      for (let rIdx = 0; rIdx < rayCount; rIdx++) {
-        const angle = (Math.PI * 2 * rIdx) / rayCount;
-        const spec = PRISM_SPECTRUM[(rIdx * (this.reducedMotion ? 2 : 1)) % PRISM_SPECTRUM.length];
-        this.pushBeam({
-          start: { x: center.x, y: center.y },
-          end: {
-            x: center.x + Math.cos(angle) * (this.reducedMotion ? rayLength * 0.65 : rayLength),
-            y: center.y + Math.sin(angle) * (this.reducedMotion ? rayLength * 0.65 : rayLength),
-          },
-          orientation: rIdx % 2 === 0 ? 'row' : 'col',
-          intensity: this.reducedMotion ? 0.78 : 1.25,
-          age: 0,
-          life: beamLife,
-          sparkleAccum: 0,
-          theme: makePrismRayTheme(spec.r, spec.g, spec.b, spec.hex),
-        });
-      }
-
-      this.pushRing({
-        x: center.x,
-        y: center.y,
-        radiusStart: 8,
-        radiusEnd: this.reducedMotion ? 52 : 124,
-        lineWidthStart: 5,
-        lineWidthEnd: 0.4,
-        color: '#ffffff',
-        glowColor: PRISM_CYAN,
-        alpha: 0.98,
-        age: 0,
-        life: this.reducedMotion ? 0.3 : 0.5,
-        delay: 0,
-        shape: 'starburst',
-        rotation: 0,
-        vRot: this.reducedMotion ? 0 : 1.8,
-        additive: true,
-      });
-
-      if (!this.reducedMotion) {
-        this.pushRing({
+    if (!this.reducedMotion) {
+      // Cute pastel cartoon cloud puffs at pop center
+      for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI * 2 * i) / 8 + randRange(-0.2, 0.2);
+        const speed = randRange(55, 130);
+        this.pushParticle({
           x: center.x,
           y: center.y,
-          radiusStart: 12,
-          radiusEnd: 94,
-          lineWidthStart: 3.4,
-          lineWidthEnd: 0.3,
-          color: PRISM_ROSE,
-          glowColor: GOLD_PRIMARY,
-          alpha: 0.88,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 12,
+          ax: 0,
+          ay: -14,
+          drag: 0.9,
+          size: randRange(9, 14),
+          sizeEnd: randRange(16, 22),
+          rotation: 0,
+          vRot: 0,
+          color: isRow ? '#ffd9e3' : '#d6f5ff',
+          secondaryColor: '#ffffff',
+          alpha: 0.68,
           age: 0,
-          life: 0.44,
-          delay: 0.05,
-          shape: 'diamond',
-          rotation: Math.PI / 4,
-          vRot: -1.6,
-          additive: true,
+          life: randRange(0.36, 0.56),
+          delay: 0,
+          shape: 'dot',
+          additive: false,
+          twinkleFreq: 0,
+          twinklePhase: 0,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
         });
-
-        for (let i = 0; i < 34; i++) {
-          const angle = (Math.PI * 2 * i) / 34 + randRange(-0.1, 0.1);
-          const speed = randRange(120, 340);
-          const spec = PRISM_SPECTRUM[i % PRISM_SPECTRUM.length];
-          const shape: ParticleShape =
-            i % 3 === 0 ? 'diamond' : i % 3 === 1 ? 'star' : 'spark';
-          this.pushParticle({
-            x: center.x,
-            y: center.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - randRange(8, 35),
-            ax: 0,
-            ay: shape === 'diamond' ? 185 : 50,
-            drag: 0.93,
-            size: shape === 'diamond' ? randRange(4.8, 8.2) : randRange(3.6, 7.2),
-            sizeEnd: 0.35,
-            rotation: angle,
-            vRot: shape === 'spark' ? 0 : randRange(-8, 8),
-            color: spec.hex,
-            secondaryColor: '#ffffff',
-            alpha: 1,
-            age: 0,
-            life: randRange(0.42, 0.76),
-            delay: randRange(0, 0.04),
-            shape,
-            additive: shape !== 'diamond',
-            twinkleFreq: randRange(12, 22),
-            twinklePhase: i,
-            swayAmp: 0,
-            swayFreq: 0,
-            flipSpeed: shape === 'diamond' ? randRange(6, 12) : 0,
-            flipPhase: i,
-          });
-        }
       }
-    } else {
-      // 'multiplier2x': Radiant golden 2x halo burst
-      this.pushRing({
-        x: center.x,
-        y: center.y,
-        radiusStart: 8,
-        radiusEnd: this.reducedMotion ? 44 : 84,
-        lineWidthStart: 4.8,
-        lineWidthEnd: 0.4,
-        color: GOLD_WHITE,
-        glowColor: GOLD_PRIMARY,
-        alpha: 0.98,
-        age: 0,
-        life: this.reducedMotion ? 0.3 : 0.48,
-        delay: 0,
-        shape: 'starburst',
-        rotation: 0,
-        vRot: this.reducedMotion ? 0 : 1.5,
-        additive: true,
-      });
 
+      // Directional star + spark blast down both ends of the row or column
+      for (let i = 0; i < 24; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        this.pushParticle({
+          x: center.x + randRange(-8, 8),
+          y: center.y + randRange(-8, 8),
+          vx: isRow ? dir * randRange(180, 460) : randRange(-75, 75),
+          vy: isRow ? randRange(-75, 75) : dir * randRange(180, 460),
+          ax: 0,
+          ay: isRow ? 30 : 10,
+          drag: 0.94,
+          size: i % 3 === 0 ? randRange(4.6, 7.6) : randRange(3.0, 5.2),
+          sizeEnd: 0.25,
+          rotation: isRow ? (dir > 0 ? 0 : Math.PI) : dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5,
+          vRot: i % 3 === 0 ? randRange(-6, 6) : 0,
+          color: isRow
+            ? i % 3 === 0
+              ? GOLD_BRIGHT
+              : '#ff698b'
+            : i % 3 === 0
+              ? PRISM_CYAN
+              : '#73b2ff',
+          secondaryColor: '#ffffff',
+          alpha: 1,
+          age: 0,
+          life: randRange(0.34, 0.62),
+          delay: 0,
+          shape: i % 3 === 0 ? 'star' : 'spark',
+          additive: true,
+          twinkleFreq: 18,
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
+      }
+    }
+  }
+
+  private triggerPrismDetonation(pop: CuteBombPop): void {
+    const center = { x: pop.x, y: pop.y };
+    const boardRect = pop.boardRect;
+    const rayLength = boardRect
+      ? clamp(Math.hypot(boardRect.width, boardRect.height) * 0.44, 125, 270)
+      : 180;
+    const beamLife = this.reducedMotion ? 0.24 : 0.6;
+    const rayCount = this.reducedMotion ? 4 : 8;
+
+    for (let rIdx = 0; rIdx < rayCount; rIdx++) {
+      const angle = (Math.PI * 2 * rIdx) / rayCount;
+      const spec = PRISM_SPECTRUM[(rIdx * (this.reducedMotion ? 2 : 1)) % PRISM_SPECTRUM.length];
+      this.pushBeam({
+        start: { x: center.x, y: center.y },
+        end: {
+          x: center.x + Math.cos(angle) * (this.reducedMotion ? rayLength * 0.65 : rayLength),
+          y: center.y + Math.sin(angle) * (this.reducedMotion ? rayLength * 0.65 : rayLength),
+        },
+        orientation: rIdx % 2 === 0 ? 'row' : 'col',
+        intensity: this.reducedMotion ? 0.78 : 1.32,
+        age: 0,
+        life: beamLife,
+        sparkleAccum: 0,
+        theme: makePrismRayTheme(spec.r, spec.g, spec.b, spec.hex),
+      });
+    }
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 10,
+      radiusEnd: this.reducedMotion ? 56 : 132,
+      lineWidthStart: 5.5,
+      lineWidthEnd: 0.4,
+      color: '#ffffff',
+      glowColor: PRISM_CYAN,
+      alpha: 0.98,
+      age: 0,
+      life: this.reducedMotion ? 0.3 : 0.52,
+      delay: 0,
+      shape: 'starburst',
+      rotation: 0,
+      vRot: this.reducedMotion ? 0 : 1.9,
+      additive: true,
+    });
+
+    if (!this.reducedMotion) {
       this.pushRing({
         x: center.x,
         y: center.y,
         radiusStart: 12,
-        radiusEnd: this.reducedMotion ? 34 : 62,
-        lineWidthStart: 3,
+        radiusEnd: 98,
+        lineWidthStart: 3.6,
         lineWidthEnd: 0.3,
-        color: GOLD_BRIGHT,
-        glowColor: '#ffb338',
+        color: PRISM_ROSE,
+        glowColor: GOLD_PRIMARY,
         alpha: 0.9,
         age: 0,
-        life: this.reducedMotion ? 0.26 : 0.42,
+        life: 0.46,
         delay: 0.04,
-        shape: 'circle',
-        rotation: 0,
-        vRot: 0,
+        shape: 'diamond',
+        rotation: Math.PI / 4,
+        vRot: -1.7,
         additive: true,
       });
 
-      if (!this.reducedMotion) {
-        for (let i = 0; i < 22; i++) {
-          const angle = (Math.PI * 2 * i) / 22 + randRange(-0.14, 0.14);
-          const speed = randRange(75, 220);
-          const isStar = i % 2 === 0;
-          this.pushParticle({
-            x: center.x,
-            y: center.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - randRange(12, 36),
-            ax: 0,
-            ay: 55,
-            drag: 0.92,
-            size: isStar ? randRange(4, 7.6) : randRange(2.4, 4.4),
-            sizeEnd: 0.25,
-            rotation: angle,
-            vRot: isStar ? randRange(-5, 5) : 0,
-            color: i % 3 === 0 ? GOLD_WHITE : GOLD_BRIGHT,
-            secondaryColor: GOLD_WHITE,
-            alpha: 1,
-            age: 0,
-            life: randRange(0.36, 0.64),
-            delay: 0,
-            shape: isStar ? 'star' : 'spark',
-            additive: true,
-            twinkleFreq: 16,
-            twinklePhase: i,
-            swayAmp: 0,
-            swayFreq: 0,
-            flipSpeed: 0,
-            flipPhase: 0,
-          });
-        }
+      // Soft pastel rainbow cartoon cloud puffs
+      for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI * 2 * i) / 8 + randRange(-0.2, 0.2);
+        const speed = randRange(50, 120);
+        const spec = PRISM_SPECTRUM[i % PRISM_SPECTRUM.length];
+        this.pushParticle({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 12,
+          ax: 0,
+          ay: -14,
+          drag: 0.9,
+          size: randRange(9, 14),
+          sizeEnd: randRange(16, 22),
+          rotation: 0,
+          vRot: 0,
+          color: spec.hex,
+          secondaryColor: '#ffffff',
+          alpha: 0.66,
+          age: 0,
+          life: randRange(0.36, 0.56),
+          delay: 0,
+          shape: 'dot',
+          additive: false,
+          twinkleFreq: 0,
+          twinklePhase: 0,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
       }
 
-      this.emitFloatingText({
-        pos: { x: center.x, y: center.y - 6 },
-        text: '2×',
-        color: GOLD_BRIGHT,
-        scale: 1.24,
-      });
+      for (let i = 0; i < 34; i++) {
+        const angle = (Math.PI * 2 * i) / 34 + randRange(-0.1, 0.1);
+        const speed = randRange(125, 355);
+        const spec = PRISM_SPECTRUM[i % PRISM_SPECTRUM.length];
+        const shape: ParticleShape =
+          i % 3 === 0 ? 'diamond' : i % 3 === 1 ? 'star' : 'spark';
+        this.pushParticle({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - randRange(8, 35),
+          ax: 0,
+          ay: shape === 'diamond' ? 185 : 50,
+          drag: 0.93,
+          size: shape === 'diamond' ? randRange(4.8, 8.2) : randRange(3.6, 7.2),
+          sizeEnd: 0.35,
+          rotation: angle,
+          vRot: shape === 'spark' ? 0 : randRange(-8, 8),
+          color: spec.hex,
+          secondaryColor: '#ffffff',
+          alpha: 1,
+          age: 0,
+          life: randRange(0.42, 0.76),
+          delay: randRange(0, 0.04),
+          shape,
+          additive: shape !== 'diamond',
+          twinkleFreq: randRange(12, 22),
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: shape === 'diamond' ? randRange(6, 12) : 0,
+          flipPhase: i,
+        });
+      }
+    }
+  }
+
+  private triggerMultiplierDetonation(pop: CuteBombPop): void {
+    const center = { x: pop.x, y: pop.y };
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 10,
+      radiusEnd: this.reducedMotion ? 48 : 96,
+      lineWidthStart: 5.2,
+      lineWidthEnd: 0.4,
+      color: GOLD_WHITE,
+      glowColor: GOLD_PRIMARY,
+      alpha: 0.98,
+      age: 0,
+      life: this.reducedMotion ? 0.3 : 0.5,
+      delay: 0,
+      shape: 'starburst',
+      rotation: 0,
+      vRot: this.reducedMotion ? 0 : 1.7,
+      additive: true,
+    });
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 12,
+      radiusEnd: this.reducedMotion ? 36 : 70,
+      lineWidthStart: 3.4,
+      lineWidthEnd: 0.3,
+      color: GOLD_BRIGHT,
+      glowColor: '#ffb338',
+      alpha: 0.92,
+      age: 0,
+      life: this.reducedMotion ? 0.26 : 0.44,
+      delay: 0.04,
+      shape: 'circle',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+
+    if (!this.reducedMotion) {
+      // Soft golden-cream cartoon puff clouds
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI * 2 * i) / 6 + randRange(-0.2, 0.2);
+        const speed = randRange(44, 104);
+        this.pushParticle({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 12,
+          ax: 0,
+          ay: -14,
+          drag: 0.9,
+          size: randRange(9, 13.5),
+          sizeEnd: randRange(15, 21),
+          rotation: 0,
+          vRot: 0,
+          color: '#fff1b8',
+          secondaryColor: '#ffffff',
+          alpha: 0.7,
+          age: 0,
+          life: randRange(0.34, 0.52),
+          delay: 0,
+          shape: 'dot',
+          additive: false,
+          twinkleFreq: 0,
+          twinklePhase: 0,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
+      }
+
+      for (let i = 0; i < 24; i++) {
+        const angle = (Math.PI * 2 * i) / 24 + randRange(-0.14, 0.14);
+        const speed = randRange(85, 240);
+        const isStar = i % 2 === 0;
+        this.pushParticle({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - randRange(12, 38),
+          ax: 0,
+          ay: 55,
+          drag: 0.92,
+          size: isStar ? randRange(4.4, 8.0) : randRange(2.6, 4.8),
+          sizeEnd: 0.25,
+          rotation: angle,
+          vRot: isStar ? randRange(-5, 5) : 0,
+          color: i % 3 === 0 ? GOLD_WHITE : GOLD_BRIGHT,
+          secondaryColor: GOLD_WHITE,
+          alpha: 1,
+          age: 0,
+          life: randRange(0.38, 0.66),
+          delay: 0,
+          shape: isStar ? 'star' : 'spark',
+          additive: true,
+          twinkleFreq: 16,
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: 0,
+          flipPhase: 0,
+        });
+      }
+    }
+
+    this.emitFloatingText({
+      pos: { x: center.x, y: center.y - 8 },
+      text: '2×',
+      color: GOLD_BRIGHT,
+      scale: 1.32,
+    });
+  }
+
+  public emitSpecialBlast(
+    center: Point2D,
+    type: SpecialTileType,
+    boardRect?: Rect2D,
+  ): void {
+    if (type === 'cute_bomb') {
+      this.emitCuteBombBlast(center, [], boardRect);
+      return;
+    }
+
+    const cellSpan = boardRect ? boardRect.width / 8 : 42;
+    const swellLife =
+      type === 'multiplier2x'
+        ? this.reducedMotion
+          ? 0.04
+          : 0.25
+        : this.reducedMotion
+          ? 0.04
+          : 0.28;
+
+    const pop: CuteBombPop = {
+      kind: type,
+      x: center.x,
+      y: center.y,
+      baseSize: cellSpan,
+      age: 0,
+      swellLife,
+      blastCellCenters: [],
+      boardRect,
+    };
+
+    if (this.reducedMotion) {
+      if (type === 'prism') {
+        this.triggerPrismDetonation(pop);
+      } else if (type === 'multiplier2x') {
+        this.triggerMultiplierDetonation(pop);
+      } else {
+        this.triggerArrowLaserDetonation(pop);
+      }
+    } else {
+      this.cuteBombPops.push(pop);
     }
 
     this.ensureLoopRunning();
@@ -2483,6 +2870,8 @@ export class VfxEngine {
         to: { x: to.x, y: to.y },
         gem,
         age: 0,
+        swellLife: 0,
+        popBurstDone: true,
         life: 0.22,
         spin: 0,
         trail: [],
@@ -2516,27 +2905,11 @@ export class VfxEngine {
       y: midY + perpY * arcStrength * curveSign - clamp(dist * 0.14, 24, 90),
     };
 
-    const duration = clamp(0.54 + dist / 1700, 0.56, 0.84);
+    // Prime cached living fruit sprite for 120 FPS canvas rendering
+    this.getFruitPopSprite(gem);
 
-    // Launch sparkle ring at origin cell
-    this.pushRing({
-      x: from.x,
-      y: from.y,
-      radiusStart: 6,
-      radiusEnd: 28,
-      lineWidthStart: 2.5,
-      lineWidthEnd: 0.4,
-      color: palette.core,
-      glowColor: palette.glow,
-      alpha: 0.9,
-      age: 0,
-      life: 0.28,
-      delay: 0,
-      shape: 'diamond',
-      rotation: 0,
-      vRot: 2.2,
-      additive: true,
-    });
+    const swellLife = 0.19;
+    const duration = swellLife + clamp(0.48 + dist / 1800, 0.48, 0.72);
 
     this.pushFlyingGem({
       from: { x: from.x, y: from.y },
@@ -2544,6 +2917,8 @@ export class VfxEngine {
       to: { x: to.x, y: to.y },
       gem,
       age: 0,
+      swellLife,
+      popBurstDone: false,
       life: duration,
       spin: randRange(0, Math.PI * 2),
       trail: [{ x: from.x, y: from.y }],
@@ -3304,6 +3679,7 @@ export class VfxEngine {
     this.flyingColorTiles.length = 0;
     this.floatingTexts.length = 0;
     this.arcStreaks.length = 0;
+    this.cuteBombPops.length = 0;
     this.feverMode = false;
     this.feverSpawnAccum = 0;
     this.tension = 'safe';
@@ -3326,6 +3702,7 @@ export class VfxEngine {
       this.flyingColorTiles.length > 0 ||
       this.floatingTexts.length > 0 ||
       this.arcStreaks.length > 0 ||
+      this.cuteBombPops.length > 0 ||
       (this.feverMode && !this.reducedMotion && this.canvas !== null) ||
       ((this.tension === 'critical' || this.tensionBlend > 0.002) &&
         !this.reducedMotion &&
@@ -3805,7 +4182,7 @@ export class VfxEngine {
     }
     this.beams.length = beamWrite;
 
-    // 3. Update flying gems along quadratic Bezier arcs
+    // 3. Update living fruits: Phase 1 swell-up POP on cell -> Phase 2 joyful Bezier flight to HUD
     let gemWrite = 0;
     for (let i = 0; i < this.flyingGems.length; i++) {
       const g = this.flyingGems[i];
@@ -3819,50 +4196,142 @@ export class VfxEngine {
       }
 
       if (!g.reducedMotionMode) {
-        const easedT = easeInOutCubic(rawT);
-        const pos = evalQuadraticBezier(g.from, g.control, g.to, easedT);
-        g.spin += dt * 4.5;
-        if (g.trail.length >= 14) {
-          const recycled = g.trail.shift()!;
-          recycled.x = pos.x;
-          recycled.y = pos.y;
-          g.trail.push(recycled);
+        if (g.age < g.swellLife) {
+          // Swelling joyfully right on its cell before popping into flight
+          g.spin += dt * 3.0;
         } else {
-          g.trail.push(pos);
-        }
+          if (!g.popBurstDone) {
+            g.popBurstDone = true;
+            const palette = GEM_COLOR_PALETTE[g.gem] ?? GEM_COLOR_PALETTE.gold;
+            this.pushRing({
+              x: g.from.x,
+              y: g.from.y,
+              radiusStart: 10,
+              radiusEnd: 46,
+              lineWidthStart: 4.2,
+              lineWidthEnd: 0.4,
+              color: palette.core,
+              glowColor: palette.glow,
+              alpha: 0.96,
+              age: 0,
+              life: 0.34,
+              delay: 0,
+              shape: 'starburst',
+              rotation: randRange(0, Math.PI / 4),
+              vRot: 2.0,
+              additive: true,
+            });
+            for (let pIdx = 0; pIdx < 4; pIdx++) {
+              const a = (Math.PI * 2 * pIdx) / 4 + randRange(-0.25, 0.25);
+              const spd = randRange(36, 86);
+              this.pushParticle({
+                x: g.from.x,
+                y: g.from.y,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd - 10,
+                ax: 0,
+                ay: -12,
+                drag: 0.9,
+                size: randRange(6.5, 10.5),
+                sizeEnd: randRange(12, 16),
+                rotation: 0,
+                vRot: 0,
+                color: palette.facetLight,
+                secondaryColor: '#ffffff',
+                alpha: 0.65,
+                age: 0,
+                life: randRange(0.26, 0.42),
+                delay: 0,
+                shape: 'dot',
+                additive: false,
+                twinkleFreq: 0,
+                twinklePhase: 0,
+                swayAmp: 0,
+                swayFreq: 0,
+                flipSpeed: 0,
+                flipPhase: 0,
+              });
+            }
+            for (let sIdx = 0; sIdx < 7; sIdx++) {
+              const a = (Math.PI * 2 * sIdx) / 7 + randRange(-0.2, 0.2);
+              const spd = randRange(75, 195);
+              this.pushParticle({
+                x: g.from.x,
+                y: g.from.y,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd - 16,
+                ax: 0,
+                ay: 50,
+                drag: 0.92,
+                size: sIdx % 2 === 0 ? randRange(3.6, 6.2) : randRange(2.4, 4.2),
+                sizeEnd: 0.25,
+                rotation: a,
+                vRot: randRange(-6, 6),
+                color: sIdx % 2 === 0 ? palette.glow : GOLD_BRIGHT,
+                secondaryColor: '#ffffff',
+                alpha: 1,
+                age: 0,
+                life: randRange(0.28, 0.5),
+                delay: 0,
+                shape: sIdx % 2 === 0 ? 'star' : 'spark',
+                additive: true,
+                twinkleFreq: 18,
+                twinklePhase: sIdx,
+                swayAmp: 0,
+                swayFreq: 0,
+                flipSpeed: 0,
+                flipPhase: 0,
+              });
+            }
+          }
 
-        // Emit luminous stardust behind flying orb
-        g.sparkleAccum += dt;
-        const palette = GEM_COLOR_PALETTE[g.gem] ?? GEM_COLOR_PALETTE.gold;
-        while (g.sparkleAccum >= 0.018) {
-          g.sparkleAccum -= 0.018;
-          this.pushParticle({
-            x: pos.x + randRange(-5, 5),
-            y: pos.y + randRange(-5, 5),
-            vx: randRange(-26, 26),
-            vy: randRange(-26, 26),
-            ax: 0,
-            ay: 14,
-            drag: 0.92,
-            size: randRange(2.2, 4.8),
-            sizeEnd: 0.2,
-            rotation: randRange(0, Math.PI),
-            vRot: randRange(-5, 5),
-            color: Math.random() < 0.55 ? palette.trail : GOLD_BRIGHT,
-            secondaryColor: GOLD_WHITE,
-            alpha: 0.92,
-            age: 0,
-            life: randRange(0.24, 0.44),
-            delay: 0,
-            shape: Math.random() < 0.5 ? 'star' : 'dot',
-            additive: true,
-            twinkleFreq: 16,
-            twinklePhase: randRange(0, Math.PI * 2),
-            swayAmp: 0,
-            swayFreq: 0,
-            flipSpeed: 0,
-            flipPhase: 0,
-          });
+          const flightSpan = Math.max(0.01, g.life - g.swellLife);
+          const flightT = clamp((g.age - g.swellLife) / flightSpan, 0, 1);
+          const easedT = easeInOutCubic(flightT);
+          const pos = evalQuadraticBezier(g.from, g.control, g.to, easedT);
+          g.spin += dt * 4.5;
+          if (g.trail.length >= 14) {
+            const recycled = g.trail.shift()!;
+            recycled.x = pos.x;
+            recycled.y = pos.y;
+            g.trail.push(recycled);
+          } else {
+            g.trail.push(pos);
+          }
+
+          // Emit luminous stardust behind flying fruit
+          g.sparkleAccum += dt;
+          const palette = GEM_COLOR_PALETTE[g.gem] ?? GEM_COLOR_PALETTE.gold;
+          while (g.sparkleAccum >= 0.02) {
+            g.sparkleAccum -= 0.02;
+            this.pushParticle({
+              x: pos.x + randRange(-5, 5),
+              y: pos.y + randRange(-5, 5),
+              vx: randRange(-26, 26),
+              vy: randRange(-26, 26),
+              ax: 0,
+              ay: 14,
+              drag: 0.92,
+              size: randRange(2.2, 4.8),
+              sizeEnd: 0.2,
+              rotation: randRange(0, Math.PI),
+              vRot: randRange(-5, 5),
+              color: Math.random() < 0.55 ? palette.trail : GOLD_BRIGHT,
+              secondaryColor: GOLD_WHITE,
+              alpha: 0.92,
+              age: 0,
+              life: randRange(0.24, 0.44),
+              delay: 0,
+              shape: Math.random() < 0.5 ? 'star' : 'dot',
+              additive: true,
+              twinkleFreq: 16,
+              twinklePhase: randRange(0, Math.PI * 2),
+              swayAmp: 0,
+              swayFreq: 0,
+              flipSpeed: 0,
+              flipPhase: 0,
+            });
+          }
         }
       }
 
@@ -3951,6 +4420,27 @@ export class VfxEngine {
       }
     }
     this.floatingTexts.length = textWrite;
+
+    // 5b. Update swelling living characters (cute_bomb, row_blast, col_blast, prism, multiplier2x) and fire at peak swell!
+    let popWrite = 0;
+    for (let i = 0; i < this.cuteBombPops.length; i++) {
+      const pop = this.cuteBombPops[i];
+      pop.age += dt;
+      if (pop.age >= pop.swellLife) {
+        if (pop.kind === 'cute_bomb') {
+          this.triggerCuteBombDetonation(pop);
+        } else if (pop.kind === 'prism') {
+          this.triggerPrismDetonation(pop);
+        } else if (pop.kind === 'multiplier2x') {
+          this.triggerMultiplierDetonation(pop);
+        } else {
+          this.triggerArrowLaserDetonation(pop);
+        }
+      } else {
+        this.cuteBombPops[popWrite++] = pop;
+      }
+    }
+    this.cuteBombPops.length = popWrite;
 
     // 6. Update Hold-Swap curved gold stardust streaks
     let arcWrite = 0;
@@ -4117,7 +4607,529 @@ export class VfxEngine {
     this.renderArcStreaks(ctx);
     this.renderFlyingColorTiles(ctx);
     this.renderFlyingGems(ctx);
+    this.renderCuteBombPops(ctx);
     this.renderFloatingTexts(ctx);
+  }
+
+  /**
+   * Draws each detonating cute bomb character swelling rapidly (1× -> 1.65× -> 2.75×)
+   * with hands thrown up, wide sparkling eyes, excited "O" mouth, and glowing core!
+   */
+  private renderCuteBombPops(ctx: CanvasRenderingContext2D): void {
+    for (let i = 0; i < this.cuteBombPops.length; i++) {
+      const pop = this.cuteBombPops[i];
+      const t = clamp(pop.age / pop.swellLife, 0, 1);
+
+      // 3-step cartoonish inflation surge: POP -> brief coil -> BIG -> MEGA SWELL!
+      let swellScale: number;
+      if (t < 0.28) {
+        swellScale = lerp(1.0, 1.62, easeOutCubic(t / 0.28));
+      } else if (t < 0.42) {
+        swellScale = lerp(1.62, 1.44, (t - 0.28) / 0.14);
+      } else if (t < 0.74) {
+        swellScale = lerp(1.44, 2.22, easeOutCubic((t - 0.42) / 0.32));
+      } else {
+        swellScale = lerp(2.22, 2.78, easeOutCubic((t - 0.74) / 0.26));
+      }
+
+      const stretchX = 1 + 0.08 * Math.sin(t * Math.PI * 5);
+      const stretchY = 1 / stretchX;
+      const wobble = Math.sin(t * 46) * (0.06 + t * 0.14);
+      const unit = (pop.baseSize / 40) * swellScale;
+
+      ctx.save();
+      ctx.translate(pop.x, pop.y);
+
+      // Radiant warm charging aura intensifying around the swelling living character
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const auraR = pop.baseSize * swellScale * 0.95;
+      const auraGrad = ctx.createRadialGradient(0, 0, auraR * 0.1, 0, 0, auraR);
+      if (pop.kind === 'col_blast') {
+        auraGrad.addColorStop(0, `rgba(235, 252, 255, ${(0.38 + t * 0.55).toFixed(2)})`);
+        auraGrad.addColorStop(0.45, `rgba(64, 198, 255, ${(0.28 + t * 0.45).toFixed(2)})`);
+        auraGrad.addColorStop(1, 'rgba(30, 118, 245, 0)');
+      } else if (pop.kind === 'row_blast') {
+        auraGrad.addColorStop(0, `rgba(255, 244, 230, ${(0.38 + t * 0.55).toFixed(2)})`);
+        auraGrad.addColorStop(0.45, `rgba(255, 84, 124, ${(0.28 + t * 0.45).toFixed(2)})`);
+        auraGrad.addColorStop(1, 'rgba(220, 28, 72, 0)');
+      } else if (pop.kind === 'prism') {
+        auraGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.42 + t * 0.54).toFixed(2)})`);
+        auraGrad.addColorStop(0.45, `rgba(196, 128, 255, ${(0.3 + t * 0.46).toFixed(2)})`);
+        auraGrad.addColorStop(1, 'rgba(92, 224, 255, 0)');
+      } else if (pop.kind === 'multiplier2x') {
+        auraGrad.addColorStop(0, `rgba(255, 254, 224, ${(0.4 + t * 0.55).toFixed(2)})`);
+        auraGrad.addColorStop(0.45, `rgba(255, 206, 64, ${(0.3 + t * 0.45).toFixed(2)})`);
+        auraGrad.addColorStop(1, 'rgba(218, 134, 12, 0)');
+      } else {
+        auraGrad.addColorStop(0, `rgba(255, 250, 210, ${(0.35 + t * 0.55).toFixed(2)})`);
+        auraGrad.addColorStop(0.45, `rgba(255, 148, 46, ${(0.25 + t * 0.45).toFixed(2)})`);
+        auraGrad.addColorStop(1, 'rgba(255, 72, 24, 0)');
+      }
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.rotate(wobble);
+      ctx.scale(unit * stretchX, unit * stretchY);
+      // Center local coordinate system around (24, 27) of the 48×48 character space
+      ctx.translate(-24, -27);
+
+      if (pop.kind === 'row_blast' || pop.kind === 'col_blast') {
+        const isRow = pop.kind === 'row_blast';
+        const strokeDark = isRow ? '#4d0618' : '#06244f';
+        const armColor = isRow ? '#ff577b' : '#33b5ff';
+
+        // Excited cartoon hands thrown UP in the air!
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          const sx = side < 0 ? 11 : 37;
+          const hx = side < 0 ? -1 : 49;
+          const hy = 12 - t * 4;
+          ctx.strokeStyle = strokeDark;
+          ctx.lineWidth = 4.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, 27);
+          ctx.quadraticCurveTo(sx + side * 7, 22, hx, hy);
+          ctx.stroke();
+          ctx.strokeStyle = armColor;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff8ee';
+          ctx.strokeStyle = strokeDark;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy - 1.5, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Bold sculpted ↔ or ↕ arrowheads expanding along the firing axis!
+        ctx.beginPath();
+        if (isRow) {
+          const stretch = t * 5;
+          ctx.moveTo(-4 - stretch, 24);
+          ctx.lineTo(13, 10.5);
+          ctx.lineTo(12, 18.2);
+          ctx.lineTo(36, 18.2);
+          ctx.lineTo(35, 10.5);
+          ctx.lineTo(52 + stretch, 24);
+          ctx.lineTo(35, 37.5);
+          ctx.lineTo(36, 29.8);
+          ctx.lineTo(12, 29.8);
+          ctx.lineTo(13, 37.5);
+          ctx.closePath();
+          const tipG = ctx.createLinearGradient(0, 12, 48, 36);
+          tipG.addColorStop(0, '#fff4b8');
+          tipG.addColorStop(0.5, '#ffbe42');
+          tipG.addColorStop(1, '#e82b54');
+          ctx.fillStyle = tipG;
+        } else {
+          const stretch = t * 5;
+          ctx.moveTo(24, -4 - stretch);
+          ctx.lineTo(37.5, 13);
+          ctx.lineTo(29.8, 12);
+          ctx.lineTo(29.8, 36);
+          ctx.lineTo(37.5, 35);
+          ctx.lineTo(24, 52 + stretch);
+          ctx.lineTo(10.5, 35);
+          ctx.lineTo(18.2, 36);
+          ctx.lineTo(18.2, 12);
+          ctx.lineTo(10.5, 13);
+          ctx.closePath();
+          const tipG = ctx.createLinearGradient(12, 0, 36, 48);
+          tipG.addColorStop(0, '#ffffff');
+          tipG.addColorStop(0.5, '#5ce6ff');
+          tipG.addColorStop(1, '#1f7ae0');
+          ctx.fillStyle = tipG;
+        }
+        ctx.fill();
+        ctx.strokeStyle = strokeDark;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        // Central swelling mascot hub
+        const hubG = ctx.createLinearGradient(10, 10, 38, 38);
+        if (isRow) {
+          hubG.addColorStop(0, t > 0.7 ? '#ffe8ef' : '#ff96ad');
+          hubG.addColorStop(0.45, '#ef2b57');
+          hubG.addColorStop(1, '#990b2c');
+        } else {
+          hubG.addColorStop(0, t > 0.7 ? '#e6fcff' : '#9ef5ff');
+          hubG.addColorStop(0.45, '#1fa0f7');
+          hubG.addColorStop(1, '#0d4a9e');
+        }
+        this.traceRoundedRect(ctx, 10.2, 11.2, 27.6, 25.6, 10.5);
+        ctx.fillStyle = hubG;
+        ctx.fill();
+        ctx.strokeStyle = strokeDark;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Wide excited cartoon eyes & "O" mouth
+        for (const ex of [18.8, 29.2]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = strokeDark;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(ex, 22.8, 4.5, 5.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#140c18';
+          ctx.beginPath();
+          ctx.arc(ex, 23.0, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 0.85, 21.7, 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#470914';
+        ctx.strokeStyle = strokeDark;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(24, 31.2, 3.6 + t * 1.2, 4.0 + t * 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (t > 0.76) {
+          const flashA = clamp((t - 0.76) / 0.24, 0, 1) * 0.78;
+          this.traceRoundedRect(ctx, 10.2, 11.2, 27.6, 25.6, 10.5);
+          ctx.fillStyle = `rgba(255, 255, 255, ${flashA.toFixed(2)})`;
+          ctx.fill();
+        }
+
+        ctx.restore();
+        continue;
+      }
+
+      if (pop.kind === 'prism') {
+        // Swelling Rainbow Prism Diamond Mascot with hands thrown UP!
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          const sx = side < 0 ? 11 : 37;
+          const hx = side < 0 ? -1.5 : 49.5;
+          const hy = 11 - t * 4;
+          ctx.strokeStyle = '#2b0d59';
+          ctx.lineWidth = 4.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, 27);
+          ctx.quadraticCurveTo(sx + side * 7, 21, hx, hy);
+          ctx.stroke();
+          ctx.strokeStyle = side < 0 ? '#b580ff' : '#5ce0ff';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff9f2';
+          ctx.strokeStyle = '#2b0d59';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy - 1.5, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Expanding iridescent rainbow diamond
+        const sp = t * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(24, 2 - sp);
+        ctx.lineTo(44 + sp, 24);
+        ctx.lineTo(24, 46 + sp);
+        ctx.lineTo(4 - sp, 24);
+        ctx.closePath();
+        const pGrad = ctx.createLinearGradient(4, 4, 44, 44);
+        pGrad.addColorStop(0, '#ff88e8');
+        pGrad.addColorStop(0.28, '#ffe878');
+        pGrad.addColorStop(0.56, '#6bffc2');
+        pGrad.addColorStop(0.82, '#5ee2ff');
+        pGrad.addColorStop(1, '#b885ff');
+        ctx.fillStyle = pGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#2b0d59';
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        // Wide excited eyes & "O" mouth
+        for (const ex of [18.8, 29.2]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#260c4d';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(ex, 22.8, 4.4, 5.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#170a2e';
+          ctx.beginPath();
+          ctx.arc(ex, 23.0, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 0.85, 21.7, 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#470c38';
+        ctx.strokeStyle = '#260c4d';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(24, 31.2, 3.6 + t * 1.2, 4.0 + t * 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (t > 0.74) {
+          const flashA = clamp((t - 0.74) / 0.26, 0, 1) * 0.82;
+          ctx.beginPath();
+          ctx.moveTo(24, 2 - sp);
+          ctx.lineTo(44 + sp, 24);
+          ctx.lineTo(24, 46 + sp);
+          ctx.lineTo(4 - sp, 24);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(255, 255, 255, ${flashA.toFixed(2)})`;
+          ctx.fill();
+        }
+
+        ctx.restore();
+        continue;
+      }
+
+      if (pop.kind === 'multiplier2x') {
+        // Swelling Golden 2x Coin Mascot with hands thrown UP!
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          const sx = side < 0 ? 10 : 38;
+          const hx = side < 0 ? -1.5 : 49.5;
+          const hy = 12 - t * 4;
+          ctx.strokeStyle = '#572c04';
+          ctx.lineWidth = 4.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, 28);
+          ctx.quadraticCurveTo(sx + side * 7, 22, hx, hy);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffbd38';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff9f0';
+          ctx.strokeStyle = '#572c04';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy - 1.5, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Swollen 24k golden octagon body
+        ctx.beginPath();
+        ctx.moveTo(15.5, 12.5);
+        ctx.lineTo(32.5, 12.5);
+        ctx.lineTo(41.2, 21.2);
+        ctx.lineTo(41.2, 35.8);
+        ctx.lineTo(32.5, 44.5);
+        ctx.lineTo(15.5, 44.5);
+        ctx.lineTo(6.8, 35.8);
+        ctx.lineTo(6.8, 21.2);
+        ctx.closePath();
+        const gGrad = ctx.createLinearGradient(8, 12, 40, 45);
+        gGrad.addColorStop(0, t > 0.7 ? '#ffffff' : '#fff7b8');
+        gGrad.addColorStop(0.42, '#ffd042');
+        gGrad.addColorStop(1, '#a65c06');
+        ctx.fillStyle = gGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#572c04';
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        // Glowing 2x crown-crest badge lifting up!
+        ctx.save();
+        ctx.translate(0, -t * 2.5);
+        this.traceRoundedRect(ctx, 9.5, -3.2, 29, 16.4, 6.5);
+        ctx.fillStyle = '#2b1605';
+        ctx.fill();
+        ctx.strokeStyle = '#ffe375';
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+        ctx.fillStyle = '#fff6bd';
+        ctx.font = '900 13.8px "Plus Jakarta Sans", Georgia, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('2×', 24, 5.2);
+        ctx.restore();
+
+        // Wide excited eyes & "O" mouth
+        for (const ex of [18.6, 29.4]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#3b1b04';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(ex, 27.0, 4.5, 5.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#1f0e04';
+          ctx.beginPath();
+          ctx.arc(ex, 27.2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 0.85, 25.8, 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#4f1407';
+        ctx.strokeStyle = '#3b1b04';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(24, 35.6, 3.6 + t * 1.2, 4.0 + t * 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (t > 0.74) {
+          const flashA = clamp((t - 0.74) / 0.26, 0, 1) * 0.78;
+          ctx.beginPath();
+          ctx.moveTo(15.5, 12.5);
+          ctx.lineTo(32.5, 12.5);
+          ctx.lineTo(41.2, 21.2);
+          ctx.lineTo(41.2, 35.8);
+          ctx.lineTo(32.5, 44.5);
+          ctx.lineTo(15.5, 44.5);
+          ctx.lineTo(6.8, 35.8);
+          ctx.lineTo(6.8, 21.2);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(255, 252, 224, ${flashA.toFixed(2)})`;
+          ctx.fill();
+        }
+
+        ctx.restore();
+        continue;
+      }
+
+      // Cute hands thrown UP high in excited surprise!
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const sx = side < 0 ? 10 : 38;
+        const hx = side < 0 ? -2 : 50;
+        const hy = 11 - t * 4;
+        ctx.strokeStyle = '#6e110d';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, 26);
+        ctx.quadraticCurveTo(sx + side * 8, 21, hx, hy);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ff6a33';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff8ee';
+        ctx.strokeStyle = '#5c100c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(hx, hy - 1.5, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Fuse + blazing enlarged spark starburst
+      ctx.strokeStyle = '#753d12';
+      ctx.lineWidth = 3.1;
+      ctx.beginPath();
+      ctx.moveTo(25.8, 12);
+      ctx.quadraticCurveTo(29, 4.5, 36.8, 4.8);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(38, 5);
+      ctx.rotate(t * 6);
+      this.drawFourPointStar(ctx, 7.5 + t * 5.5, '#ffbe33', '#ffffff');
+      ctx.restore();
+
+      // Swollen plump fiery cube-bomb body
+      const bodyGrad = ctx.createLinearGradient(8, 12, 40, 44);
+      bodyGrad.addColorStop(0, t > 0.72 ? '#fff0a3' : '#ffa047');
+      bodyGrad.addColorStop(0.45, t > 0.72 ? '#ff6a2b' : '#f23e22');
+      bodyGrad.addColorStop(1, '#a61114');
+      this.traceRoundedRect(ctx, 8, 12.5, 32, 30.5, 9.5);
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#590909';
+      ctx.lineWidth = 1.9;
+      ctx.stroke();
+
+      // Tilted Golden Crown bouncing on top-left
+      ctx.save();
+      ctx.translate(14, 11 - t * 2.5);
+      ctx.rotate(-0.3);
+      ctx.beginPath();
+      ctx.moveTo(-7.2, 3.5);
+      ctx.lineTo(-8.4, -4.8);
+      ctx.lineTo(-3.2, -1.0);
+      ctx.lineTo(0.2, -6.4);
+      ctx.lineTo(3.6, -1.0);
+      ctx.lineTo(8.8, -4.8);
+      ctx.lineTo(7.6, 3.5);
+      ctx.closePath();
+      ctx.fillStyle = '#f7be2e';
+      ctx.fill();
+      ctx.strokeStyle = '#693804';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Big wide excited cartoon eyes
+      for (const ex of [18.4, 29.6]) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#360908';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(ex, 25.4, 4.9, 5.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1a0b0e';
+        ctx.beginPath();
+        ctx.arc(ex, 25.6, 2.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 0.9, 24.2, 1.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rosy puffed cheeks + wide excited "O" mouth right before BOOM!
+      ctx.fillStyle = 'rgba(255, 165, 190, 0.8)';
+      ctx.beginPath();
+      ctx.ellipse(12.6, 30.8, 3.2, 2.1, 0, 0, Math.PI * 2);
+      ctx.ellipse(35.4, 30.8, 3.2, 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4f0a0e';
+      ctx.strokeStyle = '#360908';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(24, 34.8, 4.1 + t * 1.4, 4.5 + t * 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // White-hot pop flash overlay during final 22% before explosion!
+      if (t > 0.78) {
+        const flashA = clamp((t - 0.78) / 0.22, 0, 1) * 0.75;
+        this.traceRoundedRect(ctx, 8, 12.5, 32, 30.5, 9.5);
+        ctx.fillStyle = `rgba(255, 252, 224, ${flashA.toFixed(2)})`;
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
   }
 
   private renderTensionVignette(ctx: CanvasRenderingContext2D): void {
@@ -4221,12 +5233,14 @@ export class VfxEngine {
       ctx.rotate(r.rotation);
       ctx.strokeStyle = r.color;
       ctx.lineWidth = lineWidth;
-      ctx.shadowColor = r.glowColor;
-      ctx.shadowBlur = 12;
 
       if (r.shape === 'circle') {
         ctx.beginPath();
         ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.strokeStyle = r.glowColor;
+        ctx.lineWidth = lineWidth * 2.2;
         ctx.stroke();
       } else if (r.shape === 'square') {
         const halfW = radius;
@@ -4397,13 +5411,16 @@ export class VfxEngine {
       ctx.translate(p.x, p.y);
 
       if (p.shape === 'dot') {
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 1.6);
-        grad.addColorStop(0, p.secondaryColor);
-        grad.addColorStop(0.45, p.color);
-        grad.addColorStop(1, 'rgba(255, 230, 156, 0)');
-        ctx.fillStyle = grad;
+        ctx.globalAlpha = clamp(alpha * 0.34, 0, 1);
+        ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(0, 0, size * 1.6, 0, Math.PI * 2);
+        ctx.arc(0, 0, size * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.fillStyle = p.secondaryColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.72, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.shape === 'star') {
         ctx.rotate(p.rotation);
@@ -4556,11 +5573,9 @@ export class VfxEngine {
     ctx.fill();
     ctx.restore();
 
-    // Spinning 3D beveled jewel square body
+    // Spinning 3D beveled jewel square body (outer halo already provides glow without costly shadowBlur)
     ctx.save();
     ctx.rotate(rotation);
-    ctx.shadowColor = palette.glow;
-    ctx.shadowBlur = 12;
 
     const size = half * 2;
     const corner = Math.max(2.4, half * 0.34);
@@ -4576,7 +5591,6 @@ export class VfxEngine {
     ctx.fill();
 
     // Crisp illuminated rim border
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = palette.spark;
     ctx.lineWidth = 1.25;
     ctx.stroke();
@@ -4639,19 +5653,67 @@ export class VfxEngine {
       const g = this.flyingGems[i];
       const rawT = clamp(g.age / g.life, 0, 1);
       const palette = GEM_COLOR_PALETTE[g.gem] ?? GEM_COLOR_PALETTE.gold;
+      const sprite = this.getFruitPopSprite(g.gem);
 
       if (g.reducedMotionMode) {
-        // Minimal stationary glow transition at destination
         const alpha = Math.sin(rawT * Math.PI);
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.85;
-        this.drawJewelOrb(ctx, g.to.x, g.to.y, 11, g.gem, palette, 0);
+        ctx.globalAlpha = alpha * 0.92;
+        if (sprite) {
+          ctx.drawImage(sprite, g.to.x - 16, g.to.y - 16, 32, 32);
+        } else {
+          ctx.globalCompositeOperation = 'lighter';
+          this.drawJewelOrb(ctx, g.to.x, g.to.y, 11, g.gem, palette, 0);
+        }
         ctx.restore();
         continue;
       }
 
-      const easedT = easeInOutCubic(rawT);
+      // Phase 1: Joyful Cartoon Swell-Up Pop right on its cell before zipping up to the HUD!
+      if (g.swellLife > 0 && g.age < g.swellLife) {
+        const st = clamp(g.age / g.swellLife, 0, 1);
+        const swellScale =
+          st < 0.45
+            ? lerp(1.0, 1.82, easeOutCubic(st / 0.45))
+            : lerp(1.82, 2.22, easeOutCubic((st - 0.45) / 0.55));
+        const stretchX = 1 + 0.09 * Math.sin(st * Math.PI * 4);
+        const stretchY = 1 / stretchX;
+        const wobble = Math.sin(st * 40) * 0.14;
+        const baseDraw = 46;
+
+        ctx.save();
+        ctx.translate(g.from.x, g.from.y);
+
+        // Radiant fruit charging glow aura
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const auraR = 26 * swellScale;
+        const halo = ctx.createRadialGradient(0, 0, auraR * 0.12, 0, 0, auraR);
+        halo.addColorStop(0, palette.core);
+        halo.addColorStop(0.42, palette.glow);
+        halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = 0.48 + st * 0.42;
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.rotate(wobble);
+        ctx.scale(swellScale * stretchX, swellScale * stretchY);
+        if (sprite) {
+          ctx.drawImage(sprite, -baseDraw * 0.5, -baseDraw * 0.5, baseDraw, baseDraw);
+        } else {
+          this.drawJewelOrb(ctx, 0, 0, 13, g.gem, palette, g.spin);
+        }
+        ctx.restore();
+        continue;
+      }
+
+      // Phase 2: Curved Stardust Flight of the Beaming Living Fruit up to the HUD Counter!
+      const flightSpan = Math.max(0.01, g.life - g.swellLife);
+      const flightT = clamp((g.age - g.swellLife) / flightSpan, 0, 1);
+      const easedT = easeInOutCubic(flightT);
       const pos = evalQuadraticBezier(g.from, g.control, g.to, easedT);
 
       // 1. Silky luminous stardust comet tail
@@ -4667,16 +5729,16 @@ export class VfxEngine {
           const curr = g.trail[k];
 
           ctx.strokeStyle = palette.glow;
-          ctx.globalAlpha = segT * 0.52;
-          ctx.lineWidth = 1.5 + segT * 9.5;
+          ctx.globalAlpha = segT * 0.5;
+          ctx.lineWidth = 1.5 + segT * 9.0;
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y);
           ctx.lineTo(curr.x, curr.y);
           ctx.stroke();
 
           ctx.strokeStyle = GOLD_WHITE;
-          ctx.globalAlpha = segT * 0.65;
-          ctx.lineWidth = 0.8 + segT * 3.4;
+          ctx.globalAlpha = segT * 0.62;
+          ctx.lineWidth = 0.8 + segT * 3.2;
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y);
           ctx.lineTo(curr.x, curr.y);
@@ -4685,12 +5747,32 @@ export class VfxEngine {
         ctx.restore();
       }
 
-      // 2. Pulsing jewel orb & outer halo
-      const scalePulse = 1 + 0.16 * Math.sin(rawT * Math.PI);
-      const radius = 12.5 * scalePulse;
+      // 2. Flying joyful living fruit sprite + outer luminous aura
+      const flyScale = lerp(1.32, 0.82, easeOutCubic(flightT));
+      const drawSize = 44 * flyScale;
 
       ctx.save();
-      this.drawJewelOrb(ctx, pos.x, pos.y, radius, g.gem, palette, g.spin);
+      ctx.translate(pos.x, pos.y);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const auraR = drawSize * 0.56;
+      const halo = ctx.createRadialGradient(0, 0, auraR * 0.15, 0, 0, auraR);
+      halo.addColorStop(0, palette.core);
+      halo.addColorStop(0.45, palette.glow);
+      halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.rotate(Math.sin(g.spin) * 0.22);
+      if (sprite) {
+        ctx.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      } else {
+        this.drawJewelOrb(ctx, 0, 0, 12.5 * flyScale, g.gem, palette, g.spin);
+      }
       ctx.restore();
     }
   }
@@ -4736,8 +5818,6 @@ export class VfxEngine {
       ctx.lineJoin = 'round';
       ctx.lineWidth = Math.max(3.5, mainFontSize * 0.2);
       ctx.strokeStyle = 'rgba(7, 9, 15, 0.92)';
-      ctx.shadowColor = ft.color;
-      ctx.shadowBlur = 14;
       ctx.strokeText(ft.text, 0, 0);
 
       // Luminous top-to-bottom metallic gradient fill
@@ -4754,8 +5834,6 @@ export class VfxEngine {
         ctx.font = `700 ${subFontSize}px "Plus Jakarta Sans", -apple-system, sans-serif`;
         ctx.lineWidth = Math.max(2.4, subFontSize * 0.24);
         ctx.strokeStyle = 'rgba(7, 9, 15, 0.9)';
-        ctx.shadowColor = 'rgba(242, 201, 107, 0.65)';
-        ctx.shadowBlur = 8;
         ctx.strokeText(ft.subtext, 0, subY);
 
         ctx.fillStyle = GOLD_WHITE;
@@ -4791,11 +5869,9 @@ export class VfxEngine {
     ctx.fill();
     ctx.restore();
 
-    // Faceted gem silhouette
+    // Faceted gem silhouette (additive radial halo above already creates smooth glow without shadowBlur)
     ctx.save();
     ctx.rotate(Math.sin(spin) * 0.18);
-    ctx.shadowColor = palette.glow;
-    ctx.shadowBlur = 14;
 
     if (gem === 'diamond') {
       // Classic brilliant-cut diamond

@@ -1,15 +1,15 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.aurelia.blockpuzzle',
-  appName: 'AURELIA',
+  appId: 'com.blockboom.puzzle',
+  appName: 'Block Boom',
   webDir: 'dist',
-  backgroundColor: '#43567a',
+  backgroundColor: '#0c122c',
   server: {
     androidScheme: 'https',
   },
   android: {
-    backgroundColor: '#43567a',
+    backgroundColor: '#0c122c',
   },
 };
 

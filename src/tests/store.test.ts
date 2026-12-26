@@ -1023,7 +1023,7 @@ describe('Catalogs (6 Themes, 18 Achievements), 290+ i18n Parity, Share Cards & 
           goldGems: 12,
         });
 
-        expect(card).toContain('AURELIA');
+        expect(card).toContain('Block Boom');
         expect(card).toContain(formatNumber(lang, 12450));
         expect(card).toContain('S');
         expect(card).toContain('🍍 9');
@@ -1352,7 +1352,7 @@ describe('Sprint 24 & 27 Economy Resilience, Headline Stats & PWA Release Assets
       display?: string;
       icons?: Array<{ src?: string }>;
     };
-    expect(manifest.name).toContain('AURELIA');
+    expect(manifest.name).toContain('Block Boom');
     expect(manifest.short_name).toBeTruthy();
     expect(manifest.display).toBe('standalone');
     expect(Array.isArray(manifest.icons) && manifest.icons.length > 0).toBe(true);

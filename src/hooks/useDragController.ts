@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { canPlacePiece, previewPlacement } from '../engine/boardEngine';
 import type { BoardGrid, ClearPreview, TrayPiece } from '../types/game';
@@ -48,6 +48,7 @@ export interface UseDragControllerResult {
   pointerPos: DragPoint | null;
   pointerType: DragPointerType;
   floatingPos: DragPoint | null;
+  floatingPieceRef: React.RefObject<HTMLDivElement | null>;
   boardCellSize: number;
   hoveredOrigin: GridCoord | null;
   clearPreview: ClearPreview | null;
@@ -73,8 +74,8 @@ const DRAG_START_DISTANCE_PX = 5;
 const HOLD_TO_DRAG_MS = 140;
 const INVALID_FLASH_MS = 420;
 const HOLD_VAULT_HIT_PAD_PX = 14;
-const MAGNETIC_MAX_AXIS_DELTA = 0.65;
-const MAGNETIC_MAX_EUCLIDEAN = 0.78;
+const MAGNETIC_MAX_AXIS_DELTA = 0.52;
+const MAGNETIC_MAX_EUCLIDEAN = 0.6;
 
 export function getDragLiftOffset(pointerType: DragPointerType): number {
   if (pointerType === 'touch') return 78;
@@ -101,26 +102,41 @@ function isPointInsideRect(
   );
 }
 
-function hitTestHoldVault(
-  holdVaultEl: HTMLElement | null,
-  pointerX: number,
-  pointerY: number,
-  pointerType: DragPointerType,
-): boolean {
+function measureHoldVaultRect(holdVaultEl: HTMLElement | null): DOMRect | null {
   const el =
     holdVaultEl ??
     (typeof document !== 'undefined'
       ? document.querySelector<HTMLElement>('[data-hold-vault="true"]')
       : null);
-  if (!el) return false;
+  if (!el) return null;
   const rect = el.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return false;
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return rect;
+}
 
+function hitTestHoldVaultRect(
+  rect: DOMRect | null,
+  pointerX: number,
+  pointerY: number,
+  pointerType: DragPointerType,
+): boolean {
+  if (!rect) return false;
   const liftY = getDragLiftOffset(pointerType);
   return (
     isPointInsideRect(pointerX, pointerY, rect, HOLD_VAULT_HIT_PAD_PX) ||
     isPointInsideRect(pointerX, pointerY - liftY, rect, HOLD_VAULT_HIT_PAD_PX)
   );
+}
+
+function applyFloatingPieceTransform(
+  el: HTMLDivElement | null,
+  pointerX: number,
+  pointerY: number,
+  pointerType: DragPointerType,
+): void {
+  if (!el) return;
+  const liftY = getDragLiftOffset(pointerType);
+  el.style.transform = `translate3d(${pointerX}px, ${pointerY - liftY}px, 0) translate(-50%, -50%)`;
 }
 
 export function measureBoardMetrics(
@@ -255,13 +271,8 @@ function resolveMagneticOrigin(
     return bestCandidate;
   }
 
-  const hasCellInBounds = piece.cells.some((offset) => {
-    const r = nearestRow + offset.dr;
-    const c = nearestCol + offset.dc;
-    return r >= 0 && r < boardSize && c >= 0 && c < boardSize;
-  });
-
-  return hasCellInBounds ? { row: nearestRow, col: nearestCol } : null;
+  // Only show a drop shadow when the piece actually fits here; no shadow over occupied cells!
+  return null;
 }
 
 function resolveTapPlaceOrigin(
@@ -318,6 +329,7 @@ interface PendingPointerSession {
   movedBeyondTap: boolean;
   dragActivated: boolean;
   metrics: DragBoardMetrics | null;
+  holdVaultRect: DOMRect | null;
 }
 
 export function useDragController({
@@ -379,6 +391,7 @@ export function useDragController({
   onSelectPieceRef.current = onSelectPiece;
 
   const sessionRef = useRef<PendingPointerSession | null>(null);
+  const floatingPieceRef = useRef<HTMLDivElement | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
   const invalidFlashTimerRef = useRef<number | null>(null);
@@ -427,10 +440,11 @@ export function useDragController({
       y: number,
       pType: DragPointerType,
       metrics: DragBoardMetrics | null,
+      holdVaultRect: DOMRect | null,
     ) => {
       const overHold =
         canHoldPieceRef.current &&
-        hitTestHoldVault(holdVaultRef?.current ?? null, x, y, pType);
+        hitTestHoldVaultRect(holdVaultRect, x, y, pType);
 
       if (overHold !== lastHoveringHoldRef.current) {
         lastHoveringHoldRef.current = overHold;
@@ -498,7 +512,7 @@ export function useDragController({
         setClearPreview(null);
       }
     },
-    [boardGridRef, holdVaultRef],
+    [boardGridRef],
   );
 
   const activateDragSession = useCallback(
@@ -506,10 +520,14 @@ export function useDragController({
       if (session.dragActivated) return;
       session.dragActivated = true;
 
-      const freshMetrics = measureBoardMetrics(boardGridRef.current, boardSizeRef.current);
+      const freshMetrics =
+        session.metrics ?? measureBoardMetrics(boardGridRef.current, boardSizeRef.current);
       session.metrics = freshMetrics;
+      session.holdVaultRect =
+        session.holdVaultRect ?? measureHoldVaultRect(holdVaultRef?.current ?? null);
       if (freshMetrics) {
-        setBoardCellSize(Math.round(freshMetrics.cellSize));
+        const rounded = Math.round(freshMetrics.cellSize);
+        setBoardCellSize((prev) => (prev === rounded ? prev : rounded));
       }
 
       setSelectedPieceUid(null);
@@ -524,9 +542,10 @@ export function useDragController({
         session.latestY,
         session.pointerType,
         freshMetrics,
+        session.holdVaultRect,
       );
     },
-    [boardGridRef, updateDragPreview],
+    [boardGridRef, holdVaultRef, updateDragPreview],
   );
 
   const detachWindowListenersRef = useRef<(() => void) | null>(null);
@@ -607,8 +626,12 @@ export function useDragController({
 
       const pType = normalizePointerType(event.pointerType);
       const metrics = measureBoardMetrics(boardGridRef.current, boardSizeRef.current);
+      const holdVaultRect = canHoldPieceRef.current
+        ? measureHoldVaultRect(holdVaultRef?.current ?? null)
+        : null;
       if (metrics) {
-        setBoardCellSize(Math.round(metrics.cellSize));
+        const rounded = Math.round(metrics.cellSize);
+        setBoardCellSize((prev) => (prev === rounded ? prev : rounded));
       }
 
       const slotRect = event.currentTarget.getBoundingClientRect();
@@ -630,6 +653,7 @@ export function useDragController({
         movedBeyondTap: false,
         dragActivated: false,
         metrics,
+        holdVaultRect,
       };
       sessionRef.current = session;
 
@@ -645,13 +669,20 @@ export function useDragController({
         const active = sessionRef.current;
         if (!active || !active.dragActivated) return;
 
-        setPointerPos({ x: active.latestX, y: active.latestY });
+        // Direct-DOM GPU transform update — zero React re-renders during drag motion!
+        applyFloatingPieceTransform(
+          floatingPieceRef.current,
+          active.latestX,
+          active.latestY,
+          active.pointerType,
+        );
         updateDragPreview(
           active.piece,
           active.latestX,
           active.latestY,
           active.pointerType,
           active.metrics,
+          active.holdVaultRect,
         );
       };
 
@@ -701,12 +732,14 @@ export function useDragController({
 
         const wasDragging = active.dragActivated;
         const freshMetrics =
-          measureBoardMetrics(boardGridRef.current, boardSizeRef.current) ?? active.metrics;
+          active.metrics ?? measureBoardMetrics(boardGridRef.current, boardSizeRef.current);
+        const holdRect =
+          active.holdVaultRect ?? measureHoldVaultRect(holdVaultRef?.current ?? null);
 
         const droppedOnHold =
           wasDragging &&
-          hitTestHoldVault(
-            holdVaultRef?.current ?? null,
+          hitTestHoldVaultRect(
+            holdRect,
             upEvent.clientX,
             upEvent.clientY,
             active.pointerType,
@@ -884,18 +917,24 @@ export function useDragController({
         return;
       }
 
-      lastSnappedOriginRef.current = origin;
-      lastPreviewUidRef.current = piece.uid;
-      setHoveredOrigin(origin);
-      setClearPreview(
-        previewPlacement(
-          gridRef.current,
-          piece,
-          origin.row,
-          origin.col,
-          enableSubgridClearRef.current,
-        ),
+      const nextPreview = previewPlacement(
+        gridRef.current,
+        piece,
+        origin.row,
+        origin.col,
+        enableSubgridClearRef.current,
       );
+      if (nextPreview.valid) {
+        lastSnappedOriginRef.current = origin;
+        lastPreviewUidRef.current = piece.uid;
+        setHoveredOrigin(origin);
+        setClearPreview(nextPreview);
+      } else {
+        lastSnappedOriginRef.current = null;
+        lastPreviewUidRef.current = null;
+        setHoveredOrigin(null);
+        setClearPreview(null);
+      }
     },
     [selectedPieceUid],
   );
@@ -933,6 +972,19 @@ export function useDragController({
     [selectedPieceUid, clearHoverState, triggerInvalidFlash],
   );
 
+  // Keep the mounted floating drag element synced immediately on activation
+  useLayoutEffect(() => {
+    const active = sessionRef.current;
+    if (draggingPiece && active?.dragActivated && floatingPieceRef.current) {
+      applyFloatingPieceTransform(
+        floatingPieceRef.current,
+        active.latestX,
+        active.latestY,
+        active.pointerType,
+      );
+    }
+  }, [draggingPiece]);
+
   const floatingPos: DragPoint | null =
     draggingPiece && pointerPos
       ? {
@@ -948,6 +1000,7 @@ export function useDragController({
     pointerPos,
     pointerType,
     floatingPos,
+    floatingPieceRef,
     boardCellSize,
     hoveredOrigin,
     clearPreview,

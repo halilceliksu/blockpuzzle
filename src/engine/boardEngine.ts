@@ -565,6 +565,7 @@ const SPECIAL_HASH_CODES: Record<SpecialTileType, number> = {
   row_blast: 2,
   col_blast: 3,
   prism: 4,
+  cute_bomb: 5,
 };
 
 /**
@@ -1107,11 +1108,15 @@ export function previewPlacement(
   const subgridEnabled = enableSubgridClear && numRows === 9 && numCols === 9;
   const fullSubgrids = subgridEnabled ? findFullSubgrids(simGrid) : [];
   const willCollectGems: Array<{ row: number; col: number; gem: GemType }> = [];
+  const willBombBlastCells: Array<{ row: number; col: number }> = [];
 
   if (fullRows.length > 0 || fullCols.length > 0 || fullSubgrids.length > 0) {
     const rowSet = new Set(fullRows);
     const colSet = new Set(fullCols);
     const boxSet = new Set(fullSubgrids.map((b) => `${b.boxRow},${b.boxCol}`));
+    const visitedPreview = new Set<string>();
+    const blastPreviewSet = new Set<string>();
+    const queue: Array<{ r: number; c: number }> = [];
 
     for (let r = 0; r < numRows; r++) {
       for (let c = 0; c < numCols; c++) {
@@ -1121,14 +1126,46 @@ export function previewPlacement(
         if (!rowSet.has(r) && !colSet.has(c) && !inClearedBox) {
           continue;
         }
-        const cell = simGrid[r][c];
-        if (cell.blocked) {
-          continue;
+        const key = `${r},${c}`;
+        if (!visitedPreview.has(key)) {
+          visitedPreview.add(key);
+          queue.push({ r, c });
         }
-        // A cell clears (and yields its gem) on this move iff it is not locked
-        // and has at most 1 layer of ice (1-layer frost melts & clears immediately).
-        if (cell.gem !== null && !cell.locked && cell.iceLayers <= 1) {
+      }
+    }
+
+    let head = 0;
+    while (head < queue.length) {
+      const { r, c } = queue[head++];
+      const cell = simGrid[r][c];
+      if (cell.blocked) {
+        continue;
+      }
+      // A cell clears (and yields its gem / fires its special) on this move iff it is not locked
+      // and has at most 1 layer of ice (1-layer frost melts & clears immediately).
+      if (!cell.locked && cell.iceLayers <= 1) {
+        if (cell.gem !== null) {
           willCollectGems.push({ row: r, col: c, gem: cell.gem });
+        }
+        if (cell.special === 'cute_bomb') {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr < 0 || nr >= numRows || nc < 0 || nc >= numCols) continue;
+              const target = simGrid[nr][nc];
+              if (target.blocked) continue;
+              const nKey = `${nr},${nc}`;
+              if (!blastPreviewSet.has(nKey)) {
+                blastPreviewSet.add(nKey);
+                willBombBlastCells.push({ row: nr, col: nc });
+              }
+              if (target.filled && !visitedPreview.has(nKey)) {
+                visitedPreview.add(nKey);
+                queue.push({ r: nr, c: nc });
+              }
+            }
+          }
         }
       }
     }
@@ -1140,6 +1177,7 @@ export function previewPlacement(
     willClearRows: fullRows,
     willClearCols: fullCols,
     willClearSubgrids: fullSubgrids,
+    ...(willBombBlastCells.length > 0 ? { willBombBlastCells } : {}),
     willCollectGems,
   };
 }
@@ -1439,6 +1477,15 @@ export function applyPlacement(
         specialChainCount += 1;
         for (let rr = 0; rr < numRows; rr++) {
           enqueueCell(rr, c);
+        }
+      } else if (special === 'cute_bomb') {
+        specialChainCount += 1;
+        // Cute Eye-Bomb detonates a joyful 5×5 blast (2 rows & 2 columns around the bomb!)
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            enqueueCell(r + dr, c + dc);
+          }
         }
       } else if (special === 'prism') {
         specialChainCount += 1;

@@ -91,6 +91,7 @@ const VALID_SPECIAL_TILES = new Set<SpecialTileType>([
   'row_blast',
   'col_blast',
   'prism',
+  'cute_bomb',
 ]);
 const VALID_BLOCK_COLORS = new Set<BlockColor>([
   'amber',

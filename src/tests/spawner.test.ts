@@ -531,8 +531,9 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
     expect(lvl1Opts.allowGrandPieces).toBe(false);
     expect(lvl1Opts.allowExpertPieces).toBe(false);
     expect(lvl1Opts.specialSpawnChance).toBe(0);
-    expect(lvl1Opts.maxDealDifficulty).toBe(7);
-    expect(lvl1Opts.openingFairDeals).toBe(5);
+    expect(lvl1Opts.maxDealDifficulty).toBe(6);
+    expect(lvl1Opts.openingFairDeals).toBe(12);
+    expect(lvl1Opts.friendlyAssist).toBe(true);
 
     const lvl10Opts = getSpawnOptionsForMode({
       mode: 'level',
@@ -541,7 +542,8 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
     });
     expect(lvl10Opts.allowGrandPieces).toBe(false);
     expect(lvl10Opts.allowExpertPieces).toBe(false);
-    expect(lvl10Opts.maxDealDifficulty).toBe(8);
+    expect(lvl10Opts.maxDealDifficulty).toBe(6);
+    expect(lvl10Opts.friendlyAssist).toBe(true);
 
     const lvl15Opts = getSpawnOptionsForMode({
       mode: 'level',
@@ -551,15 +553,18 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
     expect(lvl15Opts.specialSpawnChance).toBe(0.09);
     expect(lvl15Opts.allowGrandPieces).toBe(false);
     expect(lvl15Opts.allowExpertPieces).toBe(false);
-    expect(lvl15Opts.maxDealDifficulty).toBe(9);
+    expect(lvl15Opts.maxDealDifficulty).toBe(6);
+    expect(lvl15Opts.friendlyAssist).toBe(true);
 
     const lvl25Opts = getSpawnOptionsForMode({
       mode: 'level',
       dealIndex: 4,
       level: getLevelById(25),
     });
-    expect(lvl25Opts.allowGrandPieces).toBe(true);
+    expect(lvl25Opts.allowGrandPieces).toBe(false);
     expect(lvl25Opts.allowExpertPieces).toBe(false);
+    expect(lvl25Opts.maxDealDifficulty).toBe(7);
+    expect(lvl25Opts.friendlyAssist).toBe(true);
     expect(lvl25Opts.specialSpawnChance).toBe(0.09);
 
     const lvl50Opts = getSpawnOptionsForMode({
@@ -567,9 +572,40 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
       dealIndex: 4,
       level: getLevelById(50),
     });
-    expect(lvl50Opts.allowGrandPieces).toBe(true);
-    expect(lvl50Opts.allowExpertPieces).toBe(true);
-    expect(lvl50Opts.maxDealDifficulty).toBe(10);
+    expect(lvl50Opts.allowGrandPieces).toBe(false);
+    expect(lvl50Opts.allowExpertPieces).toBe(false);
+    expect(lvl50Opts.maxDealDifficulty).toBe(7);
+    expect(lvl50Opts.friendlyAssist).toBe(true);
+
+    const lvl70Opts = getSpawnOptionsForMode({
+      mode: 'level',
+      dealIndex: 4,
+      level: getLevelById(70),
+    });
+    expect(lvl70Opts.allowGrandPieces).toBe(false);
+    expect(lvl70Opts.allowExpertPieces).toBe(false);
+    expect(lvl70Opts.maxDealDifficulty).toBe(8);
+    expect(lvl70Opts.friendlyAssist).toBe(false);
+
+    const lvl80Opts = getSpawnOptionsForMode({
+      mode: 'level',
+      dealIndex: 4,
+      level: getLevelById(80),
+    });
+    expect(lvl80Opts.allowGrandPieces).toBe(true);
+    expect(lvl80Opts.allowExpertPieces).toBe(false);
+    expect(lvl80Opts.maxDealDifficulty).toBe(8);
+    expect(lvl80Opts.friendlyAssist).toBe(false);
+
+    const lvl105Opts = getSpawnOptionsForMode({
+      mode: 'level',
+      dealIndex: 4,
+      level: getLevelById(105),
+    });
+    expect(lvl105Opts.allowGrandPieces).toBe(true);
+    expect(lvl105Opts.allowExpertPieces).toBe(true);
+    expect(lvl105Opts.maxDealDifficulty).toBe(9);
+    expect(lvl105Opts.friendlyAssist).toBe(false);
 
     // 2. Endless mode (score-gated grand & expert escalation)
     const endlessEarly = getSpawnOptionsForMode({ mode: 'endless', dealIndex: 0, score: 200 });
@@ -940,7 +976,7 @@ describe('Carved Architectural Walls — countPlayableBoardStats, Wall-Aware Fit
       crampedThreshold: 12,
     });
 
-    // 3a. Full 8×8 Level 1 grid (0 walls, 64 playable, 28 presets, 36 empty) -> crampedThreshold = 12
+    // 3a. Full 8×8 Level 1 grid (0 walls, 64 playable, 22 presets, 42 empty) -> crampedThreshold = 12
     const level1 = getLevelById(1)!;
     const gridL1 = createGridFromPresets(
       level1.boardSize,
@@ -950,9 +986,9 @@ describe('Carved Architectural Walls — countPlayableBoardStats, Wall-Aware Fit
     const statsL1 = countPlayableBoardStats(gridL1);
     expect(statsL1.totalPlayable).toBe(64);
     expect(statsL1.blockedCells).toBe(0);
-    expect(statsL1.filledCells).toBe(28);
-    expect(statsL1.emptyCells).toBe(36);
-    expect(statsL1.occupancyRatio).toBeCloseTo(28 / 64, 6);
+    expect(statsL1.filledCells).toBe(22);
+    expect(statsL1.emptyCells).toBe(42);
+    expect(statsL1.occupancyRatio).toBeCloseTo(22 / 64, 6);
     expect(statsL1.crampedThreshold).toBe(12);
 
     // 3b. Synthetic compact 4×4 playable grid (0 walls, 16 playable) -> crampedThreshold = 5

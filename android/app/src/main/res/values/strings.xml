@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">AURELIA</string>
-    <string name="title_activity_main">AURELIA</string>
-    <string name="package_name">com.aurelia.blockpuzzle</string>
-    <string name="custom_url_scheme">com.aurelia.blockpuzzle</string>
+    <string name="app_name">Block Boom</string>
+    <string name="title_activity_main">Block Boom</string>
+    <string name="package_name">com.blockboom.puzzle</string>
+    <string name="custom_url_scheme">com.blockboom.puzzle</string>
 </resources>

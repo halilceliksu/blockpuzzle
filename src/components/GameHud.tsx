@@ -406,6 +406,10 @@ const ZEN_HUD_STYLES = `
 }
 `;
 
+const ZenHudStaticStyles: React.FC = React.memo(function ZenHudStaticStyles() {
+  return <style>{ZEN_HUD_STYLES}</style>;
+});
+
 export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
   mode,
   level,
@@ -452,7 +456,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
 
   return (
     <header ref={hudRef} className="zen-hud" data-testid="aurelia-game-hud">
-      <style>{ZEN_HUD_STYLES}</style>
+      <ZenHudStaticStyles />
 
       {/* Row 1: Ultra-clean containerless navigation */}
       <div className="zen-hud__nav">

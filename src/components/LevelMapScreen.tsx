@@ -330,18 +330,10 @@ function getWorldIndexForLevel(levelId: number): number {
 const HOUSE_MAP_STYLES = `
 @keyframes aureliaHouseBrickPulse {
   0%, 100% {
-    transform: scale(1);
-    box-shadow:
-      0 0 0 2.5px #ffffff,
-      0 0 0 5px rgba(28, 196, 128, 0.72),
-      0 8px 18px rgba(20, 140, 92, 0.34);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: scale(1.065);
-    box-shadow:
-      0 0 0 3px #ffffff,
-      0 0 0 8px rgba(28, 196, 128, 0.22),
-      0 12px 24px rgba(20, 140, 92, 0.44);
+    transform: translate3d(0, 0, 0) scale(1.065);
   }
 }
 
@@ -794,6 +786,11 @@ const HOUSE_MAP_STYLES = `
 .house-brick--frontier {
   z-index: 4;
   background: linear-gradient(155deg, #a1a8b5 0%, #808794 100%);
+  box-shadow:
+    0 0 0 2.5px #ffffff,
+    0 0 0 5px rgba(28, 196, 128, 0.72),
+    0 8px 18px rgba(20, 140, 92, 0.34);
+  will-change: transform;
   animation: aureliaHouseBrickPulse 1.75s ease-in-out infinite;
 }
 

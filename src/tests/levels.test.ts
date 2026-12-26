@@ -329,17 +329,18 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     });
   }
 
-  it('Level 1 (8×8 Golden Gate) finishes in 1–2 placements and Level 2 (8×8 Diamond Bridge) finishes in 2 placements via starterTray', () => {
+  it('Şirin Ev (World 1, Levels 1–30) stays spacious, zero-lockout, and completes cleanly around ~15 moves', () => {
     const level1 = getLevelById(1)!;
     const level2 = getLevelById(2)!;
     expect(level1.boardSize).toBe(8);
     expect(level2.boardSize).toBe(8);
-    expect(level1.presetCells).toHaveLength(28);
-    expect(level2.presetCells).toHaveLength(30);
+    expect(level1.presetCells).toHaveLength(22);
+    expect(level2.presetCells).toHaveLength(22);
     expect(level1.starterTray?.length).toBe(3);
     expect(level2.starterTray?.length).toBe(3);
 
-    const rng = createSeededRng('early-win-audit');
+    // Level 1 opening row clear works smoothly on move 1 (DOM2_H at (3,3))
+    const rng = createSeededRng('cozy-house-15-move-audit');
     const makeRefill =
       (lvl: LevelConfig): RefillTrayFn =>
       (grid, goals, dealIndex) =>
@@ -347,50 +348,23 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
           dealIndex,
           goals,
           gemSpawnWeights: lvl.gemSpawnWeights,
+          colorSpawnWeights: lvl.colorSpawnWeights,
           gemSpawnChance: lvl.gemSpawnChance,
           tetrominoWeight: lvl.tetrominoWeight,
-          allowGrandPieces: lvl.allowGrandPieces,
+          allowGrandPieces: false,
+          maxDealDifficulty: lvl.id <= 18 ? 6 : 7,
+          openingFairDeals: 12,
+          friendlyAssist: true,
           rng,
         });
 
-    // --- LEVEL 1 (8×8): 1-Move 3★ Double-Row Victory (O4 at centered pocket (3,3)) ---
     const g1 = createGridFromPresets(level1.boardSize, level1.presetCells);
     const tray1 = createStarterTrayFromSpecs(g1, level1.starterTray!, 0);
+    expect(tray1.every((p) => p.canFit)).toBe(true);
     const state1 = createInitialGameState({ mode: 'level', level: level1, initialTray: tray1 });
 
-    const l1FastWin = applyPlacement(
+    const l1Move1 = applyPlacement(
       state1,
-      tray1[0].uid,
-      3,
-      3,
-      makeRefill(level1),
-      level1.starThresholds,
-      level1.rewardGold,
-    );
-    expect(l1FastWin.result.valid).toBe(true);
-    expect(l1FastWin.result.clearedRows).toEqual([3, 4]);
-    expect(l1FastWin.result.linesCleared).toBe(2);
-    expect(l1FastWin.nextState.moves).toBe(1);
-    expect(l1FastWin.nextState.status).toBe('victory');
-    expect(l1FastWin.nextState.starsEarned).toBe(3);
-    expect(l1FastWin.nextState.collectedGems.ruby).toBeGreaterThanOrEqual(2);
-    expect(l1FastWin.nextState.collectedGems.emerald).toBeGreaterThanOrEqual(2);
-
-    // --- LEVEL 1 (8×8): 2-Move Casual Victory (LINE3_H at (2,2), then DOM2_H at (3,3)) ---
-    const l1Step1 = applyPlacement(
-      state1,
-      tray1[2].uid,
-      2,
-      2,
-      makeRefill(level1),
-      level1.starThresholds,
-      level1.rewardGold,
-    );
-    expect(l1Step1.result.valid).toBe(true);
-    expect(l1Step1.nextState.status).toBe('playing');
-
-    const l1Step2 = applyPlacement(
-      l1Step1.nextState,
       tray1[1].uid,
       3,
       3,
@@ -398,81 +372,100 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       level1.starThresholds,
       level1.rewardGold,
     );
-    expect(l1Step2.result.valid).toBe(true);
-    expect(l1Step2.result.clearedRows).toEqual([3]);
-    expect(l1Step2.nextState.moves).toBe(2);
-    expect(l1Step2.nextState.status).toBe('victory');
+    expect(l1Move1.result.valid).toBe(true);
+    expect(l1Move1.result.clearedRows).toEqual([3]);
+    expect(l1Move1.nextState.status).toBe('playing');
 
-    // --- LEVEL 1 (8×8): Smart Hint Solver wins in <= 2 moves ---
-    let hintState1 = state1;
-    for (let step = 0; step < 2 && hintState1.status === 'playing'; step++) {
-      const hint = findBestHintMove(hintState1);
-      expect(hint).not.toBeNull();
-      hintState1 = applyPlacement(
-        hintState1,
-        hint!.pieceUid,
-        hint!.originRow,
-        hint!.originCol,
-        makeRefill(level1),
-        level1.starThresholds,
-        level1.rewardGold,
-      ).nextState;
+    // Every World 1 (Şirin Ev) level 1..30 is won smoothly by the smart solver around ~15 moves with zero locks/2-layer ice
+    let totalW1Moves = 0;
+    for (let id = 1; id <= 30; id++) {
+      const lvl = getLevelById(id)!;
+      expect(lvl.presetCells.length, `Level ${id} should stay spacious (<= 24 presets)`).toBeLessThanOrEqual(24);
+      expect(
+        lvl.presetCells.some((c) => c.locked === true || (c.iceLayers ?? 0) >= 2),
+        `Level ${id} in Şirin Ev should have zero locks and zero 2-layer crystal ice`,
+      ).toBe(false);
+
+      const grid = createGridFromPresets(lvl.boardSize, lvl.presetCells);
+      const initialTray = lvl.starterTray?.length
+        ? createStarterTrayFromSpecs(grid, lvl.starterTray, 0)
+        : makeRefill(lvl)(grid, lvl.goals.map((g) => ({ ...g, current: 0 })), 0);
+      let st = createInitialGameState({ mode: 'level', level: lvl, initialTray });
+      for (let step = 0; step < 32 && st.status === 'playing'; step++) {
+        const hint = findBestHintMove(st);
+        expect(hint, `Level ${id} locked out at move ${st.moves}`).not.toBeNull();
+        st = applyPlacement(
+          st,
+          hint!.pieceUid,
+          hint!.originRow,
+          hint!.originCol,
+          makeRefill(lvl),
+          lvl.starThresholds,
+          lvl.rewardGold,
+        ).nextState;
+      }
+      expect(st.status, `Level ${id} should finish cleanly in victory`).toBe('victory');
+      expect(st.moves, `Level ${id} should take at least 6 moves`).toBeGreaterThanOrEqual(6);
+      expect(st.moves, `Level ${id} should finish smoothly within 26 moves`).toBeLessThanOrEqual(26);
+      totalW1Moves += st.moves;
     }
-    expect(hintState1.status).toBe('victory');
-    expect(hintState1.moves).toBeLessThanOrEqual(2);
+    const avgW1Moves = totalW1Moves / 30;
+    expect(avgW1Moves).toBeGreaterThanOrEqual(11);
+    expect(avgW1Moves).toBeLessThanOrEqual(18);
+  });
 
-    // --- LEVEL 2 (8×8): Exact 2-Move 3★ Victory (I4_H at (2,2), then O4 at (5,3)) ---
-    const g2 = createGridFromPresets(level2.boardSize, level2.presetCells);
-    const tray2 = createStarterTrayFromSpecs(g2, level2.starterTray!, 0);
-    const state2 = createInitialGameState({ mode: 'level', level: level2, initialTray: tray2 });
+  it('Deniz Feneri (World 2, Levels 31–60) stays spacious, zero-lockout, and completes effortlessly in ~20–25 moves', () => {
+    const rng = createSeededRng('lighthouse-20-25-move-audit');
+    const makeRefill =
+      (lvl: LevelConfig): RefillTrayFn =>
+      (grid, goals, dealIndex) =>
+        spawnTrayPieces(grid, {
+          dealIndex,
+          goals,
+          gemSpawnWeights: lvl.gemSpawnWeights,
+          colorSpawnWeights: lvl.colorSpawnWeights,
+          gemSpawnChance: lvl.gemSpawnChance,
+          tetrominoWeight: lvl.tetrominoWeight,
+          allowGrandPieces: false,
+          maxDealDifficulty: lvl.id <= 48 ? 6 : 7,
+          openingFairDeals: 12,
+          friendlyAssist: true,
+          rng,
+        });
 
-    const l2Move1 = applyPlacement(
-      state2,
-      tray2[0].uid,
-      2,
-      2,
-      makeRefill(level2),
-      level2.starThresholds,
-      level2.rewardGold,
-    );
-    expect(l2Move1.result.valid).toBe(true);
-    expect(l2Move1.result.clearedRows).toEqual([2]);
-    expect(l2Move1.nextState.status).toBe('playing');
+    let totalW2Moves = 0;
+    for (let id = 31; id <= 60; id++) {
+      const lvl = getLevelById(id)!;
+      expect(lvl.presetCells.length, `Level ${id} should stay spacious (<= 22 presets)`).toBeLessThanOrEqual(22);
+      expect(
+        lvl.presetCells.some((c) => c.locked === true || (c.iceLayers ?? 0) >= 2),
+        `Level ${id} in Deniz Feneri should have zero locks and zero 2-layer crystal ice`,
+      ).toBe(false);
 
-    const l2Move2 = applyPlacement(
-      l2Move1.nextState,
-      tray2[1].uid,
-      5,
-      3,
-      makeRefill(level2),
-      level2.starThresholds,
-      level2.rewardGold,
-    );
-    expect(l2Move2.result.valid).toBe(true);
-    expect(l2Move2.result.clearedRows).toEqual([5, 6]);
-    expect(l2Move2.nextState.moves).toBe(2);
-    expect(l2Move2.nextState.status).toBe('victory');
-    expect(l2Move2.nextState.starsEarned).toBe(3);
-    expect(l2Move2.nextState.collectedGems.emerald).toBeGreaterThanOrEqual(3);
-    expect(l2Move2.nextState.collectedGems.gold).toBeGreaterThanOrEqual(3);
-
-    // --- LEVEL 2 (8×8): Smart Hint Solver also wins in 2 moves ---
-    let hintState2 = state2;
-    for (let step = 0; step < 2 && hintState2.status === 'playing'; step++) {
-      const hint = findBestHintMove(hintState2);
-      expect(hint).not.toBeNull();
-      hintState2 = applyPlacement(
-        hintState2,
-        hint!.pieceUid,
-        hint!.originRow,
-        hint!.originCol,
-        makeRefill(level2),
-        level2.starThresholds,
-        level2.rewardGold,
-      ).nextState;
+      const grid = createGridFromPresets(lvl.boardSize, lvl.presetCells);
+      const initialTray = makeRefill(lvl)(grid, lvl.goals.map((g) => ({ ...g, current: 0 })), 0);
+      let st = createInitialGameState({ mode: 'level', level: lvl, initialTray });
+      for (let step = 0; step < 36 && st.status === 'playing'; step++) {
+        const hint = findBestHintMove(st);
+        expect(hint, `Level ${id} locked out at move ${st.moves}`).not.toBeNull();
+        st = applyPlacement(
+          st,
+          hint!.pieceUid,
+          hint!.originRow,
+          hint!.originCol,
+          makeRefill(lvl),
+          lvl.starThresholds,
+          lvl.rewardGold,
+        ).nextState;
+      }
+      expect(st.status, `Level ${id} should finish cleanly in victory`).toBe('victory');
+      expect(st.moves, `Level ${id} should take at least 12 moves`).toBeGreaterThanOrEqual(12);
+      expect(st.moves, `Level ${id} should finish smoothly within 30 moves`).toBeLessThanOrEqual(30);
+      totalW2Moves += st.moves;
     }
-    expect(hintState2.status).toBe('victory');
-    expect(hintState2.moves).toBe(2);
+    const avgW2Moves = totalW2Moves / 30;
+    expect(avgW2Moves).toBeGreaterThanOrEqual(17);
+    expect(avgW2Moves).toBeLessThanOrEqual(25);
   });
 
   it('Fruit + Color Harvest Campaign Audit: 19 pure-fruit + 6 pure-color + 5 hybrid levels, consecutive diversity, target-only spawns, and zero blockedCells', () => {
@@ -637,19 +630,20 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       return Object.fromEntries(lvl.goals.map((g) => [(g.gem ?? g.color)!, g.target]));
     };
 
-    expect(goalMap(1)).toEqual({ ruby: 2, emerald: 2 });
-    expect(goalMap(2)).toEqual({ emerald: 3, gold: 3 });
-    expect(goalMap(3)).toEqual({ ruby: 4, sapphire: 4 });
-    expect(goalMap(4)).toEqual({ sapphire: 8, amber: 8 });
-    expect(goalMap(5)).toEqual({ ruby: 6, emerald: 7 });
-    expect(goalMap(15)).toEqual({ ruby: 16, emerald: 18 });
-    expect(goalMap(30)).toEqual({ ruby: 30, emerald: 32, diamond: 28 });
+    expect(goalMap(1)).toEqual({ ruby: 8, emerald: 8 });
+    expect(goalMap(2)).toEqual({ emerald: 8, gold: 8 });
+    expect(goalMap(3)).toEqual({ ruby: 9, sapphire: 9 });
+    expect(goalMap(4)).toEqual({ sapphire: 18, amber: 18 });
+    expect(goalMap(5)).toEqual({ ruby: 9, emerald: 10 });
+    expect(goalMap(15)).toEqual({ ruby: 11, emerald: 11 });
+    expect(goalMap(30)).toEqual({ ruby: 9, emerald: 9, diamond: 9 });
 
-    // Early levels (L1–L14) stay strictly 'easy' with zero grand pieces; average target per goal strictly increases World 1 < World 2 < World 3 < World 4
-    for (let id = 1; id <= 14; id++) {
-      const early = getLevelById(id)!;
-      expect(early.difficulty, `Level ${id} should stay easy`).toBe('easy');
-      expect(early.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
+    // Entire World 1 (Şirin Ev, L1–L30) and World 2 (Deniz Feneri, L31–L60) stay strictly 'easy' with zero grand pieces;
+    // average target per goal strictly increases World 1 < World 2 < World 3 < World 4
+    for (let id = 1; id <= 60; id++) {
+      const relaxed = getLevelById(id)!;
+      expect(relaxed.difficulty, `Level ${id} should stay easy`).toBe('easy');
+      expect(relaxed.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
     }
 
     const worldAvgPerGoal = ADVENTURE_WORLDS.map((w) => {
@@ -663,10 +657,20 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(worldAvgPerGoal[0]).toBeLessThan(worldAvgPerGoal[1]);
     expect(worldAvgPerGoal[1]).toBeLessThan(worldAvgPerGoal[2]);
     expect(worldAvgPerGoal[2]).toBeLessThan(worldAvgPerGoal[3]);
-    // Mid-campaign (World 2) hits the ~40–55 fruit/color sweet spot; World 4 finale reaches ~90–95
-    expect(worldAvgPerGoal[1]).toBeGreaterThanOrEqual(38);
-    expect(worldAvgPerGoal[1]).toBeLessThanOrEqual(48);
-    expect(getLevelById(120)!.goals.every((g) => g.target >= 90)).toBe(true);
+    // Smooth monotonic 4-world target progression calibrated for ~15m (W1) and ~20–25m (W2, W3, W4)
+    expect(worldAvgPerGoal[1]).toBeGreaterThanOrEqual(19);
+    expect(worldAvgPerGoal[1]).toBeLessThanOrEqual(28);
+    expect(worldAvgPerGoal[2]).toBeGreaterThanOrEqual(23);
+    expect(worldAvgPerGoal[2]).toBeLessThanOrEqual(33);
+    expect(worldAvgPerGoal[3]).toBeGreaterThanOrEqual(27);
+    expect(worldAvgPerGoal[3]).toBeLessThanOrEqual(38);
+    expect(getLevelById(120)!.goals.every((g) => g.target >= 22)).toBe(true);
+    // All World 2–4 parMoves stay cleanly within the 20–25 move band
+    for (let id = 31; id <= 120; id++) {
+      const lvl = getLevelById(id)!;
+      expect(lvl.parMoves!, `Level ${id} parMoves should stay in 20..25`).toBeGreaterThanOrEqual(20);
+      expect(lvl.parMoves!, `Level ${id} parMoves should stay in 20..25`).toBeLessThanOrEqual(25);
+    }
   });
 });
 
@@ -771,6 +775,20 @@ describe('365-Day validateAllModes, Daily Puzzle, 9×9 Subgrid, Endless Mileston
       .map((cell) => cell!.special);
     expect(boss30Specials).toContain('prism');
     expect(boss30Specials).toContain('multiplier2x');
+  });
+
+  it('every campaign level (1..120) contains strictly 1 or 2 cute eye-bomb special tiles on unlocked, un-iced preset cells', () => {
+    for (const level of LEVELS) {
+      const bombs = level.presetCells.filter((cell) => cell.special === 'cute_bomb');
+      expect(
+        bombs.length === 1 || bombs.length === 2,
+        `Level ${level.id} has ${bombs.length} cute_bomb tiles (expected 1 or 2)`,
+      ).toBe(true);
+      for (const bomb of bombs) {
+        expect(bomb.locked ?? false).toBe(false);
+        expect(bomb.iceLayers ?? 0).toBe(0);
+      }
+    }
   });
 
   it('getDailyPuzzleConfig(dateKey) is strictly deterministic, valid, non-empty, and playable across multiple dates', () => {

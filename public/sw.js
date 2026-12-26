@@ -1,7 +1,7 @@
-/* AURELIA — Offline-Ready Luxury PWA Service Worker */
+/* Block Boom — Offline-Ready PWA Service Worker */
 
-const CACHE_NAME = 'aurelia-v3';
-const PRECACHE_URLS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
+const CACHE_NAME = 'block-boom-v1';
+const PRECACHE_URLS = ['/', '/index.html', '/logo.png', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

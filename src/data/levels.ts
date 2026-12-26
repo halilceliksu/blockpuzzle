@@ -826,33 +826,34 @@ export function getDailyPuzzleConfig(dateKey: string): LevelConfig {
 }
 
 // =========================================================================
-// WORLD 1 (L1–L30: Şirin Ev / Cozy House) — 30 HANDCRAFTED FULL 8×8 LEVELS
-// Fruit mapping: ruby=Çilek(R/3/Q/B), emerald=Armut(E/1/K/N), gold=Portakal(G/2/W/V),
-//                diamond=Ananas(D/5/J/Z), sapphire=Üzüm(S/4/I/P)
-// Zero blocked cells! Crisp adult 8×8 grid on EVERY level, with easy 1–2 move early wins.
+// WORLD 1 (L1–L30: Şirin Ev / Cozy House) — 30 ULTRA-SMOOTH EASY 8×8 LEVELS
+// Fruit mapping: ruby=Çilek(R/3), emerald=Armut(E/1), gold=Portakal(G/2),
+//                diamond=Ananas(D/5), sapphire=Üzüm(S/4)
+// Spacious 20–24 preset cells (40–44 open squares!), zero blocked cells, zero locks,
+// zero 2-layer crystal ice, zero grand pieces — tuned for breezy ~15-move victories!
 // =========================================================================
 const WORLD_1_LEVELS: LevelConfig[] = [
   // =========================================================================
-  // CHAPTER 1 — GOLDEN COURTYARD (L1–L6: Sleek 8×8, Easy Quick-Win Onboarding)
+  // CHAPTER 1 — GOLDEN COURTYARD (L1–L6: Breezy 8×8 Orchard, Zero Obstacles)
   // =========================================================================
   {
     id: 1,
     chapterId: 'golden_courtyard',
     nameTr: 'Altın Kapı',
     nameEn: 'Golden Gate',
-    subtitleTr: '8×8 kraliyet tahtasında 1–2 hamlede ilk Çilek ve Armut hasadını yap',
-    subtitleEn: 'Harvest your first Strawberries and Pears on a full 8×8 grid in 1–2 moves',
+    subtitleTr: 'Ferah 8×8 bahçede 8 Çilek ve 8 Armutu rahatça topla',
+    subtitleEn: 'Harvest 8 Strawberries and 8 Pears effortlessly across a wide-open 8×8 garden',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.c....c.',
-        'cR....Ec',
+        '.cR..Ec.',
         'e......c',
-        'cRE..ERc',
-        'eER..REe',
         'c......e',
-        'eE....Re',
-        '.e....e.',
+        'eRE..REe',
+        '........',
+        'c......e',
+        'eE....Rc',
+        '.e....c.',
       ],
       8,
     ),
@@ -862,38 +863,38 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'rose', gems: { 1: 'ruby' } },
     ],
     goals: [
-      { id: 'l1_strawberry', type: 'gem', gem: 'ruby', target: 2 },
-      { id: 'l1_pear', type: 'gem', gem: 'emerald', target: 2 },
+      { id: 'l1_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l1_pear', type: 'gem', gem: 'emerald', target: 8 },
     ],
-    starThresholds: [350, 700, 1050],
+    starThresholds: [550, 1050, 1600],
     gemSpawnWeights: { ruby: 50, emerald: 50 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.56,
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.44,
     allowGrandPieces: false,
     rewardGold: 120,
     difficulty: 'easy',
-    parMoves: 2,
-    hintTr: '2×2 kare bloğu merkezin ortasındaki boşluğa bırak — iki tam satır tek hamlede patlayıp Çilek ve Armutları toplasın!',
-    hintEn: 'Drop the 2×2 square into the centered pocket to clear both full rows in one effortless winning move!',
+    parMoves: 14,
+    hintTr: 'Ortadaki 6/8 dolu sırayı yatay domino ile kapat, ardından ferah merkezde Çilek ve Armutları keyifle topla!',
+    hintEn: 'Bridge the 6/8 middle row with the domino, then sweep Strawberries and Pears across the wide center!',
   },
   {
     id: 2,
     chapterId: 'golden_courtyard',
     nameTr: 'Elmas Köprü',
     nameEn: 'Diamond Bridge',
-    subtitleTr: '8×8 köprüde iki rahat hamlede Armut ve Portakal topla',
-    subtitleEn: 'Harvest Pears and Oranges across the full 8×8 bridge in two clean moves',
+    subtitleTr: 'Ferah 8×8 köprüde 8 Armut ve 8 Portakalı keyifle topla',
+    subtitleEn: 'Harvest 8 Pears and 8 Oranges smoothly across the breezy 8×8 bridge',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.ea..ae.',
-        'ae....ea',
-        'EE....Ga',
+        '.eE..Ga.',
+        'a......e',
+        'eE....Ga',
         '........',
-        'aa....ee',
+        '........',
         'aEG..GEa',
-        'eaa..aGe',
-        '.e....a.',
+        'e......a',
+        '.aG..Ee.',
       ],
       8,
     ),
@@ -903,38 +904,38 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'DOM2_H', color: 'amber', gems: { 0: 'gold' } },
     ],
     goals: [
-      { id: 'l2_pear', type: 'gem', gem: 'emerald', target: 3 },
-      { id: 'l2_orange', type: 'gem', gem: 'gold', target: 3 },
+      { id: 'l2_pear', type: 'gem', gem: 'emerald', target: 8 },
+      { id: 'l2_orange', type: 'gem', gem: 'gold', target: 8 },
     ],
-    starThresholds: [450, 900, 1350],
+    starThresholds: [600, 1100, 1650],
     gemSpawnWeights: { emerald: 50, gold: 50 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.56,
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.44,
     allowGrandPieces: false,
     rewardGold: 130,
     difficulty: 'easy',
-    parMoves: 2,
-    hintTr: 'Yatay I-çubuğu 3. sıranın ortasına, 2×2 kareyi 6–7. sıraların ortasına oturt — tam 2 hamlede zafer!',
-    hintEn: 'Slot the horizontal I-bar into row 3 and the 2×2 square into rows 6–7 for a crisp 2-move victory!',
+    parMoves: 14,
+    hintTr: 'Yatay I-çubuğu 3. sıraya, dominoyu 6. sıraya oturtup geniş alanda Armut ve Portakalları rahatça tamamla!',
+    hintEn: 'Slot the horizontal I-bar into row 3 and the domino into row 6, then sweep Pears and Oranges smoothly!',
   },
   {
     id: 3,
     chapterId: 'golden_courtyard',
     nameTr: 'İkiz Sütunlar',
     nameEn: 'Twin Pillars',
-    subtitleTr: '8×8 sütunlu avluda Çilek ve Üzüm salkımlarını 2–3 hamlede kolayca topla',
-    subtitleEn: 'Gather Strawberries and Grapes across a breezy 8×8 board in 2–3 easy moves',
+    subtitleTr: 'Ferah 8×8 sütunlu avluda 9 Çilek ve 9 Üzüm topla',
+    subtitleEn: 'Gather 9 Strawberries and 9 Grapes across a spacious 8×8 twin-pillar court',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.cR..Sc.',
+        '.cR..Ss.',
         'sRS..SRs',
         'c......s',
         '........',
         '........',
         's......c',
         'cSR..RSc',
-        '.sS..Rc.',
+        '.s....c.',
       ],
       8,
     ),
@@ -944,36 +945,36 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'O4', color: 'rose', gems: { 0: 'ruby', 3: 'sapphire' } },
     ],
     goals: [
-      { id: 'l3_strawberry', type: 'gem', gem: 'ruby', target: 4 },
-      { id: 'l3_grape', type: 'gem', gem: 'sapphire', target: 4 },
+      { id: 'l3_strawberry', type: 'gem', gem: 'ruby', target: 9 },
+      { id: 'l3_grape', type: 'gem', gem: 'sapphire', target: 9 },
     ],
-    starThresholds: [400, 800, 1200],
+    starThresholds: [650, 1150, 1750],
     gemSpawnWeights: { ruby: 50, sapphire: 50 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.58,
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.45,
     allowGrandPieces: false,
     rewardGold: 140,
     difficulty: 'easy',
-    parMoves: 3,
-    hintTr: 'Yatay dominoları 2. ve 7. sıralardaki iki karelik boşluğa bırak — Çilek ve Üzümler iki rahat hamlede toplansın!',
-    hintEn: 'Drop the horizontal dominoes into the 2-cell gaps on rows 2 and 7 for a swift 2-move Strawberry and Grape win!',
+    parMoves: 14,
+    hintTr: 'Yatay dominoları 2. ve 7. sıraların ortasına koyup açık 4×6 alanda Çilek ve Üzümleri akıcı biçimde topla!',
+    hintEn: 'Drop the horizontal dominoes into rows 2 and 7, then breeze through the wide 4×6 center for berries and grapes!',
   },
   {
     id: 4,
     chapterId: 'golden_courtyard',
     nameTr: 'Hazine Yolu',
     nameEn: 'Treasure Path',
-    subtitleTr: '8×8 saf renk tahtasında 8 Mavi ve 8 Altın bloğu kolayca temizle',
-    subtitleEn: 'Clear 8 Sapphire and 8 Amber blocks effortlessly across a full 8×8 color grid',
+    subtitleTr: '8×8 ferah saf renk tahtasında 18 Mavi ve 18 Altın blok temizle',
+    subtitleEn: 'Clear 18 Sapphire and 18 Amber blocks effortlessly across a spacious 8×8 grid',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
         'ssa..ass',
-        'sa....as',
         's......a',
-        '........',
         'a......s',
-        'ssa..ass',
+        '........',
+        '........',
+        's......a',
         'aas..saa',
         '.s....a.',
       ],
@@ -985,39 +986,39 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'I4_H', color: 'sapphire' },
     ],
     goals: [
-      { id: 'l4_sapphire', type: 'color', color: 'sapphire', target: 8 },
-      { id: 'l4_amber', type: 'color', color: 'amber', target: 8 },
+      { id: 'l4_sapphire', type: 'color', color: 'sapphire', target: 18 },
+      { id: 'l4_amber', type: 'color', color: 'amber', target: 18 },
     ],
-    starThresholds: [260, 460, 660],
+    starThresholds: [650, 1200, 1800],
     gemSpawnWeights: {},
     colorSpawnWeights: { sapphire: 50, amber: 50 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.58,
+    tetrominoWeight: 0.45,
     allowGrandPieces: false,
     rewardGold: 150,
     difficulty: 'easy',
-    parMoves: 3,
-    hintTr: 'İlk renk hedefi! 2×2 Mavi kareyi 6–7. sıraların ortasına, Altın dominoyu en üst sıraya koy — iki hamlede zafer!',
-    hintEn: 'Your first color trial! Drop the 2×2 Sapphire square into rows 6–7 and the Amber domino on row 1 for a 2-move win!',
+    parMoves: 14,
+    hintTr: 'İlk renk görevi! Üst ve alt 6/8 Mavi-Altın sıraları kapatıp geniş merkezde her iki rengi rahatça bitir!',
+    hintEn: 'Your first color board! Cap the top and bottom 6/8 Sapphire-Amber lanes and sweep both colors smoothly!',
   },
   {
     id: 5,
     chapterId: 'golden_courtyard',
     nameTr: 'Kraliyet Çerçevesi',
     nameEn: 'Royal Frame',
-    subtitleTr: '8×8 ferah bahçede 6 Çilek ve 7 Armutu rahatça topla',
-    subtitleEn: 'Reap 6 Strawberries and 7 Pears inside a breezy 8×8 orchard frame',
+    subtitleTr: '8×8 ferah bahçede 9 Çilek ve 10 Armutu rahatça topla',
+    subtitleEn: 'Reap 9 Strawberries and 10 Pears inside a wide-open 8×8 orchard frame',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
         'cRe..eRc',
-        'eE....Ee',
+        'e......e',
         'c......e',
         '........',
         '........',
-        'eER..REe',
+        'e......c',
         'cRE..ERc',
-        '.e....c.',
+        '.eE..Rc.',
       ],
       8,
     ),
@@ -1027,38 +1028,38 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'emerald', gems: { 0: 'emerald', 2: 'ruby' } },
     ],
     goals: [
-      { id: 'l5_strawberry', type: 'gem', gem: 'ruby', target: 6 },
-      { id: 'l5_pear', type: 'gem', gem: 'emerald', target: 7 },
+      { id: 'l5_strawberry', type: 'gem', gem: 'ruby', target: 9 },
+      { id: 'l5_pear', type: 'gem', gem: 'emerald', target: 10 },
     ],
-    starThresholds: [500, 900, 1350],
-    gemSpawnWeights: { ruby: 6, emerald: 7 },
+    starThresholds: [700, 1250, 1900],
+    gemSpawnWeights: { ruby: 9, emerald: 10 },
     gemSpawnChance: 0.94,
-    tetrominoWeight: 0.6,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 165,
     difficulty: 'easy',
-    parMoves: 4,
-    hintTr: '2×2 kareyi 6–7. sıraların ortasına, dominoyu en üst sıraya yerleştir — Çilek ve Armutlar çabucak dolsun!',
-    hintEn: 'Drop the 2×2 square into rows 6–7 and the domino into row 1 to sweep Strawberries and Pears right away!',
+    parMoves: 14,
+    hintTr: 'Üstteki ve alttaki 6/8 meyve çerçevesini dominoyla kapat, geniş orta alandan Çilek ve Armutu kolayca tamamla!',
+    hintEn: 'Close the top and bottom 6/8 fruit rows, then harvest Strawberries and Pears smoothly through the wide center!',
   },
   {
     id: 6,
     chapterId: 'golden_courtyard',
     nameTr: 'Avlu Tacı',
     nameEn: 'Courtyard Crown',
-    subtitleTr: 'İlk Büyük Hazine — 8×8 taçta 8 Çilek, 8 Armut ve 6 Ananas topla',
-    subtitleEn: 'First Boss Vault — harvest 8 Strawberries, 8 Pears, and 6 Pineapples on 8×8',
+    subtitleTr: 'İlk Hazine Boss — 8×8 taçta 7 Çilek, 7 Armut ve 6 Ananas topla',
+    subtitleEn: 'First Boss Vault — harvest 7 Strawberries, 7 Pears, and 6 Pineapples on 8×8',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
         '.D.RE.D.',
-        'cR.ec.Ec',
+        'cR....Ec',
         'eRD..DEe',
-        'c......e',
+        '........',
         '........',
         'e......c',
         'cER..DEc',
-        '.eD..Re.',
+        '.e....c.',
       ],
       8,
     ),
@@ -1068,44 +1069,44 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'cyan', gems: { 0: 'diamond', 2: 'emerald' } },
     ],
     goals: [
-      { id: 'l6_strawberry', type: 'gem', gem: 'ruby', target: 8 },
-      { id: 'l6_pear', type: 'gem', gem: 'emerald', target: 8 },
+      { id: 'l6_strawberry', type: 'gem', gem: 'ruby', target: 7 },
+      { id: 'l6_pear', type: 'gem', gem: 'emerald', target: 7 },
       { id: 'l6_pineapple', type: 'gem', gem: 'diamond', target: 6 },
     ],
-    starThresholds: [650, 1150, 1750],
-    gemSpawnWeights: { ruby: 8, emerald: 8, diamond: 6 },
-    gemSpawnChance: 0.94,
-    tetrominoWeight: 0.6,
+    starThresholds: [750, 1350, 2000],
+    gemSpawnWeights: { ruby: 7, emerald: 7, diamond: 6 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 240,
     difficulty: 'easy',
-    parMoves: 5,
+    parMoves: 15,
     isBoss: true,
-    hintTr: 'Dominoyu 3. sıraya, 2×2 kareyi 7–8. sıraların ortasına koy — Çilek, Armut ve Ananas aynı anda toplansın!',
-    hintEn: 'Slot the domino into row 3 and the 2×2 square into rows 7–8 to sweep Strawberries, Pears, and Pineapples fast!',
+    hintTr: '3. ve 7. sıralardaki iki boşluğu kapatarak Çilek, Armut ve Ananası aynı akışta rahatça topla!',
+    hintEn: 'Plug the 2-cell pockets on rows 3 and 7 to sweep Strawberries, Pears, and Pineapples effortlessly!',
   },
 
   // =========================================================================
-  // CHAPTER 2 — EMERALD GROVE (L7–L12: Breezy 8×8 Orchard + Gentle Frost Intro)
+  // CHAPTER 2 — EMERALD GROVE (L7–L12: Wide-Open 8×8 Orchard, Zero Clutter)
   // =========================================================================
   {
     id: 7,
     chapterId: 'emerald_sanctum',
     nameTr: 'Zümrüt Kemer',
     nameEn: 'Emerald Arch',
-    subtitleTr: '8×8 açık kemerde 8 Armut ve 9 Portakalı keyifle topla',
-    subtitleEn: 'Harvest 8 Pears and 9 Oranges smoothly across an open 8×8 orchard arch',
+    subtitleTr: '8×8 açık kemerde 10 Armut ve 10 Portakalı keyifle topla',
+    subtitleEn: 'Harvest 10 Pears and 10 Oranges smoothly across a wide-open 8×8 arch',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.eE..Ge.',
+        '.eE..Ga.',
         'aEG..GEa',
         'e......a',
         '........',
         '........',
         'a......e',
         'eGE..EGe',
-        '.aE..Ga.',
+        '.a....e.',
       ],
       8,
     ),
@@ -1115,17 +1116,17 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'emerald', gems: { 1: 'emerald' } },
     ],
     goals: [
-      { id: 'l7_pear', type: 'gem', gem: 'emerald', target: 8 },
-      { id: 'l7_orange', type: 'gem', gem: 'gold', target: 9 },
+      { id: 'l7_pear', type: 'gem', gem: 'emerald', target: 10 },
+      { id: 'l7_orange', type: 'gem', gem: 'gold', target: 10 },
     ],
-    starThresholds: [600, 1050, 1600],
-    gemSpawnWeights: { emerald: 8, gold: 9 },
+    starThresholds: [750, 1350, 2000],
+    gemSpawnWeights: { emerald: 10, gold: 10 },
     gemSpawnChance: 0.94,
-    tetrominoWeight: 0.62,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 190,
     difficulty: 'easy',
-    parMoves: 5,
+    parMoves: 15,
     hintTr: '2. ve 7. sıralardaki 6/8 kemerleri kapatıp geniş 4×6 merkezde Armut ve Portakalları rahatça topla!',
     hintEn: 'Bridge the 6/8 arches on rows 2 and 7, then breeze through the wide open center for Pears and Oranges!',
   },
@@ -1134,19 +1135,19 @@ const WORLD_1_LEVELS: LevelConfig[] = [
     chapterId: 'emerald_sanctum',
     nameTr: 'Kırağılı Havuz',
     nameEn: 'Frosted Basin',
-    subtitleTr: '8×8 hafif kırağılı havuzda 8 Çilek ve 10 Turkuaz blok temizle',
-    subtitleEn: 'Harvest 8 Strawberries and clear 10 Cyan blocks in a lightly frosted 8×8 basin',
+    subtitleTr: '8×8 ferah havuzda 10 Çilek ve 18 Turkuaz blok temizle',
+    subtitleEn: 'Harvest 10 Strawberries and clear 18 Cyan blocks in a spacious 8×8 basin',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'yy3..3yy',
-        'yR....Ry',
+        'yyR..Ryy',
+        'y......y',
         'y......y',
         '........',
         '........',
         'y......y',
-        'yR3..3Ry',
-        '.yy..yy.',
+        'yRc..cRy',
+        '.y....y.',
       ],
       8,
     ),
@@ -1156,39 +1157,39 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'cyan', gems: { 1: 'ruby' } },
     ],
     goals: [
-      { id: 'l8_strawberry', type: 'gem', gem: 'ruby', target: 8 },
-      { id: 'l8_cyan', type: 'color', color: 'cyan', target: 10 },
+      { id: 'l8_strawberry', type: 'gem', gem: 'ruby', target: 10 },
+      { id: 'l8_cyan', type: 'color', color: 'cyan', target: 18 },
     ],
-    starThresholds: [650, 1150, 1750],
+    starThresholds: [750, 1350, 2000],
     gemSpawnWeights: { ruby: 100 },
     colorSpawnWeights: { cyan: 84, amber: 16 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.62,
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 200,
     difficulty: 'easy',
-    parMoves: 6,
-    hintTr: 'İlk hafif kırağı! Üst ve alt 6/8 Turkuaz sıraları kapatarak Çilekleri ve Turkuaz blokları kolayca temizle!',
-    hintEn: 'Gentle frost intro! Close the top and bottom 6/8 Cyan rows to thaw Strawberries and sweep Cyan fast!',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 Turkuaz sıraları kapatıp geniş merkezde Çilekleri ve Turkuaz blokları kolayca temizle!',
+    hintEn: 'Close the top and bottom 6/8 Cyan rows and sweep Strawberries and Cyan tiles across the open basin!',
   },
   {
     id: 9,
     chapterId: 'emerald_sanctum',
     nameTr: 'Sarmaşık Sarmalı',
     nameEn: 'Ivy Spiral',
-    subtitleTr: '8×8 kırağılı sarmalda 10 Çilek ve 10 Portakal topla',
-    subtitleEn: 'Unwind the breezy 8×8 frosted spiral to harvest 10 Strawberries and 10 Oranges',
+    subtitleTr: '8×8 açık bahçe sarmalında 10 Çilek ve 10 Portakal topla',
+    subtitleEn: 'Unwind the breezy 8×8 garden spiral to harvest 10 Strawberries and 10 Oranges',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'cR3..2Ga',
-        'a2....3c',
+        'cRR..GGa',
+        'a......c',
         'c......a',
-        '.3.RG.2.',
+        '...RG...',
         '........',
         'a......c',
-        'c2....3a',
-        'aG3..2Rc',
+        'cG....Ra',
+        'aGR..RGc',
       ],
       8,
     ),
@@ -1196,51 +1197,51 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { id: 'l9_strawberry', type: 'gem', gem: 'ruby', target: 10 },
       { id: 'l9_orange', type: 'gem', gem: 'gold', target: 10 },
     ],
-    starThresholds: [700, 1250, 1850],
+    starThresholds: [780, 1400, 2100],
     gemSpawnWeights: { ruby: 10, gold: 10 },
     gemSpawnChance: 0.94,
-    tetrominoWeight: 0.64,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 210,
     difficulty: 'easy',
-    parMoves: 6,
-    hintTr: 'Üst ve alt sıralar 6/8 dolu — ortadaki iki boşluğu kapatarak kırağılı Çilek ve Portakalları hemen çöz!',
-    hintEn: 'Top and bottom rows sit at 6/8 — plug their center gaps early to thaw frosted Strawberries and Oranges!',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 sıraları kapatıp ortadaki ikiz meyve çekirdeğinden Çilek ve Portakalları keyifle topla!',
+    hintEn: 'Plug the top and bottom 6/8 rows, then sweep Strawberries and Oranges through the open spiral center!',
   },
   {
     id: 10,
     chapterId: 'emerald_sanctum',
     nameTr: 'Yeşim Teraslar',
     nameEn: 'Jade Terraces',
-    subtitleTr: '8×8 saf renk teraslarında 12 Kırmızı ve 14 Yeşil blok temizle',
-    subtitleEn: 'Clear 12 Crimson and 14 Emerald blocks across breezy 8×8 frosted terraces',
+    subtitleTr: '8×8 saf renk teraslarında 18 Kırmızı ve 20 Yeşil blok temizle',
+    subtitleEn: 'Clear 18 Crimson and 20 Emerald blocks across breezy 8×8 color terraces',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'ec7..6ce',
-        'ce....ec',
+        'ecc..cce',
         'e......c',
-        '........',
-        '........',
         'c......e',
-        'ce6..7ec',
+        '........',
+        '........',
+        'e......c',
+        'cee..eec',
         '.ec..ce.',
       ],
       8,
     ),
     goals: [
-      { id: 'l10_crimson', type: 'color', color: 'crimson', target: 12 },
-      { id: 'l10_emerald', type: 'color', color: 'emerald', target: 14 },
+      { id: 'l10_crimson', type: 'color', color: 'crimson', target: 18 },
+      { id: 'l10_emerald', type: 'color', color: 'emerald', target: 20 },
     ],
-    starThresholds: [750, 1300, 1950],
+    starThresholds: [800, 1450, 2150],
     gemSpawnWeights: {},
-    colorSpawnWeights: { crimson: 46, emerald: 54 },
+    colorSpawnWeights: { crimson: 48, emerald: 52 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.64,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 220,
     difficulty: 'easy',
-    parMoves: 7,
+    parMoves: 15,
     hintTr: 'Üst ve alt 6/8 Kırmızı-Yeşil terasları kapatıp geniş orta alandan her iki rengi hızla tamamla!',
     hintEn: 'Close the top and bottom 6/8 Crimson-Emerald terraces and sweep both colors through the wide open center!',
   },
@@ -1249,56 +1250,56 @@ const WORLD_1_LEVELS: LevelConfig[] = [
     chapterId: 'emerald_sanctum',
     nameTr: 'Kış Çardağı',
     nameEn: 'Winter Pavilion',
-    subtitleTr: '8×8 kış çardağında 10 Çilek, 10 Ananas ve 9 Portakal topla',
-    subtitleEn: 'Gather 10 Strawberries, 10 Pineapples, and 9 Oranges across the 8×8 pavilion',
+    subtitleTr: '8×8 ferah çardakta 7 Çilek, 7 Ananas ve 7 Portakal topla',
+    subtitleEn: 'Gather 7 Strawberries, 7 Pineapples, and 7 Oranges across the breezy 8×8 pavilion',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.5c..a5.',
-        'c3.DD.2a',
-        'aG....Rc',
-        'f......f',
-        '........',
-        '3......2',
+        '.Dc..aD.',
         'cR....Ga',
-        'a2.DR.3c',
+        'aG....Rc',
+        '........',
+        '........',
+        'c......a',
+        'aGD..DRc',
+        '.a....c.',
       ],
       8,
     ),
     goals: [
-      { id: 'l11_strawberry', type: 'gem', gem: 'ruby', target: 10 },
-      { id: 'l11_pineapple', type: 'gem', gem: 'diamond', target: 10 },
-      { id: 'l11_orange', type: 'gem', gem: 'gold', target: 9 },
+      { id: 'l11_strawberry', type: 'gem', gem: 'ruby', target: 7 },
+      { id: 'l11_pineapple', type: 'gem', gem: 'diamond', target: 7 },
+      { id: 'l11_orange', type: 'gem', gem: 'gold', target: 7 },
     ],
-    starThresholds: [850, 1500, 2250],
-    gemSpawnWeights: { ruby: 10, diamond: 10, gold: 9 },
-    gemSpawnChance: 0.94,
-    tetrominoWeight: 0.65,
+    starThresholds: [820, 1480, 2200],
+    gemSpawnWeights: { ruby: 7, diamond: 7, gold: 7 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 235,
     difficulty: 'easy',
-    parMoves: 8,
-    hintTr: 'Çardağın 4×4 açık merkezinden satır-sütun kesişimleri kurarak Çilek, Ananas ve Portakalı birlikte topla!',
-    hintEn: 'Build intersecting clears through the open 4×4 pavilion heart to sweep Strawberries, Pineapples, and Oranges!',
+    parMoves: 15,
+    hintTr: 'Çardağın 4×6 açık merkezinden rahat satır temizlikleri yaparak Çilek, Ananas ve Portakalı birlikte topla!',
+    hintEn: 'Use the wide-open 4×6 pavilion center to sweep Strawberries, Pineapples, and Oranges in easy combos!',
   },
   {
     id: 12,
     chapterId: 'emerald_sanctum',
     nameTr: 'Zümrüt Köşk',
     nameEn: 'Emerald Pavilion',
-    subtitleTr: 'Zümrüt Bahçe Finali — 8×8 köşkte 12 Armut, 12 Çilek ve 10 Üzüm topla',
-    subtitleEn: 'Emerald Grove Finale — harvest 12 Pears, 12 Strawberries, and 10 Grapes on 8×8',
+    subtitleTr: 'Armut Korusu Finali — 8×8 köşkte 7 Armut, 7 Çilek ve 6 Üzüm topla',
+    subtitleEn: 'Orchard Grove Finale — harvest 7 Pears, 7 Strawberries, and 6 Grapes on 8×8',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.e1RS4s.',
-        '3E....S1',
+        '.eERSes.',
+        'cE....Sc',
         'e......s',
-        '4R....E3',
         '........',
-        'cR....Ee',
-        'e1.RS.4s',
-        '.s3..1e.',
+        '........',
+        's......e',
+        'eER..Sse',
+        '.s....e.',
       ],
       8,
     ),
@@ -1308,81 +1309,81 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'I4_H', color: 'sapphire', gems: { 2: 'sapphire' } },
     ],
     goals: [
-      { id: 'l12_pear', type: 'gem', gem: 'emerald', target: 12 },
-      { id: 'l12_strawberry', type: 'gem', gem: 'ruby', target: 12 },
-      { id: 'l12_grape', type: 'gem', gem: 'sapphire', target: 10 },
+      { id: 'l12_pear', type: 'gem', gem: 'emerald', target: 7 },
+      { id: 'l12_strawberry', type: 'gem', gem: 'ruby', target: 7 },
+      { id: 'l12_grape', type: 'gem', gem: 'sapphire', target: 6 },
     ],
-    starThresholds: [950, 1650, 2450],
-    gemSpawnWeights: { emerald: 12, ruby: 12, sapphire: 10 },
-    gemSpawnChance: 0.94,
-    tetrominoWeight: 0.66,
+    starThresholds: [880, 1550, 2300],
+    gemSpawnWeights: { emerald: 7, ruby: 7, sapphire: 6 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 320,
     difficulty: 'easy',
-    parMoves: 9,
+    parMoves: 15,
     isBoss: true,
-    hintTr: '2. ve 7. sütunlar 7/8 dolu — ortadaki tek boşluğu kapatarak Armut, Çilek ve Üzüm sütununu anında aç!',
-    hintEn: 'Columns 2 and 7 stand at 7/8 — bridge their middle gap to clear a full Pear, Strawberry, and Grape pillar!',
+    hintTr: 'Üst ve alt 6/8 meyve sırasını hemen temizleyip geniş merkezde Armut, Çilek ve Üzüm hasadını bitir!',
+    hintEn: 'Clear the upper and lower 6/8 fruit lanes right away, then finish Pears, Strawberries, and Grapes easily!',
   },
 
   // =========================================================================
-  // CHAPTER 3 — RUBY VAULT (L13–L18: Smooth Easy -> Medium + Gentle Locks Intro)
+  // CHAPTER 3 — RUBY VAULT (L13–L18: Smooth Easy 8×8, Zero Clutter)
   // =========================================================================
   {
     id: 13,
     chapterId: 'ruby_vault',
     nameTr: 'Kızıl Giriş',
     nameEn: 'Crimson Gate',
-    subtitleTr: '8×8 hibrit hazinede 13 Portakal topla ve 16 Mavi blok temizle',
-    subtitleEn: 'Unlock clasps to harvest 13 Oranges and clear 16 Sapphire blocks on 8×8',
+    subtitleTr: '8×8 hibrit bahçede 11 Portakal topla ve 22 Mavi blok temizle',
+    subtitleEn: 'Harvest 11 Oranges and clear 22 Sapphire blocks smoothly on a wide 8×8 board',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'sG.ss.Gs',
-        'bs....sb',
-        'sV....Vs',
+        'sGs..sGs',
         's......s',
+        'sG....Gs',
         '........',
-        'bG....Gb',
-        'sV.ss.Vs',
-        '.sG..Gs.',
+        '........',
+        's......s',
+        'sGs..sGs',
+        '.s....s.',
       ],
       8,
     ),
     goals: [
-      { id: 'l13_orange', type: 'gem', gem: 'gold', target: 13 },
-      { id: 'l13_sapphire', type: 'color', color: 'sapphire', target: 16 },
+      { id: 'l13_orange', type: 'gem', gem: 'gold', target: 11 },
+      { id: 'l13_sapphire', type: 'color', color: 'sapphire', target: 22 },
     ],
-    starThresholds: [1000, 1750, 2600],
+    starThresholds: [860, 1520, 2250],
     gemSpawnWeights: { gold: 100 },
-    colorSpawnWeights: { sapphire: 82, emerald: 18 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.67,
+    colorSpawnWeights: { sapphire: 84, emerald: 16 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 260,
     difficulty: 'easy',
-    parMoves: 9,
-    hintTr: '1., 2., 7. ve 8. sütunlar 6/8 Mavi ve kilitli Portakal dolu — dikey vuruşla iki hedefi birden ilerlet!',
-    hintEn: 'Outer columns pack Sapphire blocks and locked Oranges at 6/8 — vertical clears surge both goals together!',
+    parMoves: 15,
+    hintTr: '1. ve 7. sıralardaki 6/8 Mavi-Portakal geçidini kapatıp geniş ortada iki hedefi birden rahatça ilerlet!',
+    hintEn: 'Bridge the 6/8 Sapphire-Orange gates on rows 1 and 7, then sweep both goals through the open center!',
   },
   {
     id: 14,
     chapterId: 'ruby_vault',
     nameTr: 'Kilitli Kasa',
     nameEn: 'Locked Coffer',
-    subtitleTr: '8×8 saf üç renkli kasada 12 Kırmızı, 12 Mor ve 12 Altın blok kır',
-    subtitleEn: 'Open the 8×8 locked coffer to clear 12 Crimson, 12 Amethyst, and 12 Amber',
+    subtitleTr: '8×8 saf üç renkli kasada 12 Kırmızı, 12 Mor ve 12 Altın blok temizle',
+    subtitleEn: 'Open the spacious 8×8 coffer to clear 12 Crimson, 12 Amethyst, and 12 Amber',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.ck..kc.',
-        'mu.aa.um',
-        'ad....da',
-        'cm.ud.mc',
+        '.cm..mc.',
+        'ma....am',
+        'a......a',
         '........',
-        'a......m',
-        'ck....kc',
-        '.am..ma.',
+        '........',
+        'c......m',
+        'cm....mc',
+        'ma.ac.am',
       ],
       8,
     ),
@@ -1391,379 +1392,379 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { id: 'l14_amethyst', type: 'color', color: 'amethyst', target: 12 },
       { id: 'l14_amber', type: 'color', color: 'amber', target: 12 },
     ],
-    starThresholds: [1100, 1900, 2850],
+    starThresholds: [880, 1560, 2300],
     gemSpawnWeights: {},
     colorSpawnWeights: { crimson: 34, amethyst: 33, amber: 33 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.67,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 270,
     difficulty: 'easy',
-    parMoves: 10,
-    hintTr: '2. ve 7. sütunlar 7/8 dolu — ortadaki tek boşluktan kilitli Kırmızı, Mor ve Altın katmanlarını birlikte kır!',
-    hintEn: 'Columns 2 and 7 sit at 7/8 — bridge their gap to crack locked Crimson, Amethyst, and Amber tiers together!',
+    parMoves: 15,
+    hintTr: 'Alt 6/8 renkli sırayı kapatıp geniş 4×6 alanda Kırmızı, Mor ve Altın blokları akıcı hamlelerle tamamla!',
+    hintEn: 'Cap the 6/8 lower row and sweep Crimson, Amethyst, and Amber effortlessly across the wide 4×6 center!',
   },
   {
     id: 15,
     chapterId: 'ruby_vault',
     nameTr: 'Altın Halka',
     nameEn: 'Golden Ring',
-    subtitleTr: '8×8 altın halkada 16 Çilek ve 18 Armut hasadı yap',
-    subtitleEn: 'Balanced 8×8 harvest — gather 16 Strawberries and 18 Pears!',
+    subtitleTr: '8×8 altın halkada 11 Çilek ve 11 Armutu kolayca topla',
+    subtitleEn: 'Breezy 8×8 harvest — gather 11 Strawberries and 11 Pears with zero rush!',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.cB..Bc.',
-        'eE.ce.Ee',
-        'cR....Rc',
-        'E......E',
-        'R......R',
-        'eN....Ne',
-        'cE.RE.Ec',
-        '.eR..Re.',
+        '.cR..Ec.',
+        'eE....Ee',
+        'c......c',
+        '........',
+        '........',
+        'e......e',
+        'cRE..ERc',
+        '.eR..Ec.',
       ],
       8,
     ),
     goals: [
-      { id: 'l15_strawberry', type: 'gem', gem: 'ruby', target: 16 },
-      { id: 'l15_pear', type: 'gem', gem: 'emerald', target: 18 },
+      { id: 'l15_strawberry', type: 'gem', gem: 'ruby', target: 11 },
+      { id: 'l15_pear', type: 'gem', gem: 'emerald', target: 11 },
     ],
-    starThresholds: [1150, 2000, 3000],
-    gemSpawnWeights: { ruby: 16, emerald: 18 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.68,
+    starThresholds: [900, 1600, 2350],
+    gemSpawnWeights: { ruby: 11, emerald: 11 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.46,
     allowGrandPieces: false,
     rewardGold: 280,
-    difficulty: 'medium',
-    parMoves: 10,
-    hintTr: '4×4 açık kalbi kullanarak 16 Çilek ve 18 Armutu akıcı kombolarla kolayca topla!',
-    hintEn: 'Use the spacious open 4×4 center to sweep 16 Strawberries and 18 Pears in smooth combos!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: '4×6 açık merkezde rahatça dizilimler kurarak 11 Çilek ve 11 Armutu akıcı kombolarla hemen topla!',
+    hintEn: 'Use the generous open 4×6 heart to sweep 11 Strawberries and 11 Pears in smooth combos!',
   },
   {
     id: 16,
     chapterId: 'ruby_vault',
     nameTr: 'Yakut Mozaik',
     nameEn: 'Ruby Mosaic',
-    subtitleTr: '8×8 mozaikte 14 Portakal, 16 Üzüm ve 14 Ananas topla',
-    subtitleEn: 'Harvest 14 Oranges, 16 Grapes, and 14 Pineapples across an 8×8 mosaic',
+    subtitleTr: '8×8 ferah mozaikte 7 Portakal, 7 Üzüm ve 7 Ananas topla',
+    subtitleEn: 'Harvest 7 Oranges, 7 Grapes, and 7 Pineapples across a breezy 8×8 mosaic',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.a2DD2a.',
-        'sP.VV.Ps',
-        'G.s..y.D',
-        '4.G..S.5',
-        'a2.SD.4s',
-        'S......D',
-        'a5....4s',
-        '.a....s.',
+        'aGD..DSa',
+        's......y',
+        'a......s',
+        '........',
+        '........',
+        'y......a',
+        'sSD..DGs',
+        '.aG..Sy.',
       ],
       8,
     ),
     goals: [
-      { id: 'l16_orange', type: 'gem', gem: 'gold', target: 14 },
-      { id: 'l16_grape', type: 'gem', gem: 'sapphire', target: 16 },
-      { id: 'l16_pineapple', type: 'gem', gem: 'diamond', target: 14 },
+      { id: 'l16_orange', type: 'gem', gem: 'gold', target: 7 },
+      { id: 'l16_grape', type: 'gem', gem: 'sapphire', target: 7 },
+      { id: 'l16_pineapple', type: 'gem', gem: 'diamond', target: 7 },
     ],
-    starThresholds: [1300, 2250, 3350],
-    gemSpawnWeights: { gold: 14, sapphire: 16, diamond: 14 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.68,
+    starThresholds: [920, 1650, 2450],
+    gemSpawnWeights: { gold: 7, sapphire: 7, diamond: 7 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.48,
     allowGrandPieces: false,
     rewardGold: 290,
-    difficulty: 'medium',
-    parMoves: 11,
-    hintTr: '1., 2. ve 5. sıralar 6/8 dolu — Portakal, Üzüm ve Ananas şeritlerini art arda temizle!',
-    hintEn: 'Rows 1, 2, and 5 each hold 6/8 cells — close them early to sweep Oranges, Grapes, and Pineapples!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: '1. ve 7. sıralar 6/8 dolu — ortadaki iki kareyi kapatarak Portakal, Üzüm ve Ananası hızla topla!',
+    hintEn: 'Rows 1 and 7 sit at 6/8 — close their center gaps early to sweep Oranges, Grapes, and Pineapples!',
   },
   {
     id: 17,
     chapterId: 'ruby_vault',
     nameTr: 'İkiz Hazine',
     nameEn: 'Twin Vaults',
-    subtitleTr: '8×8 hibrit hazinede 15 Çilek, 16 Armut ve 18 Mor blok temizle',
-    subtitleEn: 'Harvest 15 Strawberries & 16 Pears while clearing 18 Amethyst blocks on 8×8',
+    subtitleTr: '8×8 ferah hibrit avluda 8 Çilek, 8 Armut ve 18 Mor blok temizle',
+    subtitleEn: 'Harvest 8 Strawberries & 8 Pears while clearing 18 Amethyst blocks on 8×8',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'uBE..EBu',
-        'Rm....mR',
-        'Nm....mN',
-        'mR.mm.Em',
-        '.m.RE.m.',
-        'uN....Nu',
-        'Em....mE',
+        'mRE..ERm',
         'm......m',
+        'm......m',
+        '........',
+        '........',
+        'm......m',
+        'mER..REm',
+        '.m....m.',
       ],
       8,
     ),
     goals: [
-      { id: 'l17_strawberry', type: 'gem', gem: 'ruby', target: 15 },
-      { id: 'l17_pear', type: 'gem', gem: 'emerald', target: 16 },
+      { id: 'l17_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l17_pear', type: 'gem', gem: 'emerald', target: 8 },
       { id: 'l17_amethyst', type: 'color', color: 'amethyst', target: 18 },
     ],
-    starThresholds: [1400, 2400, 3550],
-    gemSpawnWeights: { ruby: 48, emerald: 52 },
-    colorSpawnWeights: { amethyst: 82, amber: 18 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.69,
+    starThresholds: [950, 1700, 2500],
+    gemSpawnWeights: { ruby: 50, emerald: 50 },
+    colorSpawnWeights: { amethyst: 84, amber: 16 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.48,
     allowGrandPieces: false,
     rewardGold: 300,
-    difficulty: 'medium',
-    parMoves: 11,
-    hintTr: 'Dış sütunlarda Mor bloklar ve kilitli meyveler 7/8 dizili — tek hamleyle Çilek, Armut ve Moru ilerlet!',
-    hintEn: 'Outer columns pack Amethyst blocks and locked fruits at 7/8 — cap a gap to hit all three goals!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 Mor-meyve şeritlerini kapatıp ferah merkezde Çilek, Armut ve Moru aynı anda bitir!',
+    hintEn: 'Bridge the 6/8 Amethyst-fruit rows top and bottom, then finish all three goals smoothly!',
   },
   {
     id: 18,
     chapterId: 'ruby_vault',
     nameTr: 'Kızıl Hazine Odası',
     nameEn: 'Crimson Treasury',
-    subtitleTr: 'Yakut Hazine Boss — 18 Çilek, 20 Armut ve 16 Ananas topla',
-    subtitleEn: 'Ruby Vault Boss — harvest 18 Strawberries, 20 Pears, and 16 Pineapples',
+    subtitleTr: 'Çilek Vadisi Boss — 8 Çilek, 8 Armut ve 7 Ananas topla',
+    subtitleEn: 'Berry Valley Boss — harvest 8 Strawberries, 8 Pears, and 7 Pineapples',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'oB.ee.Bo',
-        'HR.ZZ.EM',
-        'cN....Nc',
-        'cR.ee.Ec',
-        'yD.ER.Dy',
-        'R......E',
+        'cR....Ec',
+        'HR.DD.EM',
+        'e......c',
+        '........',
+        '........',
         'c......e',
+        'eER..DEe',
         '.c....e.',
       ],
       8,
     ),
     starterTray: [
-      { shapeId: 'DOM2_V', color: 'crimson', gems: { 0: 'ruby' } },
+      { shapeId: 'DOM2_H', color: 'crimson', gems: { 0: 'ruby' } },
       { shapeId: 'O4', color: 'emerald', gems: { 1: 'emerald' } },
       { shapeId: 'LINE3_H', color: 'cyan', gems: { 1: 'diamond' } },
     ],
     goals: [
-      { id: 'l18_strawberry', type: 'gem', gem: 'ruby', target: 18 },
-      { id: 'l18_pear', type: 'gem', gem: 'emerald', target: 20 },
-      { id: 'l18_pineapple', type: 'gem', gem: 'diamond', target: 16 },
+      { id: 'l18_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l18_pear', type: 'gem', gem: 'emerald', target: 8 },
+      { id: 'l18_pineapple', type: 'gem', gem: 'diamond', target: 7 },
     ],
-    starThresholds: [1550, 2650, 3900],
-    gemSpawnWeights: { ruby: 18, emerald: 20, diamond: 16 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.69,
+    starThresholds: [1000, 1800, 2650],
+    gemSpawnWeights: { ruby: 8, emerald: 8, diamond: 7 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.48,
     allowGrandPieces: false,
     rewardGold: 400,
-    difficulty: 'medium',
-    parMoves: 12,
+    difficulty: 'easy',
+    parMoves: 15,
     isBoss: true,
-    hintTr: '1. veya 8. sütunu kapatıp 2. sıradaki Satır Işını ve 2× Çarpanı çalıştır — Çilek, Armut ve Ananas yağsın!',
-    hintEn: 'Cap column 1 or 8 to trigger Row Beam and 2× Multiplier — showering Strawberries, Pears, and Pineapples!',
+    hintTr: '2. sıradaki Satır Işını ve 2× Çarpanı çalıştırıp ferah tahtada Çilek, Armut ve Ananası hızla topla!',
+    hintEn: 'Trigger row 2’s Row Beam and 2× Multiplier to sweep Strawberries, Pears, and Pineapples effortlessly!',
   },
 
   // =========================================================================
-  // CHAPTER 4 — SAPPHIRE SPIRE (L19–24: Comfortable Medium 8×8 + Crystal Ice)
+  // CHAPTER 4 — SAPPHIRE SPIRE (L19–24: Breezy 8×8 + Whisper-Light Frost)
   // =========================================================================
   {
     id: 19,
     chapterId: 'sapphire_spire',
     nameTr: 'Safir Kule',
     nameEn: 'Sapphire Tower',
-    subtitleTr: '8×8 saf renk kulesinde 20 Mavi ve 22 Yeşil bloğu buzdan kurtar',
-    subtitleEn: 'Melt crystal ice to clear 20 Sapphire and 22 Emerald blocks on 8×8',
+    subtitleTr: '8×8 ferah saf renk kulesinde 20 Mavi ve 20 Yeşil blok temizle',
+    subtitleEn: 'Clear 20 Sapphire and 20 Emerald blocks smoothly on a wide 8×8 tower board',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'ss.TT.ee',
-        's.eTTe.s',
-        'e.9..7.e',
-        '.sX..Te.',
-        'e.s..e.s',
-        'se....es',
-        'e7....9s',
+        'ss9..7ee',
+        's......e',
+        'e......s',
+        '........',
+        '........',
+        's......e',
+        'ee7..9ss',
         '.s....e.',
       ],
       8,
     ),
     goals: [
       { id: 'l19_sapphire', type: 'color', color: 'sapphire', target: 20 },
-      { id: 'l19_emerald', type: 'color', color: 'emerald', target: 22 },
+      { id: 'l19_emerald', type: 'color', color: 'emerald', target: 20 },
     ],
-    starThresholds: [1600, 2750, 4050],
+    starThresholds: [980, 1750, 2600],
     gemSpawnWeights: {},
-    colorSpawnWeights: { sapphire: 48, emerald: 52 },
+    colorSpawnWeights: { sapphire: 50, emerald: 50 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.7,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 325,
-    difficulty: 'medium',
-    parMoves: 12,
-    hintTr: 'Üstteki 6/8 buzlu Mavi ve Yeşil sıraları hızla kırarak kalın kristal kuleyi erit!',
-    hintEn: 'Close the 6/8 iced upper rows early to fracture the Sapphire and Emerald crystal tower!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 hafif kırağılı Mavi-Yeşil şeritleri kapatıp geniş merkezde renk hedefini kolayca bitir!',
+    hintEn: 'Cap the lightly frosted 6/8 Sapphire-Emerald rows top and bottom and sweep the open center!',
   },
   {
     id: 20,
     chapterId: 'sapphire_spire',
     nameTr: 'Buzul Köprü',
     nameEn: 'Glacial Bridge',
-    subtitleTr: '8×8 ikiz buzul köprülerde 22 Çilek ve 24 Ananas topla',
-    subtitleEn: 'Gather 22 Strawberries and 24 Pineapples across twin 8×8 glacial bridges',
+    subtitleTr: '8×8 açık köprüde 10 Çilek ve 10 Ananas topla',
+    subtitleEn: 'Gather 10 Strawberries and 10 Pineapples across a wide-open 8×8 bridge',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'c3.JJ.5y',
-        'R.cRDy.D',
+        'cR3..5Dy',
         'c......y',
-        '........',
         'y......c',
-        'Q.yDRc.J',
-        'c5.DR.3y',
-        'ccR..Dyy',
+        '........',
+        '........',
+        'c......y',
+        'yDR..RDc',
+        '.c....y.',
       ],
       8,
     ),
     goals: [
-      { id: 'l20_strawberry', type: 'gem', gem: 'ruby', target: 22 },
-      { id: 'l20_pineapple', type: 'gem', gem: 'diamond', target: 24 },
+      { id: 'l20_strawberry', type: 'gem', gem: 'ruby', target: 10 },
+      { id: 'l20_pineapple', type: 'gem', gem: 'diamond', target: 10 },
     ],
-    starThresholds: [1700, 2900, 4300],
-    gemSpawnWeights: { ruby: 22, diamond: 24 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
+    starThresholds: [1000, 1800, 2650],
+    gemSpawnWeights: { ruby: 10, diamond: 10 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 335,
-    difficulty: 'medium',
-    parMoves: 13,
-    hintTr: '1. ve 8. sütunlar 7/8 dolu — ortadaki tek boşluğu kapatıp Çilek ve Ananas köprülerini sars!',
-    hintEn: 'Outer columns sit at 7/8 — bridge their middle gap for instant Strawberry and Pineapple column sweeps!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 Çilek-Ananas köprülerini kapatıp geniş 4×6 merkezde rahatça hasadını tamamla!',
+    hintEn: 'Bridge the top and bottom 6/8 Strawberry-Pineapple rows, then harvest freely across the open 4×6 center!',
   },
   {
     id: 21,
     chapterId: 'sapphire_spire',
     nameTr: 'Gök Kubbe',
     nameEn: 'Starlight Dome',
-    subtitleTr: '8×8 yıldız kubbesinde 18 Armut, 20 Portakal ve 18 Üzüm topla',
-    subtitleEn: 'Harvest 18 Pears, 20 Oranges, and 18 Grapes beneath the 8×8 starlight dome',
+    subtitleTr: '8×8 yıldız kubbesinde 8 Armut, 8 Portakal ve 7 Üzüm topla',
+    subtitleEn: 'Harvest 8 Pears, 8 Oranges, and 7 Grapes beneath the spacious 8×8 starlight dome',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'eeK..Wee',
-        's4.GE.2a',
-        'P.e..a.N',
-        'aG.II.Se',
-        'W.s..e.I',
-        'V......P',
-        'e1....4s',
+        'eE1..2Ga',
+        's......e',
+        'a......s',
+        '........',
+        '........',
+        'e......a',
+        'sSG..ESe',
         '.e....s.',
       ],
       8,
     ),
     goals: [
-      { id: 'l21_pear', type: 'gem', gem: 'emerald', target: 18 },
-      { id: 'l21_orange', type: 'gem', gem: 'gold', target: 20 },
-      { id: 'l21_grape', type: 'gem', gem: 'sapphire', target: 18 },
+      { id: 'l21_pear', type: 'gem', gem: 'emerald', target: 8 },
+      { id: 'l21_orange', type: 'gem', gem: 'gold', target: 8 },
+      { id: 'l21_grape', type: 'gem', gem: 'sapphire', target: 7 },
     ],
-    starThresholds: [1850, 3150, 4650],
-    gemSpawnWeights: { emerald: 18, gold: 20, sapphire: 18 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
+    starThresholds: [1050, 1880, 2780],
+    gemSpawnWeights: { emerald: 8, gold: 8, sapphire: 7 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 345,
-    difficulty: 'medium',
-    parMoves: 13,
-    hintTr: 'Dış sütunlarda kilitli ve buzlu Armut, Portakal ve Üzümler 7/8 dizili — köşe bloğuyla hepsini sars!',
-    hintEn: 'Outer columns stack locked & iced Pears, Oranges, and Grapes at 7/8 — cap either corner to break them!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: '1. ve 7. sıralardaki 6/8 kubbe kemerlerini kapatıp geniş ortada Armut, Portakal ve Üzümü keyifle topla!',
+    hintEn: 'Close the 6/8 dome arches on rows 1 and 7, then sweep Pears, Oranges, and Grapes in smooth combos!',
   },
   {
     id: 22,
     chapterId: 'sapphire_spire',
     nameTr: 'Kristal Sarkaç',
     nameEn: 'Crystal Pendulum',
-    subtitleTr: '8×8 hibrit sarkaçta 20 Ananas topla, 20 Mor ve 20 Kırmızı blok temizle',
-    subtitleEn: 'Harvest 20 Pineapples and clear 20 Amethyst & 20 Crimson blocks in the pendulum',
+    subtitleTr: '8×8 hibrit sarkaçta 10 Ananas topla, 15 Mor ve 15 Kırmızı blok temizle',
+    subtitleEn: 'Harvest 10 Pineapples and clear 15 Amethyst & 15 Crimson blocks on a breezy 8×8 grid',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'c.mJJm.c',
-        '.0.FF.6.',
-        'm.cUUc.m',
-        'c5.DD.5c',
-        'mF.mc.Um',
+        'c5m..m5c',
+        'm......c',
         'c......m',
-        'D......D',
+        '........',
+        '........',
+        'm......c',
+        'cmD..Dmc',
         '.m....c.',
       ],
       8,
     ),
     goals: [
-      { id: 'l22_pineapple', type: 'gem', gem: 'diamond', target: 20 },
-      { id: 'l22_amethyst', type: 'color', color: 'amethyst', target: 20 },
-      { id: 'l22_crimson', type: 'color', color: 'crimson', target: 20 },
+      { id: 'l22_pineapple', type: 'gem', gem: 'diamond', target: 10 },
+      { id: 'l22_amethyst', type: 'color', color: 'amethyst', target: 15 },
+      { id: 'l22_crimson', type: 'color', color: 'crimson', target: 15 },
     ],
-    starThresholds: [1950, 3300, 4850],
+    starThresholds: [1080, 1920, 2850],
     gemSpawnWeights: { diamond: 100 },
     colorSpawnWeights: { amethyst: 50, crimson: 50 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 355,
-    difficulty: 'medium',
-    parMoves: 14,
-    hintTr: 'Alt 3×4 boşluktan yukarı dikey şeritler örerek buzlu Ananas, Mor ve Kırmızı blokları birlikte kır!',
-    hintEn: 'Weave columns upward from the open 3×4 base to cleave iced Pineapples, Amethyst, and Crimson together!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 Mor-Kırmızı sıraları kapatıp geniş merkezde Ananas, Mor ve Kırmızıyı birlikte tamamla!',
+    hintEn: 'Cap the 6/8 Amethyst-Crimson bands top and bottom, then finish Pineapples and both colors smoothly!',
   },
   {
     id: 23,
     chapterId: 'sapphire_spire',
     nameTr: 'Yıldız Rasathanesi',
     nameEn: 'Star Observatory',
-    subtitleTr: '8×8 yıldız haritasında 24 Üzüm ve 26 Ananas topla',
-    subtitleEn: 'Thaw 24 Grapes and 26 Pineapples across the 8×8 star chart',
+    subtitleTr: '8×8 ferah yıldız haritasında 10 Üzüm ve 11 Ananas topla',
+    subtitleEn: 'Harvest 10 Grapes and 11 Pineapples across the wide-open 8×8 star chart',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'S.4JJ4.D',
-        'mI.sy.Jm',
-        'y.ISJD.s',
-        'sm....my',
+        's4D..S5y',
+        'y......s',
+        's......y',
         '........',
+        '........',
+        'y......s',
+        'sSD..DSy',
         '.s....y.',
-        'mI.JJ.Im',
-        'J4.SD.5I',
       ],
       8,
     ),
     goals: [
-      { id: 'l23_grape', type: 'gem', gem: 'sapphire', target: 24 },
-      { id: 'l23_pineapple', type: 'gem', gem: 'diamond', target: 26 },
+      { id: 'l23_grape', type: 'gem', gem: 'sapphire', target: 10 },
+      { id: 'l23_pineapple', type: 'gem', gem: 'diamond', target: 11 },
     ],
-    starThresholds: [2050, 3450, 5100],
-    gemSpawnWeights: { sapphire: 24, diamond: 26 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
+    starThresholds: [1100, 1960, 2900],
+    gemSpawnWeights: { sapphire: 10, diamond: 11 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 365,
-    difficulty: 'medium',
-    parMoves: 14,
-    hintTr: '5. sıradaki açık koridoru koruyup 6/8 buzlu Üzüm ve Ananas şeritlerini seri kombolarla erit.',
-    hintEn: 'Keep row 5 clear while firing rapid combos across the 6/8 iced Grape and Pineapple bands!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: '1. ve 7. sıralardaki 6/8 Üzüm-Ananas şeritlerini kapatıp açık 4×6 yıldız alanında kombo kur!',
+    hintEn: 'Close the 6/8 Grape-Pineapple lanes on rows 1 and 7 and chain easy clears across the open 4×6 center!',
   },
   {
     id: 24,
     chapterId: 'sapphire_spire',
     nameTr: 'Safir Zirvesi',
     nameEn: 'Sapphire Pinnacle',
-    subtitleTr: 'Safir Gökler Boss — 22 Çilek, 24 Armut ve 22 Portakal topla',
-    subtitleEn: 'Sapphire Spire Boss — harvest 22 Strawberries, 24 Pears, and 22 Oranges',
+    subtitleTr: 'Üzüm Bağları Boss — 8 Çilek, 8 Armut ve 8 Portakal topla',
+    subtitleEn: 'Grapevine Peaks Boss — harvest 8 Strawberries, 8 Pears, and 8 Oranges',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.e.WW.c.',
-        'a.eKQe.a',
-        'B1.ea.2V',
-        'CK.ce.QM',
-        'cR.WW.Ga',
-        'N......B',
-        'e3....1a',
+        'e1....2a',
+        'CR.GG.EM',
+        'c......a',
+        '........',
+        '........',
+        'a......c',
+        'eER..GAe',
         '.c....e.',
-      ],
+      ].map((row) => row.replace('A', 'G')),
       8,
     ),
     starterTray: [
@@ -1772,256 +1773,256 @@ const WORLD_1_LEVELS: LevelConfig[] = [
       { shapeId: 'LINE3_H', color: 'amber', gems: { 2: 'gold' } },
     ],
     goals: [
-      { id: 'l24_strawberry', type: 'gem', gem: 'ruby', target: 22 },
-      { id: 'l24_pear', type: 'gem', gem: 'emerald', target: 24 },
-      { id: 'l24_orange', type: 'gem', gem: 'gold', target: 22 },
+      { id: 'l24_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l24_pear', type: 'gem', gem: 'emerald', target: 8 },
+      { id: 'l24_orange', type: 'gem', gem: 'gold', target: 8 },
     ],
-    starThresholds: [2200, 3700, 5500],
-    gemSpawnWeights: { ruby: 22, emerald: 24, gold: 22 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
+    starThresholds: [1150, 2050, 3050],
+    gemSpawnWeights: { ruby: 8, emerald: 8, gold: 8 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.5,
     allowGrandPieces: false,
     rewardGold: 480,
-    difficulty: 'medium',
+    difficulty: 'easy',
     parMoves: 15,
     isBoss: true,
-    hintTr: '4. sıradaki Sütun Işını ve 2× Çarpanı çalıştırıp buzlu Çilek, Armut ve Portakalları temizle!',
-    hintEn: 'Trigger row 4’s Column Beam and 2× Multiplier to clear straight through iced Strawberries, Pears, and Oranges!',
+    hintTr: '2. sıradaki Sütun Işını ve 2× Çarpanı çalıştırıp ferah tahtada Çilek, Armut ve Portakalı kolayca bitir!',
+    hintEn: 'Trigger row 2’s Column Beam and 2× Multiplier to sweep Strawberries, Pears, and Oranges effortlessly!',
   },
 
   // =========================================================================
-  // CHAPTER 5 — DIAMOND CROWN (L25–30: World 1 Finale — Grand Pieces Unlock!)
+  // CHAPTER 5 — DIAMOND CROWN (L25–30: World 1 Cozy Finale — Easy & Joyful!)
   // =========================================================================
   {
     id: 25,
     chapterId: 'diamond_crown',
     nameTr: 'Elmas Kapı',
     nameEn: 'Diamond Archway',
-    subtitleTr: '8×8 saf üç renkli kemerde 22 Kırmızı, 22 Mavi ve 22 Altın temizle',
-    subtitleEn: 'Clear 22 Crimson, 22 Sapphire, and 22 Amber blocks through the 8×8 archway',
+    subtitleTr: '8×8 saf üç renkli kemerde 13 Kırmızı, 13 Mavi ve 13 Altın temizle',
+    subtitleEn: 'Clear 13 Crimson, 13 Sapphire, and 13 Amber blocks through a spacious 8×8 archway',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'ck.aa.kc',
-        'b.sccs.b',
-        '8.a..s.6',
-        'a.9ss8.c',
-        'c6....9s',
-        'd......b',
-        'as....ca',
+        'c6a..9sc',
+        's......a',
+        'a......c',
+        '........',
+        '........',
+        'c......s',
+        'sa8..6cs',
         '.s....c.',
       ],
       8,
     ),
     goals: [
-      { id: 'l25_crimson', type: 'color', color: 'crimson', target: 22 },
-      { id: 'l25_sapphire', type: 'color', color: 'sapphire', target: 22 },
-      { id: 'l25_amber', type: 'color', color: 'amber', target: 22 },
+      { id: 'l25_crimson', type: 'color', color: 'crimson', target: 13 },
+      { id: 'l25_sapphire', type: 'color', color: 'sapphire', target: 13 },
+      { id: 'l25_amber', type: 'color', color: 'amber', target: 13 },
     ],
-    starThresholds: [2250, 3800, 5600],
+    starThresholds: [1150, 2050, 3050],
     gemSpawnWeights: {},
     colorSpawnWeights: { crimson: 34, sapphire: 33, amber: 33 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.7,
-    allowGrandPieces: true,
+    tetrominoWeight: 0.5,
+    allowGrandPieces: false,
     rewardGold: 380,
-    difficulty: 'medium',
+    difficulty: 'easy',
     parMoves: 15,
-    hintTr: 'Büyük parçalar açıldı! 1. ve 8. sütunlar 7/8 dolu — alt köşeyi kapatarak Kırmızı, Mavi ve Altını aç!',
-    hintEn: 'Grand pieces unlock here! Outer columns sit at 7/8 — cap either bottom corner to unlock all three colors!',
+    hintTr: 'Üst ve alt 6/8 renk kemerlerini kapatıp geniş merkezde Kırmızı, Mavi ve Altını keyifle tamamla!',
+    hintEn: 'Cap the 6/8 upper and lower color arches and sweep Crimson, Sapphire, and Amber across the open center!',
   },
   {
     id: 26,
     chapterId: 'diamond_crown',
     nameTr: 'İmparatorluk Mührü',
     nameEn: 'Imperial Seal',
-    subtitleTr: '8×8 mühürde 25 Çilek, 27 Üzüm ve 24 Armut üçlü hasadı',
-    subtitleEn: 'Unseal the 8×8 crest to harvest 25 Strawberries, 27 Grapes, and 24 Pears',
+    subtitleTr: '8×8 ferah mühürde 8 Çilek, 9 Üzüm ve 8 Armut topla',
+    subtitleEn: 'Unseal the breezy 8×8 crest to harvest 8 Strawberries, 9 Grapes, and 8 Pears',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        '.cK..Is.',
-        'B3.ES.4P',
-        '1.oRSo.3',
-        'N4.RE.1B',
-        'sQ.oo.Ke',
-        'P......N',
-        'c3....4s',
-        '.o....o.',
+        'c3E..S4s',
+        'e......c',
+        's......e',
+        '........',
+        '........',
+        'c......s',
+        'eRS..ERc',
+        '.s....e.',
       ],
       8,
     ),
     goals: [
-      { id: 'l26_strawberry', type: 'gem', gem: 'ruby', target: 25 },
-      { id: 'l26_grape', type: 'gem', gem: 'sapphire', target: 27 },
-      { id: 'l26_pear', type: 'gem', gem: 'emerald', target: 24 },
+      { id: 'l26_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l26_grape', type: 'gem', gem: 'sapphire', target: 9 },
+      { id: 'l26_pear', type: 'gem', gem: 'emerald', target: 8 },
     ],
-    starThresholds: [2400, 4050, 6000],
-    gemSpawnWeights: { ruby: 25, sapphire: 27, emerald: 24 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
-    allowGrandPieces: true,
+    starThresholds: [1200, 2120, 3150],
+    gemSpawnWeights: { ruby: 8, sapphire: 9, emerald: 8 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.5,
+    allowGrandPieces: false,
     rewardGold: 384,
-    difficulty: 'medium',
+    difficulty: 'easy',
     parMoves: 15,
-    hintTr: '3. ve 6. sütunlardan dikey çubuk indirip Çilek, Üzüm ve Armut sıralarını zincirleme temizle!',
-    hintEn: 'Drop vertical bars down columns 3 and 6 to sweep Strawberry, Grape, and Pear rows in a chain!',
+    hintTr: '1. ve 7. sıraları kapatıp geniş 4×6 orta alanda Çilek, Üzüm ve Armutu akıcı hamlelerle topla!',
+    hintEn: 'Close rows 1 and 7 early, then sweep Strawberries, Grapes, and Pears smoothly through the open center!',
   },
   {
     id: 27,
     chapterId: 'diamond_crown',
     nameTr: 'Beş Mücevher Sarayı',
     nameEn: 'Five-Jewel Palace',
-    subtitleTr: '8×8 hibrit sarayda 24 Armut, 24 Portakal ve 26 Mor blok topla',
-    subtitleEn: 'Harvest 24 Pears & 24 Oranges while clearing 26 Amethyst blocks on 8×8',
+    subtitleTr: '8×8 hibrit sarayda 9 Armut, 9 Portakal ve 20 Mor blok topla',
+    subtitleEn: 'Harvest 9 Pears & 9 Oranges while clearing 20 Amethyst blocks on a wide 8×8 grid',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'mV.GG.Vm',
-        'mE.mm.Em',
-        'mG.mm.Gm',
-        'N.E..G.V',
-        '1U.GE.U2',
-        'u......u',
-        'm0....0m',
+        'm1G..E2m',
+        'm......m',
+        'm......m',
+        '........',
+        '........',
+        'm......m',
+        'mEG..GEm',
         '.m....m.',
       ],
       8,
     ),
     goals: [
-      { id: 'l27_pear', type: 'gem', gem: 'emerald', target: 24 },
-      { id: 'l27_orange', type: 'gem', gem: 'gold', target: 24 },
-      { id: 'l27_amethyst', type: 'color', color: 'amethyst', target: 26 },
+      { id: 'l27_pear', type: 'gem', gem: 'emerald', target: 9 },
+      { id: 'l27_orange', type: 'gem', gem: 'gold', target: 9 },
+      { id: 'l27_amethyst', type: 'color', color: 'amethyst', target: 20 },
     ],
-    starThresholds: [2500, 4200, 6250],
+    starThresholds: [1220, 2150, 3200],
     gemSpawnWeights: { emerald: 50, gold: 50 },
-    colorSpawnWeights: { amethyst: 82, sapphire: 18 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.7,
-    allowGrandPieces: true,
+    colorSpawnWeights: { amethyst: 84, sapphire: 16 },
+    gemSpawnChance: 0.94,
+    tetrominoWeight: 0.52,
+    allowGrandPieces: false,
     rewardGold: 388,
-    difficulty: 'medium',
-    parMoves: 16,
-    hintTr: 'Üstteki 6/8 Mor saray katlarını dikey parçalarla kes — Armut, Portakal ve Mor bloklar aynı anda erisin!',
-    hintEn: 'Slice through the 6/8 Amethyst palace tiers vertically to collect Pears, Oranges, and Amethyst together!',
+    difficulty: 'easy',
+    parMoves: 15,
+    hintTr: 'Üst ve alt 6/8 Mor-meyve şeritlerini kapatıp açık merkezde Armut, Portakal ve Moru aynı anda bitir!',
+    hintEn: 'Close the 6/8 Amethyst-fruit rows top and bottom to collect Pears, Oranges, and Amethyst together!',
   },
   {
     id: 28,
     chapterId: 'diamond_crown',
     nameTr: 'Buzdan Taht',
     nameEn: 'Frozen Throne',
-    subtitleTr: '8×8 buzdan tahtta 26 Çilek, 26 Ananas ve 25 Üzüm topla',
-    subtitleEn: 'Thaw the 8×8 Frozen Throne for 26 Strawberries, 26 Pineapples, and 25 Grapes',
+    subtitleTr: '8×8 ferah tahtta 8 Çilek, 9 Ananas ve 8 Üzüm topla',
+    subtitleEn: 'Harvest 8 Strawberries, 9 Pineapples, and 8 Grapes on a breezy 8×8 throne',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'yJ.53.Qc',
-        'I4.ZB.5J',
-        'sQ.JI.Qs',
-        'I.sDRc.J',
-        'o4.sy.3o',
-        'Z......B',
+        'c3D..S5y',
         's......c',
-        '.o....o.',
+        'y......s',
+        '........',
+        '........',
+        'c......y',
+        'sRD..DSy',
+        '.s....c.',
       ],
       8,
     ),
     goals: [
-      { id: 'l28_strawberry', type: 'gem', gem: 'ruby', target: 26 },
-      { id: 'l28_pineapple', type: 'gem', gem: 'diamond', target: 26 },
-      { id: 'l28_grape', type: 'gem', gem: 'sapphire', target: 25 },
+      { id: 'l28_strawberry', type: 'gem', gem: 'ruby', target: 8 },
+      { id: 'l28_pineapple', type: 'gem', gem: 'diamond', target: 9 },
+      { id: 'l28_grape', type: 'gem', gem: 'sapphire', target: 8 },
     ],
-    starThresholds: [2650, 4450, 6600],
-    gemSpawnWeights: { ruby: 26, diamond: 26, sapphire: 25 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.69,
-    allowGrandPieces: true,
+    starThresholds: [1250, 2200, 3250],
+    gemSpawnWeights: { ruby: 8, diamond: 9, sapphire: 8 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.52,
+    allowGrandPieces: false,
     rewardGold: 392,
-    difficulty: 'hard',
+    difficulty: 'easy',
     parMoves: 16,
-    hintTr: '1. ve 8. sütunlar 7/8 buzlu meyve dolu — köşeyi kapatıp Çilek, Ananas ve Üzümleri çabuk erit!',
-    hintEn: 'Outer columns sit at 7/8 iced fruit — cap a corner to thaw Strawberries, Pineapples, and Grapes fast!',
+    hintTr: 'Üst ve alt 6/8 meyve şeritlerini kapatıp geniş 4×6 merkezde Çilek, Ananas ve Üzümü keyifle topla!',
+    hintEn: 'Cap the 6/8 fruit rows top and bottom and harvest Strawberries, Pineapples, and Grapes effortlessly!',
   },
   {
     id: 29,
     chapterId: 'diamond_crown',
     nameTr: 'Gökkuşağı Hazinesi',
     nameEn: 'Prismatic Vault',
-    subtitleTr: '8×8 saf üç renkli sınavda 26 Yeşil, 26 Mor ve 26 Pembe blok temizle',
-    subtitleEn: '8×8 pure-color trial — clear 26 Emerald, 26 Amethyst, and 26 Rose blocks',
+    subtitleTr: '8×8 saf üç renkli hazinede 13 Yeşil, 14 Mor ve 13 Pembe blok temizle',
+    subtitleEn: 'Breezy 8×8 pure-color showcase — clear 13 Emerald, 14 Amethyst, and 13 Rose blocks',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'eg.YY.ge',
-        'u7.mm.pu',
-        'T.rYYr.T',
-        'w0.TU.7w',
-        'g.muum.g',
-        'u......w',
+        'e7m..0re',
+        'r......m',
+        'm......e',
+        '........',
+        '........',
         'e......r',
-        '.m....m.',
+        'mrp..7em',
+        '.m....r.',
       ],
       8,
     ),
     goals: [
-      { id: 'l29_emerald', type: 'color', color: 'emerald', target: 26 },
-      { id: 'l29_amethyst', type: 'color', color: 'amethyst', target: 26 },
-      { id: 'l29_rose', type: 'color', color: 'rose', target: 26 },
+      { id: 'l29_emerald', type: 'color', color: 'emerald', target: 13 },
+      { id: 'l29_amethyst', type: 'color', color: 'amethyst', target: 14 },
+      { id: 'l29_rose', type: 'color', color: 'rose', target: 13 },
     ],
-    starThresholds: [2750, 4600, 6800],
+    starThresholds: [1280, 2260, 3350],
     gemSpawnWeights: {},
     colorSpawnWeights: { emerald: 34, amethyst: 33, rose: 33 },
     gemSpawnChance: 0,
-    tetrominoWeight: 0.69,
-    allowGrandPieces: true,
+    tetrominoWeight: 0.52,
+    allowGrandPieces: false,
     rewardGold: 396,
-    difficulty: 'hard',
+    difficulty: 'easy',
     parMoves: 16,
-    hintTr: 'Üstteki beş 6/8 Yeşil, Mor ve Pembe sırasını seri temizliklerle tamamlayıp Altın Tempo’da renk sınavını aş!',
-    hintEn: 'Chain clears across the five 6/8 Emerald, Amethyst, and Rose rows to complete the pure-color trial!',
+    hintTr: 'Üst ve alt 6/8 Yeşil, Mor ve Pembe sıralarını kapatıp geniş merkezde üç rengi kolayca tamamla!',
+    hintEn: 'Chain easy clears across the 6/8 Emerald, Amethyst, and Rose lanes to finish the color showcase!',
   },
   {
     id: 30,
     chapterId: 'diamond_crown',
-    nameTr: 'Aurelia İmparatorluk Tacı',
-    nameEn: 'Aurelia Imperial Crown',
-    subtitleTr: '1. Dünya Finali — 30 Çilek, 32 Armut ve 28 Ananas hasadı!',
-    subtitleEn: 'World 1 Finale — harvest 30 Strawberries, 32 Pears, and 28 Pineapples!',
+    nameTr: 'Block Boom İmparatorluk Tacı',
+    nameEn: 'Block Boom Imperial Crown',
+    subtitleTr: 'Şirin Ev Finali — 9 Çilek, 9 Armut ve 9 Ananas hasadı!',
+    subtitleEn: 'Cozy House Finale — harvest 9 Strawberries, 9 Pears, and 9 Pineapples!',
     boardSize: 8,
     presetCells: parseBoardPattern(
       [
-        'J..DD..J',
-        'cB.KK.Ne',
-        'B1.JQ.3N',
-        'K5.ER.5K',
-        '*N.ZB.BM',
-        'oD....Eo',
-        'cR....Ee',
+        'c3D..E5y',
+        '*R.ED.EM',
+        'e......c',
+        '........',
+        '........',
+        'c......e',
+        'yDR..REc',
         '.y....e.',
       ],
       8,
     ),
     starterTray: [
-      { shapeId: 'I4_V', color: 'crimson', gems: { 1: 'ruby' } },
-      { shapeId: 'I4_V', color: 'emerald', gems: { 2: 'emerald' } },
-      { shapeId: 'O4', color: 'cyan', gems: { 0: 'diamond' } },
+      { shapeId: 'DOM2_H', color: 'crimson', gems: { 0: 'ruby' } },
+      { shapeId: 'O4', color: 'emerald', gems: { 1: 'emerald' } },
+      { shapeId: 'LINE3_H', color: 'cyan', gems: { 1: 'diamond' } },
     ],
     goals: [
-      { id: 'l30_strawberry', type: 'gem', gem: 'ruby', target: 30 },
-      { id: 'l30_pear', type: 'gem', gem: 'emerald', target: 32 },
-      { id: 'l30_pineapple', type: 'gem', gem: 'diamond', target: 28 },
+      { id: 'l30_strawberry', type: 'gem', gem: 'ruby', target: 9 },
+      { id: 'l30_pear', type: 'gem', gem: 'emerald', target: 9 },
+      { id: 'l30_pineapple', type: 'gem', gem: 'diamond', target: 9 },
     ],
-    starThresholds: [2950, 4950, 7300],
-    gemSpawnWeights: { ruby: 30, emerald: 32, diamond: 28 },
-    gemSpawnChance: 0.92,
-    tetrominoWeight: 0.69,
-    allowGrandPieces: true,
+    starThresholds: [1350, 2400, 3550],
+    gemSpawnWeights: { ruby: 9, emerald: 9, diamond: 9 },
+    gemSpawnChance: 0.95,
+    tetrominoWeight: 0.52,
+    allowGrandPieces: false,
     rewardGold: 600,
-    difficulty: 'hard',
-    parMoves: 17,
+    difficulty: 'easy',
+    parMoves: 16,
     isBoss: true,
-    hintTr: 'İki dikey I-çubuğu 3. ve 6. boş sütunlara indir — Prizma, 2× Çarpan ve 4 meyve sırası birden açılsın!',
-    hintEn: 'Drop both vertical I-bars into open columns 3 and 6 to trigger Prism, 2× Multiplier, and a 4-row fruit harvest!',
+    hintTr: '2. sıradaki Prizma ve 2× Çarpanı çalıştırıp ferah Şirin Ev finalinde Çilek, Armut ve Ananası coşkuyla topla!',
+    hintEn: 'Trigger row 2’s Prism and 2× Multiplier to celebrate the Cozy House finale with Strawberries, Pears, and Pineapples!',
   },
 ];
 
@@ -2505,7 +2506,7 @@ const EXPANDED_LEVEL_NAMES: readonly [string, string][] = [
   ['Kraliyet Tacı Odası', 'Regalia Chamber'],
   ['Prizma Kubbesi', 'Prismatic Cupola'],
   ['Baş Mimar Galerisi', 'Grandmaster Arcade'],
-  ['Aurelia Kraliyet Şatosu', 'Aurelia Royal Chateau'],
+  ['Block Boom Kraliyet Şatosu', 'Block Boom Royal Chateau'],
 ];
 
 const CHAPTER_CYCLE: readonly ChapterId[] = [
@@ -2567,6 +2568,7 @@ const SPECIAL_COLOR: Record<SpecialTileType, BlockColor> = {
   row_blast: 'crimson',
   col_blast: 'sapphire',
   prism: 'amethyst',
+  cute_bomb: 'crimson',
 };
 
 const SPECIAL_LABEL_TR: Record<SpecialTileType, string> = {
@@ -2574,6 +2576,7 @@ const SPECIAL_LABEL_TR: Record<SpecialTileType, string> = {
   row_blast: 'Satır Işını',
   col_blast: 'Sütun Işını',
   prism: 'Prizma',
+  cute_bomb: 'Tatlı Bomba',
 };
 
 const SPECIAL_LABEL_EN: Record<SpecialTileType, string> = {
@@ -2581,6 +2584,7 @@ const SPECIAL_LABEL_EN: Record<SpecialTileType, string> = {
   row_blast: 'Row Beam',
   col_blast: 'Column Beam',
   prism: 'Prism',
+  cute_bomb: 'Cute Bomb',
 };
 
 const FRUIT_PAIRS_10: readonly [GemType, GemType][] = [
@@ -2728,36 +2732,24 @@ function resolveObstacleStyle(
   levelId: number,
 ): { aIce: number; bLock: boolean; cIce: number; cLock: boolean } {
   if (worldIndex === 1) {
-    // World 2 (Lighthouse): frost & golden locks ramping smoothly
-    if (chapterSlot === 0) {
-      return {
-        aIce: levelId >= 32 ? 1 : 0,
-        bLock: levelId === 36,
-        cIce: 0,
-        cLock: false,
-      };
+    // World 2 (Lighthouse): breezy & casual-friendly — zero locks, zero 2-layer ice, gentle frost only on L43+
+    if (chapterSlot <= 1) {
+      return { aIce: 0, bLock: false, cIce: 0, cLock: false };
     }
-    if (chapterSlot === 1) return { aIce: 1, bLock: false, cIce: 1, cLock: false };
-    if (chapterSlot === 2) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
-    if (chapterSlot === 3) return { aIce: 1, bLock: true, cIce: 1, cLock: false };
-    return { aIce: 1, bLock: true, cIce: levelId >= 57 ? 2 : 1, cLock: false };
+    return { aIce: 1, bLock: false, cIce: 0, cLock: false };
   }
 
   if (worldIndex === 2) {
-    // World 3 (Fortress Castle): twin-layer crystal ice + golden clasps
-    if (chapterSlot === 0) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
-    if (chapterSlot === 1) return { aIce: 2, bLock: false, cIce: 1, cLock: false };
-    if (chapterSlot === 2) return { aIce: 1, bLock: true, cIce: 0, cLock: true };
-    if (chapterSlot === 3) return { aIce: 2, bLock: true, cIce: 1, cLock: false };
-    return { aIce: 2, bLock: true, cIce: 0, cLock: true };
+    // World 3 (Fortress Castle): moderate tactical step-up — light frost + controlled golden locks (no heavy 2-layer ice)
+    if (chapterSlot === 0) return { aIce: 1, bLock: false, cIce: 0, cLock: false };
+    if (chapterSlot <= 2) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
+    return { aIce: 1, bLock: true, cIce: 1, cLock: false };
   }
 
-  // World 4 (Royal Chateau): imperial combination of crystal ice & royal locks
-  if (chapterSlot === 0) return { aIce: 2, bLock: true, cIce: 0, cLock: false };
-  if (chapterSlot === 1) return { aIce: 2, bLock: true, cIce: 1, cLock: false };
-  if (chapterSlot === 2) return { aIce: 2, bLock: true, cIce: 0, cLock: true };
-  if (chapterSlot === 3) return { aIce: 2, bLock: true, cIce: 2, cLock: false };
-  return { aIce: 2, bLock: true, cIce: 2, cLock: false };
+  // World 4 (Royal Chateau): rewarding tactical finale — controlled frost, golden locks, and light crystal ice
+  if (chapterSlot <= 1) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
+  if (chapterSlot <= 3) return { aIce: 2, bLock: true, cIce: 0, cLock: false };
+  return { aIce: 2, bLock: true, cIce: 1, cLock: false };
 }
 
 function buildExpandedBoardPresets(params: {
@@ -2889,7 +2881,65 @@ function buildExpandedBoardPresets(params: {
     }
   }
 
-  return cells;
+  // Keep expanded boards clean & enjoyable while gently scaling density across worlds:
+  //   World 2 (Lighthouse): 21 presets, max 2 light frost, 0 locks
+  //   World 3 (Castle): 23 presets, max 3 light frost + max 2 golden locks
+  //   World 4 (Chateau): 24 presets, max 3 ice (max 2 crystal ice) + max 3 golden locks
+  const maxPresetsForWorld = worldIndex === 1 ? 21 : worldIndex === 2 ? 23 : 24;
+  const maxFrostForWorld = worldIndex === 1 ? 2 : 3;
+  const maxLocksForWorld = worldIndex === 1 ? 0 : worldIndex === 2 ? 2 : 3;
+  const maxHeavyIceForWorld = worldIndex === 3 ? 2 : 0;
+
+  const trimmed = [...cells];
+  if (trimmed.length > maxPresetsForWorld) {
+    const isSpecial = (c: PresetCellSpec) => c.special != null;
+    const isInterior = (c: PresetCellSpec) => c.row >= 2 && c.row <= 5 && c.col >= 1 && c.col <= 6;
+    for (let i = trimmed.length - 1; i >= 0 && trimmed.length > maxPresetsForWorld; i -= 1) {
+      if (!isSpecial(trimmed[i]) && isInterior(trimmed[i])) {
+        trimmed.splice(i, 1);
+      }
+    }
+    for (let i = trimmed.length - 1; i >= 0 && trimmed.length > maxPresetsForWorld; i -= 1) {
+      if (!isSpecial(trimmed[i]) && trimmed[i].gem == null) {
+        trimmed.splice(i, 1);
+      }
+    }
+    for (let i = trimmed.length - 1; i >= 0 && trimmed.length > maxPresetsForWorld; i -= 1) {
+      if (!isSpecial(trimmed[i]) && ((trimmed[i].iceLayers ?? 0) > 0 || trimmed[i].locked)) {
+        trimmed.splice(i, 1);
+      }
+    }
+    for (let i = trimmed.length - 1; i >= 0 && trimmed.length > maxPresetsForWorld; i -= 1) {
+      if (!isSpecial(trimmed[i])) {
+        trimmed.splice(i, 1);
+      }
+    }
+  }
+
+  let frostCount = 0;
+  let heavyIceCount = 0;
+  let lockCount = 0;
+  for (const c of trimmed) {
+    if (c.locked) {
+      lockCount += 1;
+      if (lockCount > maxLocksForWorld) {
+        delete c.locked;
+      }
+    }
+    if ((c.iceLayers ?? 0) >= 2) {
+      heavyIceCount += 1;
+      if (heavyIceCount > maxHeavyIceForWorld) {
+        c.iceLayers = 1;
+      }
+    }
+    if ((c.iceLayers ?? 0) > 0) {
+      frostCount += 1;
+      if (frostCount > maxFrostForWorld) {
+        delete c.iceLayers;
+      }
+    }
+  }
+  return trimmed;
 }
 
 function buildExpandedWorldLevels(): LevelConfig[] {
@@ -2909,17 +2959,16 @@ function buildExpandedWorldLevels(): LevelConfig[] {
     const skeleton = EXPANDED_BOARD_SKELETONS[expandedIdx % EXPANDED_BOARD_SKELETONS.length];
     const [nameTr, nameEn] = EXPANDED_LEVEL_NAMES[expandedIdx];
 
-    // Seamless monotonic target ranges across all 4 worlds (handing off cleanly from W1 L30: 30/32/28):
-    //   World 2 (L31..60): 30..55 (Mid-campaign sweet spot: ~40–55!)
-    //   World 3 (L61..90): 52..75
-    //   World 4 (L91..120): 72..95
-    const worldMinTarget = worldIndex === 1 ? 30 : worldIndex === 2 ? 52 : 72;
-    const worldMaxTarget = worldIndex === 1 ? 55 : worldIndex === 2 ? 75 : 95;
+    // Seamless monotonic 20–25 move target ranges across Worlds 2–4:
+    //   World 1 (L1..30, Şirin Ev): ~15 moves very easy (avg ~12/goal)
+    //   World 2 (L31..60, Deniz Feneri): ~20–25 moves easy casual (avg ~21/goal)
+    //   World 3 (L61..90, Kale): ~20–25 moves moderate tactical (avg ~26/goal)
+    //   World 4 (L91..120, Kraliyet Şatosu): ~20–25 moves challenging finale (avg ~31/goal)
+    const worldMinTarget = worldIndex === 1 ? 14 : worldIndex === 2 ? 17 : 20;
+    const worldMaxTarget = worldIndex === 1 ? 40 : worldIndex === 2 ? 46 : 52;
     const clampTarget = (v: number): number =>
       Math.max(worldMinTarget, Math.min(worldMaxTarget, Math.round(v)));
-    const chapterStep = worldIndex === 1 ? 4.8 : 4.5;
-    const slotStep = worldIndex === 1 ? 1.1 : 1.0;
-    const baseTarget = worldMinTarget + chapterSlot * chapterStep + slotInChapter * slotStep;
+    const worldBump = worldIndex === 1 ? 0 : worldIndex === 2 ? 4 : 8;
 
     let kind: 'fruit' | 'hybrid' | 'color';
     let targetFruits: GemType[] = [];
@@ -2927,7 +2976,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
     const goals: Array<Omit<LevelGoal, 'current'>> = [];
     const gemSpawnWeights: Partial<Record<GemType, number>> = {};
     let colorSpawnWeights: Partial<Record<BlockColor, number>> | undefined;
-    let gemSpawnChance = 0.92;
+    let gemSpawnChance = 0.95;
 
     if (slotInChapter === 3) {
       // Exact 15 Pure-Color levels: 34, 40, 46, 52, 58, 64, 70, 76, 82, 88, 94, 100, 106, 112, 118
@@ -2940,8 +2989,10 @@ function buildExpandedWorldLevels(): LevelConfig[] {
       const isTriple = palette.length === 3;
       const weightTotal = palette.length;
       palette.forEach((color, idx) => {
-        const offset = isTriple ? idx * 2 - 2 : idx * 4 - 2;
-        const target = clampTarget(baseTarget + (isTriple ? -2 : 2) + offset);
+        const colorBase = isTriple
+          ? 18 + worldBump * 0.9 + chapterSlot * 0.6
+          : 26 + worldBump * 1.1 + chapterSlot * 0.8;
+        const target = clampTarget(colorBase + (idx % 2) + (isTriple && idx === 2 ? 1 : 0));
         goals.push({
           id: `l${id}_${color}`,
           type: 'color',
@@ -2959,7 +3010,9 @@ function buildExpandedWorldLevels(): LevelConfig[] {
 
       const totalGoals = spec.fruits.length + spec.colors.length;
       spec.fruits.forEach((gem, idx) => {
-        const target = clampTarget(baseTarget + (totalGoals === 3 ? -2 : 1) + idx * 3);
+        const target = clampTarget(
+          (totalGoals === 3 ? 17 : 27) + worldBump + chapterSlot * 1.1 + idx * 1,
+        );
         goals.push({
           id: `l${id}_gem_${gem}`,
           type: 'gem',
@@ -2972,18 +3025,20 @@ function buildExpandedWorldLevels(): LevelConfig[] {
       colorSpawnWeights = {};
       if (spec.colors.length === 1) {
         const c0 = spec.colors[0];
-        const target = clampTarget(baseTarget + (totalGoals === 3 ? 0 : 4));
+        const target = clampTarget(
+          (totalGoals === 3 ? 28 : 37) + worldBump * 1.1 + chapterSlot * 0.8,
+        );
         goals.push({
           id: `l${id}_color_${c0}`,
           type: 'color',
           color: c0,
           target,
         });
-        colorSpawnWeights[c0] = 82;
-        colorSpawnWeights[spec.accentColor] = 18;
+        colorSpawnWeights[c0] = 84;
+        colorSpawnWeights[spec.accentColor] = 16;
       } else {
         spec.colors.forEach((color, idx) => {
-          const target = clampTarget(baseTarget - 1 + idx * 3);
+          const target = clampTarget(22 + worldBump + chapterSlot * 0.8 + idx * 2);
           goals.push({
             id: `l${id}_color_${color}`,
             type: 'color',
@@ -3002,16 +3057,9 @@ function buildExpandedWorldLevels(): LevelConfig[] {
             ? (['ruby', 'emerald', 'diamond'] as const)
             : FRUIT_TRIPLES_10[(chapterGlobalIdx * 3) % FRUIT_TRIPLES_10.length];
         targetFruits = [...triple];
-        const bossBase =
-          id === 120
-            ? 92
-            : id === 90
-              ? 72
-              : id === 60
-                ? 52
-                : baseTarget + 2;
+        const bossBase = 14 + worldBump * 0.9 + chapterSlot * 0.5 + (id === 120 ? 2 : 0);
         triple.forEach((gem, idx) => {
-          const bump = idx === 1 ? 3 : idx === 2 ? -2 : 0;
+          const bump = idx === 1 ? 2 : idx === 2 ? 0 : 1;
           const target = clampTarget(bossBase + bump);
           goals.push({
             id: `l${id}_${gem}`,
@@ -3025,7 +3073,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
         const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3) % FRUIT_PAIRS_10.length];
         targetFruits = [...pair];
         pair.forEach((gem, idx) => {
-          const target = clampTarget(baseTarget + idx * 4);
+          const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
           goals.push({
             id: `l${id}_${gem}`,
             type: 'gem',
@@ -3039,7 +3087,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
           const triple = FRUIT_TRIPLES_10[(chapterGlobalIdx * 2 + 1) % FRUIT_TRIPLES_10.length];
           targetFruits = [...triple];
           triple.forEach((gem, idx) => {
-            const target = clampTarget(baseTarget - 2 + idx * 2);
+            const target = clampTarget(14 + worldBump * 0.9 + chapterSlot * 0.5 + (idx === 1 ? 1 : 0));
             goals.push({
               id: `l${id}_${gem}`,
               type: 'gem',
@@ -3052,7 +3100,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
           const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 4) % FRUIT_PAIRS_10.length];
           targetFruits = [...pair];
           pair.forEach((gem, idx) => {
-            const target = clampTarget(baseTarget + 1 + idx * 4);
+            const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
             goals.push({
               id: `l${id}_${gem}`,
               type: 'gem',
@@ -3067,7 +3115,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
         const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 7) % FRUIT_PAIRS_10.length];
         targetFruits = [...pair];
         pair.forEach((gem, idx) => {
-          const target = clampTarget(baseTarget + 2 + idx * 4);
+          const target = clampTarget(20 + worldBump + chapterSlot * 1.0 + idx * 2);
           goals.push({
             id: `l${id}_${gem}`,
             type: 'gem',
@@ -3096,16 +3144,13 @@ function buildExpandedWorldLevels(): LevelConfig[] {
       specialQ,
     });
 
-    // Calibrated parMoves scaling smoothly from W1 L30 (17) -> W2 (17..22) -> W3 (22..27) -> W4 (27..32)
-    const parMoves = Math.min(
-      32,
-      Math.max(17, 17 + (worldIndex - 1) * 5 + chapterSlot + (isBoss ? 1 : 0)),
-    );
+    // Calibrated parMoves across all 4 worlds: W1 (~15m) -> W2, W3, W4 (~20–25m!)
+    const parMoves = Math.min(25, 20 + chapterSlot + (isBoss ? 1 : 0));
 
     // Calibrated star thresholds scaled smoothly by world, chapter, and Boss status
     const s1 =
       Math.round(
-        (2400 + (worldIndex - 1) * 1100 + chapterSlot * 240 + (isBoss ? 250 : slotInChapter * 35)) /
+        (1300 + (worldIndex - 1) * 280 + chapterSlot * 150 + (isBoss ? 180 : slotInChapter * 25)) /
           50,
       ) * 50;
     const s2 = Math.round((s1 * 1.65) / 50) * 50;
@@ -3117,20 +3162,19 @@ function buildExpandedWorldLevels(): LevelConfig[] {
 
     const difficulty: LevelDifficulty =
       worldIndex === 1
-        ? chapterSlot <= 1
-          ? 'medium'
-          : 'hard'
+        ? 'easy'
         : worldIndex === 2
-          ? chapterSlot <= 1
-            ? 'hard'
-            : 'expert'
-          : chapterSlot <= 1
-            ? 'expert'
-            : 'master';
+          ? 'medium'
+          : chapterSlot <= 2
+            ? 'medium'
+            : 'hard';
 
-    const tetrominoWeight = Number(
-      Math.max(0.66, 0.71 - (worldIndex - 1) * 0.015 - chapterSlot * 0.005).toFixed(3),
-    );
+    const tetrominoWeight =
+      worldIndex === 1
+        ? Number((0.5 + chapterSlot * 0.015).toFixed(3))
+        : worldIndex === 2
+          ? Number((0.58 + chapterSlot * 0.01).toFixed(3))
+          : Number((0.63 + chapterSlot * 0.01).toFixed(3));
 
     // Build handcrafted, unique TR & EN subtitles & tactical hints referencing the exact
     // level architecture, target fruits/colors, obstacles, and Boss power-cells
@@ -3156,20 +3200,20 @@ function buildExpandedWorldLevels(): LevelConfig[] {
     );
 
     const subtitleTr = isBoss
-      ? `${world.nameTr} Büyük Hazine — ${formatListTr(goalLabelsTr)} topla!`
+      ? `${world.nameTr} Büyük Hazine · ${nameTr} — ${formatListTr(goalLabelsTr)} topla!`
       : kind === 'color'
-        ? `${world.nameTr} saf renk sınavı — ${formatListTr(goalLabelsTr)} temizle`
+        ? `${nameTr} · saf renk sınavı — ${formatListTr(goalLabelsTr)} temizle`
         : kind === 'hybrid'
-          ? `${world.nameTr} karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
-          : `${world.nameTr} 8×8 hasadı — ${formatListTr(goalLabelsTr)} topla`;
+          ? `${nameTr} · karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
+          : `${nameTr} · 8×8 hasadı — ${formatListTr(goalLabelsTr)} topla`;
 
     const subtitleEn = isBoss
-      ? `${world.nameEn} Boss Vault — harvest ${formatListEn(goalLabelsEn)}!`
+      ? `${world.nameEn} Boss Vault · ${nameEn} — harvest ${formatListEn(goalLabelsEn)}!`
       : kind === 'color'
-        ? `${world.nameEn} pure-color trial — clear ${formatListEn(goalLabelsEn)}`
+        ? `${nameEn} · pure-color trial — clear ${formatListEn(goalLabelsEn)}`
         : kind === 'hybrid'
-          ? `${world.nameEn} hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
-          : `${world.nameEn} 8×8 harvest — gather ${formatListEn(goalLabelsEn)}`;
+          ? `${nameEn} · hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
+          : `${nameEn} · 8×8 harvest — gather ${formatListEn(goalLabelsEn)}`;
 
     const powerNoteTr =
       specialP && specialQ
@@ -3223,7 +3267,7 @@ function buildExpandedWorldLevels(): LevelConfig[] {
       gemSpawnWeights,
       gemSpawnChance,
       tetrominoWeight,
-      allowGrandPieces: true,
+      allowGrandPieces: worldIndex === 3 || (worldIndex === 2 && id >= 75),
       rewardGold,
       difficulty,
       parMoves,
@@ -3244,7 +3288,89 @@ function buildExpandedWorldLevels(): LevelConfig[] {
   return levels;
 }
 
-export const LEVELS: LevelConfig[] = [...WORLD_1_LEVELS, ...buildExpandedWorldLevels()];
+function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
+  const desiredCount = level.id % 2 === 0 ? 2 : 1;
+  const presets = level.presetCells.map((cell) => ({ ...cell }));
+
+  // Already has cute bombs? Keep as-is.
+  const existing = presets.filter((c) => c.special === 'cute_bomb').length;
+  if (existing >= desiredCount) {
+    return { ...level, presetCells: presets };
+  }
+
+  const needed = desiredCount - existing;
+  const boardCenter = (level.boardSize - 1) / 2;
+
+  // Prefer unlocked, un-iced, non-special, non-gem tiles near playable inner lanes so the
+  // cute smiling bomb stands out unmistakably without covering any fruit icon!
+  const scoreCandidate = (cell: PresetCellSpec): number => {
+    let score = 0;
+    if (cell.special != null) return -10000;
+    if (!cell.gem) score += 100;
+    if (!cell.locked) score += 50;
+    if ((cell.iceLayers ?? 0) === 0) score += 40;
+    else if ((cell.iceLayers ?? 0) === 1) score += 15;
+    // Prefer inner rows/cols (1..boardSize-2) so 5x5 blast covers rich surrounding tiles
+    const distFromCenter =
+      Math.abs(cell.row - boardCenter) + Math.abs(cell.col - boardCenter);
+    score += Math.max(0, 12 - distFromCenter * 2);
+    return score;
+  };
+
+  const candidates = presets
+    .map((cell, idx) => ({ cell, idx, score: scoreCandidate(cell) }))
+    .filter((entry) => entry.score > -5000)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      // Deterministic tie-breaker varied cleanly by level id
+      const hashA = ((a.cell.row * 13 + a.cell.col * 7 + level.id * 11) % 37);
+      const hashB = ((b.cell.row * 13 + b.cell.col * 7 + level.id * 11) % 37);
+      return hashB - hashA;
+    });
+
+  const chosen: Array<{ row: number; col: number }> = [];
+  for (let n = 0; n < needed; n++) {
+    let bestPick: (typeof candidates)[number] | null = null;
+    let bestCombined = -Infinity;
+
+    for (const cand of candidates) {
+      if (presets[cand.idx].special != null) continue;
+      // When placing a 2nd bomb, strongly reward separation so bombs sit in distinct areas
+      let minSep = 10;
+      for (const prev of chosen) {
+        const sep = Math.abs(cand.cell.row - prev.row) + Math.abs(cand.cell.col - prev.col);
+        if (sep < minSep) minSep = sep;
+      }
+      const sepBonus = chosen.length > 0 ? Math.min(8, minSep) * 14 : 0;
+      const total = cand.score + sepBonus;
+      if (total > bestCombined) {
+        bestCombined = total;
+        bestPick = cand;
+      }
+    }
+
+    if (bestPick) {
+      presets[bestPick.idx] = {
+        ...presets[bestPick.idx],
+        special: 'cute_bomb',
+        // Ensure bomb is visually crisp and triggerable cleanly on first line clear
+        locked: false,
+        iceLayers: 0,
+      };
+      chosen.push({ row: bestPick.cell.row, col: bestPick.cell.col });
+    }
+  }
+
+  return {
+    ...level,
+    presetCells: presets,
+  };
+}
+
+export const LEVELS: LevelConfig[] = [
+  ...WORLD_1_LEVELS,
+  ...buildExpandedWorldLevels(),
+].map(injectCuteBombsForLevel);
 
 export interface CampaignProgressSummary {
   totalLevels: number;
@@ -3362,8 +3488,8 @@ export const BOSS_VAULT_TAGLINES: Record<number, BossVaultTagline> = {
     en: 'Ascend the glacial spire and claim the Sapphire Seal.',
   },
   30: {
-    tr: 'Beş meyve bahçesini birleştir, Aurelia Büyük Tacına yüksel.',
-    en: 'Unite all five orchards and claim the Aurelia Grand Crown.',
+    tr: 'Beş meyve bahçesini birleştir, Block Boom Büyük Tacına yüksel.',
+    en: 'Unite all five orchards and claim the Block Boom Grand Crown.',
   },
 
   // World 2 — Deniz Feneri / Lighthouse
@@ -3428,8 +3554,8 @@ export const BOSS_VAULT_TAGLINES: Record<number, BossVaultTagline> = {
     en: 'Thaw the glacial chateau spire and reach the starry summit.',
   },
   120: {
-    tr: 'Dört dünyanın ustası ol, Aurelia Kraliyet Şatosunu tamamla!',
-    en: 'Master all four worlds and complete Aurelia Royal Chateau!',
+    tr: 'Dört dünyanın ustası ol, Block Boom Kraliyet Şatosunu tamamla!',
+    en: 'Master all four worlds and complete Block Boom Royal Chateau!',
   },
 };
 

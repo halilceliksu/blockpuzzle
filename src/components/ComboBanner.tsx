@@ -646,8 +646,6 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
     background: cfg.plaqueBg,
     border: `1.5px solid ${cfg.borderColor}`,
     boxShadow: cfg.outerShadow,
-    backdropFilter: 'blur(10px)',
-    WebkitBackdropFilter: 'blur(10px)',
     overflow: 'hidden',
     willChange: reducedMotion ? 'auto' : 'transform, opacity',
     transform: reducedMotion ? `scale(${Math.min(cfg.scale, 1.12)})` : undefined,
@@ -697,7 +695,6 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
             height: `${cfg.haloSize[1]}px`,
             borderRadius: '999px',
             background: cfg.haloGradient,
-            filter: 'blur(12px)',
             animation: reducedMotion
               ? 'none'
               : `aureliaComboHaloPulse ${cfg.durationMs}ms ease-out forwards`,
