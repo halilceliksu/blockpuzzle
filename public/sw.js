@@ -1,6 +1,6 @@
 /* Block Boom — Offline-Ready PWA Service Worker */
 
-const CACHE_NAME = 'block-boom-v3';
+const CACHE_NAME = 'block-boom-v4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

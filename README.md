@@ -3,7 +3,7 @@
 Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşünceli→gülümseyen meyve ve gözlü bomba karakterli, Block Blast! akıcılığında ve mekansal Ahşap-Seramik akustikli yeni nesil blok bulmaca oyunu (React 19 + TypeScript + Vite + Capacitor Android).
 
 - **Paket Adı (Application ID)**: `com.blockboom.puzzle`
-- **Sürüm**: `v1.1.0` (`versionCode 2`)
+- **Sürüm**: `v1.2.0` (`versionCode 3`)
 
 ## Öne Çıkan Özellikler
 - **500 Mimari Mozaik Dünya · 15.000 Bölüm**: Şirin Ev (1–30 · rahat) korundu; Deniz Feneri (31–60) ve sonraki dünyalarda 3 dönüşümlü bölüm tipi (**Meyve Kurtarma**, **Renk Tamamlama** ve **2/3'ü Dolu Farklı Tonlu Başlangıç Taşlarını Temizle**) + **Ahşap & Seramik Atölyesi** dahil 25 yapı şablonu.
@@ -43,10 +43,11 @@ cd android
 .\gradlew.bat bundleRelease
 ```
 
-Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/block-boom-v1.1.0-release.aab`).
+Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/block-boom-v1.2.0-release.aab`).
 
 ## Sürüm Notları (Tüm 86 Resmi Google Play Locale'i)
-- [RELEASE_NOTES_v1.1.0.md](./RELEASE_NOTES_v1.1.0.md) (`v1.1.0` · `versionCode 2` · Tüm 86 resmi Google Play Console locale'i için hazır `<locale>...</locale>` sürüm notları)
+- [RELEASE_NOTES_v1.2.0.md](./RELEASE_NOTES_v1.2.0.md) (`v1.2.0` · `versionCode 3` · Tüm 86 resmi Google Play Console locale'i için hazır `<locale>...</locale>` sürüm notları)
+- [RELEASE_NOTES_v1.1.0.md](./RELEASE_NOTES_v1.1.0.md) (`v1.1.0` · `versionCode 2` arşivi)
 - [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md) (`v1.0.0` · `versionCode 1` arşivi)
 
 ## Yasal Sayfalar & Sürüm Manifesti (`docs/` · GitHub Pages)

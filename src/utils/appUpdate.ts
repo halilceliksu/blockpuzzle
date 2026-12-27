@@ -7,8 +7,8 @@ export const FALLBACK_VERSION_MANIFEST_URL =
   'https://halilceliksu.github.io/blockpuzzle/version.json';
 
 // Must stay synced with android/app/build.gradle (versionCode & versionName)
-export const APP_BUILD_VERSION_CODE = 2;
-export const APP_BUILD_VERSION_NAME = '1.1.0';
+export const APP_BUILD_VERSION_CODE = 3;
+export const APP_BUILD_VERSION_NAME = '1.2.0';
 
 export interface NativeAppUpdateCheckResult {
   source: 'play' | 'unavailable';
