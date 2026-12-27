@@ -734,6 +734,7 @@ function formatDailyTitle(dateKey: string): {
 
 export interface DailyVaultThemeInfo {
   vaultIndex: number;
+  key: string;
   titleTr: string;
   titleEn: string;
   emblemGem: GemType;
@@ -751,6 +752,7 @@ export function getDailyThemeInfo(dateKey: string): DailyVaultThemeInfo {
 
   return {
     vaultIndex,
+    key: template.key,
     titleTr: template.vaultNameTr,
     titleEn: template.vaultNameEn,
     emblemGem: template.emblemGem,

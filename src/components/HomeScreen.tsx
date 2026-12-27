@@ -36,7 +36,7 @@ const ZEN_HOME_STYLES = `
 .zen-home__gear {
   position: absolute;
   top: calc(16px + env(safe-area-inset-top, 0px));
-  right: 18px;
+  inset-inline-end: 18px;
   width: 44px;
   height: 44px;
   border-radius: 999px;
@@ -77,7 +77,7 @@ const ZEN_HOME_STYLES = `
 .zen-home__update-btn {
   position: absolute;
   top: calc(18px + env(safe-area-inset-top, 0px));
-  left: 18px;
+  inset-inline-start: 18px;
   z-index: 6;
   height: 38px;
   padding: 0 13px;

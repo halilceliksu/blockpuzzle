@@ -362,7 +362,7 @@ export type SoundPackId =
   | 'celestial_synth'
   | 'glazed_ceramic';
 
-export type Language = 'tr' | 'en';
+export type Language = 'en' | 'de' | 'fr' | 'ar' | 'tr';
 
 export interface UserSettings {
   language: Language;

@@ -5,7 +5,7 @@ import { soundEngine } from './audio/soundEngine';
 import { HomeScreen } from './components/HomeScreen';
 import { VfxOverlay } from './components/VfxOverlay';
 import { ACHIEVEMENTS } from './data/achievements';
-import { t } from './data/i18n';
+import { getLanguageDir, t } from './data/i18n';
 import { TOTAL_LEVELS } from './data/levels';
 import {
   applyAtmosphereToDocument,
@@ -180,12 +180,15 @@ export function App(): React.ReactElement {
     haptics.setEnabled(profile.settings.hapticsEnabled);
   }, [profile.settings.hapticsEnabled]);
 
-  // Sync High-Contrast, Reduced Motion & Document Language
+  // Sync High-Contrast, Reduced Motion, Document Language, RTL Direction & Title
   useEffect(() => {
     const root = document.documentElement;
+    const activeLang = profile.settings.language;
     root.dataset.highContrast = String(Boolean(profile.settings.highContrast));
     root.classList.toggle('reduced-motion', profile.settings.reducedMotion);
-    root.lang = profile.settings.language;
+    root.lang = activeLang;
+    root.dir = getLanguageDir(activeLang);
+    document.title = `${t(activeLang, 'appTitle')} — ${t(activeLang, 'appSubtitle')}`;
   }, [
     profile.settings.highContrast,
     profile.settings.reducedMotion,
@@ -229,7 +232,7 @@ export function App(): React.ReactElement {
       if (achievementIds.length === 0) return;
       const firstDef = ACHIEVEMENTS.find((item) => item.id === achievementIds[0]);
       if (!firstDef) return;
-      const label = lang === 'tr' ? firstDef.titleTr : firstDef.titleEn;
+      const label = t(lang, `ach_${firstDef.id}_title`);
       const suffix =
         achievementIds.length > 1 ? ` (+${achievementIds.length - 1})` : '';
       soundEngine.playUnlock();

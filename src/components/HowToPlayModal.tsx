@@ -74,7 +74,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
             </p>
             <div className="htp-chip-row">
               <span className="htp-chip">
-                {language === 'tr' ? '500 Yapı · 15.000 Bölüm' : '500 Structures · 15,000 Levels'}
+                {t(language, 'howToPlayWorldChip')}
               </span>
             </div>
           </div>

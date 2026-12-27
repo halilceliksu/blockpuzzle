@@ -15,6 +15,15 @@
  * Fortress Castle, and Royal Chateau silhouettes, names, and palettes.
  */
 
+import type { Language } from '../types/game';
+import {
+  ARCHETYPE_I18N,
+  composeLocalizedWorldName,
+  SHOWCASE_WORLD_NAMES_I18N,
+  WORLD_CATEGORY_LABELS_I18N,
+  WORLD_PREFIXES_I18N,
+} from './worldLocalization';
+
 export const TOTAL_WORLDS = 500;
 export const LEVELS_PER_WORLD = 30;
 export const TOTAL_LEVELS = TOTAL_WORLDS * LEVELS_PER_WORLD;
@@ -136,10 +145,13 @@ export interface AdventureWorldMeta {
   palette: WorldPaletteId;
   nameTr: string;
   nameEn: string;
+  names: Readonly<Record<Language, string>>;
   subtitleTr: string;
   subtitleEn: string;
+  subtitles: Readonly<Record<Language, string>>;
   captionTr: string;
   captionEn: string;
+  captions: Readonly<Record<Language, string>>;
   startLevel: number;
   endLevel: number;
   accentHex: string;
@@ -1492,6 +1504,9 @@ function buildAllWorlds(): readonly AdventureWorldMeta[] {
   ) as Record<WorldArchetypeId, number>;
   const usedTr = new Set<string>();
   const usedEn = new Set<string>();
+  const usedDe = new Set<string>();
+  const usedFr = new Set<string>();
+  const usedAr = new Set<string>();
 
   for (let i = 0; i < TOTAL_WORLDS; i += 1) {
     const id = i + 1;
@@ -1501,9 +1516,26 @@ function buildAllWorlds(): readonly AdventureWorldMeta[] {
     if (i < SHOWCASE_WORLDS_24.length) {
       const s = SHOWCASE_WORLDS_24[i];
       const bp = ARCHITECTURAL_BLUEPRINTS[s.archetype];
+      const archI18n = ARCHETYPE_I18N[s.archetype];
+      const showcaseI18n = SHOWCASE_WORLD_NAMES_I18N[s.key];
+      const names: Record<Language, string> = showcaseI18n
+        ? { ...showcaseI18n.name }
+        : {
+            en: s.nameEn,
+            de: s.nameEn,
+            fr: s.nameEn,
+            ar: s.nameEn,
+            tr: s.nameTr,
+          };
+      const subtitles: Record<Language, string> = showcaseI18n
+        ? { ...showcaseI18n.subtitle }
+        : { ...archI18n.subtitle };
       archetypeCounts[s.archetype] += 1;
       usedTr.add(s.nameTr);
       usedEn.add(s.nameEn);
+      usedDe.add(names.de);
+      usedFr.add(names.fr);
+      usedAr.add(names.ar);
       worlds.push({
         id,
         key: s.key,
@@ -1512,10 +1544,13 @@ function buildAllWorlds(): readonly AdventureWorldMeta[] {
         palette: s.palette,
         nameTr: s.nameTr,
         nameEn: s.nameEn,
+        names,
         subtitleTr: s.subtitleTr,
         subtitleEn: s.subtitleEn,
+        subtitles,
         captionTr: bp.captionTr,
         captionEn: bp.captionEn,
+        captions: { ...archI18n.caption },
         startLevel,
         endLevel,
         accentHex: bp.accentHex,
@@ -1557,22 +1592,52 @@ function buildAllWorlds(): readonly AdventureWorldMeta[] {
     const nounEn = useAltNoun ? naming.altEn : naming.primaryEn;
 
     let prefixIdx = (occ * 5 + archIdx * 3) % WORLD_PREFIXES.length;
+    let resolvedPrefixIdx = prefixIdx;
+    let resolvedAlt = useAltNoun;
     let nameTr = `${WORLD_PREFIXES[prefixIdx][0]} ${nounTr}`;
     let nameEn = `${WORLD_PREFIXES[prefixIdx][1]} ${nounEn}`;
+    let nameDe = composeLocalizedWorldName(WORLD_PREFIXES_I18N[prefixIdx], archetype, useAltNoun, 'de');
+    let nameFr = composeLocalizedWorldName(WORLD_PREFIXES_I18N[prefixIdx], archetype, useAltNoun, 'fr');
+    let nameAr = composeLocalizedWorldName(WORLD_PREFIXES_I18N[prefixIdx], archetype, useAltNoun, 'ar');
 
-    // Deterministic collision resolver (guaranteed to terminate cleanly because 30 prefixes × 2 nouns = 60 > ~21 occurrences)
+    // Deterministic collision resolver across all 5 languages (30 prefixes × 2 nouns = 60 > ~21 occurrences)
     for (let probe = 0; probe < WORLD_PREFIXES.length * 2; probe += 1) {
-      if (!usedTr.has(nameTr) && !usedEn.has(nameEn)) {
+      if (
+        !usedTr.has(nameTr) &&
+        !usedEn.has(nameEn) &&
+        !usedDe.has(nameDe) &&
+        !usedFr.has(nameFr) &&
+        !usedAr.has(nameAr)
+      ) {
         break;
       }
       const pIdx = (prefixIdx + probe + 1) % WORLD_PREFIXES.length;
       const alt = probe >= WORLD_PREFIXES.length ? !useAltNoun : useAltNoun;
+      resolvedPrefixIdx = pIdx;
+      resolvedAlt = alt;
       nameTr = `${WORLD_PREFIXES[pIdx][0]} ${alt ? naming.altTr : naming.primaryTr}`;
       nameEn = `${WORLD_PREFIXES[pIdx][1]} ${alt ? naming.altEn : naming.primaryEn}`;
+      nameDe = composeLocalizedWorldName(WORLD_PREFIXES_I18N[pIdx], archetype, alt, 'de');
+      nameFr = composeLocalizedWorldName(WORLD_PREFIXES_I18N[pIdx], archetype, alt, 'fr');
+      nameAr = composeLocalizedWorldName(WORLD_PREFIXES_I18N[pIdx], archetype, alt, 'ar');
     }
 
     usedTr.add(nameTr);
     usedEn.add(nameEn);
+    usedDe.add(nameDe);
+    usedFr.add(nameFr);
+    usedAr.add(nameAr);
+
+    const archI18n = ARCHETYPE_I18N[archetype];
+    const names: Record<Language, string> = {
+      en: nameEn,
+      de: nameDe,
+      fr: nameFr,
+      ar: nameAr,
+      tr: nameTr,
+    };
+    void resolvedPrefixIdx;
+    void resolvedAlt;
 
     worlds.push({
       id,
@@ -1582,10 +1647,13 @@ function buildAllWorlds(): readonly AdventureWorldMeta[] {
       palette,
       nameTr,
       nameEn,
+      names,
       subtitleTr: naming.subtitleTr,
       subtitleEn: naming.subtitleEn,
+      subtitles: { ...archI18n.subtitle },
       captionTr: bp.captionTr,
       captionEn: bp.captionEn,
+      captions: { ...archI18n.caption },
       startLevel,
       endLevel,
       accentHex: bp.accentHex,
@@ -1627,4 +1695,32 @@ export function getWorldBricks(world: AdventureWorldMeta): MosaicBrickSpec[] {
     col: b.col,
     material: b.material,
   }));
+}
+
+export function getWorldLocalizedName(
+  world: AdventureWorldMeta,
+  lang: Language
+): string {
+  return world.names[lang] ?? world.nameEn;
+}
+
+export function getWorldLocalizedSubtitle(
+  world: AdventureWorldMeta,
+  lang: Language
+): string {
+  return world.subtitles[lang] ?? world.subtitleEn;
+}
+
+export function getWorldLocalizedCaption(
+  world: AdventureWorldMeta,
+  lang: Language
+): string {
+  return world.captions[lang] ?? world.captionEn;
+}
+
+export function getWorldCategoryLabel(
+  categoryId: WorldCategoryId,
+  lang: Language
+): string {
+  return WORLD_CATEGORY_LABELS_I18N[categoryId]?.[lang] ?? categoryId;
 }

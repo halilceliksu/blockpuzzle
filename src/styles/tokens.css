@@ -43,6 +43,31 @@
   --shadow-gold: 0 0 24px rgba(242, 193, 78, 0.2);
 }
 
+:root[lang='ar'] {
+  --font-display: 'Cairo', 'Plus Jakarta Sans', 'Segoe UI', Tahoma, sans-serif;
+  --font-sans: 'Cairo', 'Plus Jakarta Sans', 'Segoe UI', Tahoma, sans-serif;
+}
+
+/* Preserve connected cursive Arabic script (letter-spacing breaks Arabic ligatures) */
+[dir='rtl'] .house-map__title,
+[dir='rtl'] .zen-settings__title,
+[dir='rtl'] .zen-hud__level-tag,
+[dir='rtl'] .zen-victory__title,
+[dir='rtl'] .zen-gameover__title,
+[dir='rtl'] .aurelia-modal-title,
+[dir='rtl'] .zen-action-btn,
+[dir='rtl'] .zen-home__update-btn,
+[dir='rtl'] .house-map__world-pill,
+[dir='rtl'] .house-map__play-btn,
+[dir='rtl'] [data-testid='aurelia-combo-banner'] * {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+[dir='rtl'] .rtl-flip-icon {
+  transform: scaleX(-1);
+}
+
 *,
 *::before,
 *::after {

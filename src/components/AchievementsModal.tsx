@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import { ACHIEVEMENTS, getCrownRank } from '../data/achievements';
-import { t } from '../data/i18n';
+import { formatNumber, t } from '../data/i18n';
 import { TOTAL_LEVELS } from '../data/levels';
 import { ALL_GEMS } from '../engine/gemCatalog';
 import type { PlayerProfile } from '../types/game';
@@ -86,7 +86,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AchievementsTab>('trophies');
   const lang = profile.settings.language;
-  const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
   const maxStars = TOTAL_LEVELS * 3;
   const crownRank = useMemo(() => getCrownRank(profile.xp ?? 0), [profile.xp]);
 
@@ -164,15 +163,15 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     },
     {
       label: t(lang, 'statTotalLines'),
-      value: profile.stats.totalLinesCleared.toLocaleString(locale),
+      value: formatNumber(lang, profile.stats.totalLinesCleared),
     },
     {
       label: t(lang, 'statFeverActivations'),
-      value: (profile.stats.feverActivations ?? 0).toLocaleString(locale),
+      value: formatNumber(lang, profile.stats.feverActivations ?? 0),
     },
     {
       label: t(lang, 'statClutchSaves'),
-      value: (profile.stats.clutchSaves ?? 0).toLocaleString(locale),
+      value: formatNumber(lang, profile.stats.clutchSaves ?? 0),
     },
     {
       label: t(lang, 'statMaxStreak'),
@@ -184,11 +183,11 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     },
     {
       label: t(lang, 'statChapterChests'),
-      value: (profile.stats.chapterChestsClaimed ?? 0).toLocaleString(locale),
+      value: formatNumber(lang, profile.stats.chapterChestsClaimed ?? 0),
     },
     {
       label: t(lang, 'statGamesPlayed'),
-      value: profile.stats.gamesPlayed.toLocaleString(locale),
+      value: formatNumber(lang, profile.stats.gamesPlayed),
     },
   ];
 
@@ -216,7 +215,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
           <div className="aurelia-modal-header-right">
             <div className="pill-badge" aria-label={t(lang, 'gold')}>
               <Coins size={16} color="var(--gold-primary)" strokeWidth={2.2} />
-              <span className="font-mono">{profile.gold.toLocaleString(locale)}</span>
+              <span className="font-mono">{formatNumber(lang, profile.gold)}</span>
             </div>
             <button
               type="button"
@@ -261,7 +260,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
           <div role="tabpanel">
             <div className="ach-summary-bar">
               <span>
-                {lang === 'tr' ? 'Açılan Başarımlar' : 'Unlocked Trophies'}
+                {t(lang, 'unlockedTrophies')}
               </span>
               <span className="font-mono" style={{ color: 'var(--gold-primary)' }}>
                 {unlockedCount} / {ACHIEVEMENTS.length}
@@ -295,10 +294,10 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="ach-card__title">
-                          {lang === 'tr' ? ach.titleTr : ach.titleEn}
+                          {t(lang, `ach_${ach.id}_title`)}
                         </div>
                         <p className="ach-card__desc">
-                          {lang === 'tr' ? ach.descTr : ach.descEn}
+                          {t(lang, `ach_${ach.id}_desc`)}
                         </p>
                         <div className="ach-progress-wrap">
                           <div className="ach-progress-track">
@@ -307,9 +306,9 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <span className="ach-progress-num">
-                            {clampedCurrent.toLocaleString(locale)}/
-                            {ach.target.toLocaleString(locale)}
+                          <span className="ach-progress-num" dir="ltr">
+                            {formatNumber(lang, clampedCurrent)}/
+                            {formatNumber(lang, ach.target)}
                           </span>
                         </div>
                       </div>
@@ -374,12 +373,12 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                 <Crown size={15} color={crownRank.colorHex} />
                 <span>
                   {t(lang, 'rankLevel', { level: crownRank.level })} ·{' '}
-                  {lang === 'tr' ? crownRank.titleTr : crownRank.titleEn}
+                  {t(lang, `rank_${crownRank.level}`)}
                 </span>
               </span>
               <span className="font-mono" style={{ color: 'var(--gold-primary)' }}>
                 {t(lang, 'xpLabel', {
-                  xp: crownRank.currentXp.toLocaleString(locale),
+                  xp: formatNumber(lang, crownRank.currentXp),
                 })}
               </span>
             </div>
@@ -396,7 +395,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                       showSymbolBadge={profile.settings.colorblindMode}
                     />
                     <span className="stats-gem-cell__count">
-                      {(profile.gemsBank[gem] ?? 0).toLocaleString(locale)}
+                      {formatNumber(lang, profile.gemsBank[gem] ?? 0)}
                     </span>
                     <span className="stats-gem-cell__name">
                       {t(lang, `gem_${gem}`)}

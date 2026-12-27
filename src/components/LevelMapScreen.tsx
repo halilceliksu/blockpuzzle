@@ -15,13 +15,16 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import { CHAPTERS, CHAPTER_CHEST_REWARDS } from '../data/chapters';
-import { t } from '../data/i18n';
+import { formatNumber, isRtlLanguage, t } from '../data/i18n';
 import { getChapterIdForLevel } from '../data/levels';
 import {
   ADVENTURE_WORLDS,
   ARCHITECTURAL_BLUEPRINTS,
   getWorldBricks,
+  getWorldCategoryLabel,
   getWorldIndexForLevel,
+  getWorldLocalizedCaption,
+  getWorldLocalizedName,
   LEVELS_PER_WORLD,
   TOTAL_LEVELS,
   TOTAL_WORLDS,
@@ -1408,9 +1411,10 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      if (dx < 0 && activeWorldIdx < TOTAL_WORLDS - 1) {
+      const forwardSwipe = isRtlLanguage(lang) ? dx > 0 : dx < 0;
+      if (forwardSwipe && activeWorldIdx < TOTAL_WORLDS - 1) {
         handleSelectWorld(activeWorldIdx + 1);
-      } else if (dx > 0 && activeWorldIdx > 0) {
+      } else if (!forwardSwipe && activeWorldIdx > 0) {
         handleSelectWorld(activeWorldIdx - 1);
       }
     }
@@ -1480,7 +1484,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     profile.levels,
   ]);
 
-  const activeWorldTitle = lang === 'tr' ? activeWorld.nameTr : activeWorld.nameEn;
+  const activeWorldTitle = getWorldLocalizedName(activeWorld, lang);
 
   const captionText = useMemo(() => {
     if (mapReveal) {
@@ -1491,35 +1495,35 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
         if (crossedWorld) {
           const unlockedWorld =
             ADVENTURE_WORLDS[getWorldIndexForLevel(mapReveal.unlockedLevelId)] ?? activeWorld;
-          const worldName = lang === 'tr' ? unlockedWorld.nameTr : unlockedWorld.nameEn;
-          return lang === 'tr'
-            ? `Yeni Yapı: ${worldName}! Bölüm ${mapReveal.unlockedLevelId} tuğlasına dokun`
-            : `New Structure: ${worldName}! Tap Brick ${mapReveal.unlockedLevelId}`;
+          const worldName = getWorldLocalizedName(unlockedWorld, lang);
+          return t(lang, 'mapNewStructureReveal', {
+            world: worldName,
+            level: mapReveal.unlockedLevelId,
+          });
         }
-        return lang === 'tr'
-          ? `Bölüm ${mapReveal.completedLevelId} tamam! Yeni Bölüm ${mapReveal.unlockedLevelId} tuğlasına dokun`
-          : `Level ${mapReveal.completedLevelId} cleared! Tap Brick ${mapReveal.unlockedLevelId} to play`;
+        return t(lang, 'mapNextBrickReveal', {
+          done: mapReveal.completedLevelId,
+          next: mapReveal.unlockedLevelId,
+        });
       }
-      return lang === 'tr'
-        ? `Muhteşem! ${TOTAL_WORLDS} yapının tüm ${TOTAL_LEVELS.toLocaleString('tr-TR')} tuğlasını tamamladın!`
-        : `Legendary! You built all ${TOTAL_LEVELS.toLocaleString('en-US')} bricks across ${TOTAL_WORLDS} structures!`;
+      return t(lang, 'mapAllBricksComplete', {
+        worlds: TOTAL_WORLDS,
+        levels: formatNumber(lang, TOTAL_LEVELS),
+      });
     }
 
     if (isActiveWorldLocked) {
-      return lang === 'tr'
-        ? `Bölüm ${activeWorld.startLevel}'de açılır`
-        : `Unlocks at Level ${activeWorld.startLevel}`;
+      return t(lang, 'mapWorldLocked', { level: activeWorld.startLevel });
     }
 
     if (isActiveWorldComplete) {
-      return lang === 'tr'
-        ? `Harika! ${activeWorld.nameTr} tamamlandı!`
-        : `Amazing! ${activeWorld.nameEn} completed!`;
+      return t(lang, 'mapWorldComplete', { world: activeWorldTitle });
     }
 
-    return lang === 'tr' ? activeWorld.captionTr : activeWorld.captionEn;
+    return getWorldLocalizedCaption(activeWorld, lang);
   }, [
     activeWorld,
+    activeWorldTitle,
     isActiveWorldComplete,
     isActiveWorldLocked,
     lang,
@@ -1574,11 +1578,11 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
           }}
           aria-label={t(lang, 'back')}
         >
-          <ChevronLeft size={24} strokeWidth={2.5} />
+          <ChevronLeft size={24} strokeWidth={2.5} className="rtl-flip-icon" />
         </button>
 
         <h1 className="house-map__title">
-          {lang === 'tr' ? 'Macera' : 'Adventure'}
+          {t(lang, 'adventureTitle')}
         </h1>
 
         {onClaimChapterChest && readyChestCount > 0 ? (
@@ -1589,7 +1593,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               soundEngine.playModalOpen();
               setChestsModalOpen(true);
             }}
-            aria-label={lang === 'tr' ? 'Ödül Sandıkları' : 'Reward Chests'}
+            aria-label={t(lang, 'rewardChests')}
           >
             <Gift size={20} color="#ffd772" strokeWidth={2.3} />
             <span className="house-map__nav-dot" aria-hidden="true" />
@@ -1599,7 +1603,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             type="button"
             className="house-map__nav-btn"
             onClick={handleOpenAtlas}
-            aria-label={lang === 'tr' ? '500 Yapı Atlası' : '500 Structures Atlas'}
+            aria-label={t(lang, 'structuresAtlas', { count: TOTAL_WORLDS })}
             data-testid="aurelia-atlas-btn"
           >
             <LayoutGrid size={19} strokeWidth={2.2} />
@@ -1639,20 +1643,20 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             className="house-map__world-arrow"
             disabled={activeWorldIdx === 0}
             onClick={() => handleSelectWorld(activeWorldIdx - 1)}
-            aria-label={lang === 'tr' ? 'Önceki Yapı' : 'Previous Structure'}
+            aria-label={t(lang, 'previousStructure')}
           >
-            <ChevronLeft size={16} strokeWidth={2.6} />
+            <ChevronLeft size={16} strokeWidth={2.6} className="rtl-flip-icon" />
           </button>
 
           <button
             type="button"
             className="house-map__world-pill"
             onClick={handleOpenAtlas}
-            aria-label={
-              lang === 'tr'
-                ? `${activeWorldTitle} (${activeWorld.id}/${TOTAL_WORLDS}) — 500 Yapıyı Gör`
-                : `${activeWorldTitle} (${activeWorld.id}/${TOTAL_WORLDS}) — Browse 500 Structures`
-            }
+            aria-label={t(lang, 'browseStructuresAria', {
+              name: activeWorldTitle,
+              id: activeWorld.id,
+              total: TOTAL_WORLDS,
+            })}
             data-testid="aurelia-world-pill"
           >
             {isActiveWorldLocked && <Lock size={12} strokeWidth={2.5} aria-hidden="true" />}
@@ -1660,7 +1664,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               <Crown size={13} color="#ffd772" strokeWidth={2.4} aria-hidden="true" />
             )}
             <span className="house-map__world-pill-name">{activeWorldTitle}</span>
-            <span className="house-map__world-pill-idx">
+            <span className="house-map__world-pill-idx" dir="ltr">
               {activeWorld.id}/{TOTAL_WORLDS}
             </span>
           </button>
@@ -1670,9 +1674,9 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             className="house-map__world-arrow"
             disabled={activeWorldIdx === TOTAL_WORLDS - 1}
             onClick={() => handleSelectWorld(activeWorldIdx + 1)}
-            aria-label={lang === 'tr' ? 'Sonraki Yapı' : 'Next Structure'}
+            aria-label={t(lang, 'nextStructure')}
           >
-            <ChevronRight size={16} strokeWidth={2.6} />
+            <ChevronRight size={16} strokeWidth={2.6} className="rtl-flip-icon" />
           </button>
         </div>
 
@@ -1694,6 +1698,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
       >
         <div
           key={activeWorld.key}
+          dir="ltr"
           className={`house-mosaic ${gridVariantClass}`}
           data-world-palette={activeWorld.palette}
         >
@@ -1779,7 +1784,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
         <div
           className="house-map__dots"
           role="tablist"
-          aria-label={lang === 'tr' ? 'Macera Yapıları' : 'Adventure Structures'}
+          aria-label={t(lang, 'adventureStructures')}
         >
           {visibleDotIndices.map((idx, pos) => {
             const world = ADVENTURE_WORLDS[idx];
@@ -1794,7 +1799,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={`${world.id}. ${lang === 'tr' ? world.nameTr : world.nameEn}`}
+                aria-label={`${world.id}. ${getWorldLocalizedName(world, lang)}`}
                 className={[
                   'house-map__dot',
                   isActive ? 'house-map__dot--active' : '',
@@ -1818,11 +1823,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
           onClick={() => handleBrickClick(targetPlayLevelId, true)}
           data-testid="aurelia-house-play-cta"
         >
-          <span>
-            {lang === 'tr'
-              ? `Bölüm ${targetPlayLevelId}`
-              : `Level ${targetPlayLevelId}`}
-          </span>
+          <span>{t(lang, 'levelNumber', { level: targetPlayLevelId })}</span>
         </button>
       </footer>
 
@@ -1847,9 +1848,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                   <LayoutGrid size={18} />
                 </span>
                 <h2 className="aurelia-modal-title gold-text">
-                  {lang === 'tr'
-                    ? `${TOTAL_WORLDS} Yapı Atlası`
-                    : `${TOTAL_WORLDS} Structures Atlas`}
+                  {t(lang, 'structuresAtlas', { count: TOTAL_WORLDS })}
                 </h2>
               </div>
               <button
@@ -1882,7 +1881,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                       setAtlasPage(0);
                     }}
                   >
-                    {lang === 'tr' ? cat.labelTr : cat.labelEn}
+                    {getWorldCategoryLabel(cat.id, lang)}
                   </button>
                 );
               })}
@@ -1901,9 +1900,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               >
                 <Compass size={13} />
                 <span>
-                  {lang === 'tr'
-                    ? `Mevcut (#${frontierWorldIdx + 1})`
-                    : `Current (#${frontierWorldIdx + 1})`}
+                  {t(lang, 'atlasCurrent', { index: frontierWorldIdx + 1 })}
                 </span>
               </button>
 
@@ -1916,11 +1913,11 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                     soundEngine.playUiClick();
                     setAtlasPage((p) => Math.max(0, p - 1));
                   }}
-                  aria-label={lang === 'tr' ? 'Önceki Sayfa' : 'Previous Page'}
+                  aria-label={t(lang, 'previousPage')}
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} className="rtl-flip-icon" />
                 </button>
-                <span className="atlas-page-label">
+                <span className="atlas-page-label" dir="ltr">
                   {safeAtlasPage + 1} / {atlasTotalPages}
                 </span>
                 <button
@@ -1931,9 +1928,9 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                     soundEngine.playUiClick();
                     setAtlasPage((p) => Math.min(atlasTotalPages - 1, p + 1));
                   }}
-                  aria-label={lang === 'tr' ? 'Sonraki Sayfa' : 'Next Page'}
+                  aria-label={t(lang, 'nextPage')}
                 >
-                  <ChevronRight size={14} />
+                  <ChevronRight size={14} className="rtl-flip-icon" />
                 </button>
               </div>
             </div>
@@ -1984,10 +1981,10 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                     />
 
                     <span className="atlas-card__name">
-                      {lang === 'tr' ? world.nameTr : world.nameEn}
+                      {getWorldLocalizedName(world, lang)}
                     </span>
 
-                    <span className="atlas-card__meta">
+                    <span className="atlas-card__meta" dir="ltr">
                       {completed}/{LEVELS_PER_WORLD}
                     </span>
                   </button>
@@ -2018,7 +2015,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                   <Gift size={18} />
                 </span>
                 <h2 className="aurelia-modal-title gold-text">
-                  {lang === 'tr' ? 'Ödül Sandıkları' : 'Reward Chests'}
+                  {t(lang, 'rewardChests')}
                 </h2>
               </div>
               <button
@@ -2070,11 +2067,10 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                           <Gift size={14} color="var(--gold-primary)" />
                         )}
                         <span>
-                          {chest.requiredStars}★{' '}
-                          {lang === 'tr' ? chest.titleTr : chest.titleEn}
+                          {chest.requiredStars}★ {t(lang, `chest_${chest.id}`)}
                         </span>
                       </span>
-                      <span style={{ color: 'var(--gold-bright)', fontWeight: 700 }}>
+                      <span style={{ color: 'var(--gold-bright)', fontWeight: 700 }} dir="ltr">
                         +{chest.gold}
                       </span>
                     </div>

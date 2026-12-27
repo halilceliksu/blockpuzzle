@@ -644,16 +644,60 @@ export function getPieceTemplate(id: PieceShapeId): PieceTemplate {
   return PIECE_BY_ID[id];
 }
 
+const PIECE_NAMES_I18N: Readonly<
+  Record<PieceShapeId, { de: string; fr: string; ar: string }>
+> = {
+  I4_H: { de: 'I-Balken Waagerecht', fr: 'Barre I Horizontale', ar: 'شريط I أفقي' },
+  I4_V: { de: 'I-Balken Senkrecht', fr: 'Barre I Verticale', ar: 'شريط I عمودي' },
+  O4: { de: 'Quadrat 2×2', fr: 'Carré 2×2', ar: 'مربع 2×2' },
+  T4_U: { de: 'T-Block Oben', fr: 'Bloc T Haut', ar: 'قطعة T لأعلى' },
+  T4_D: { de: 'T-Block Unten', fr: 'Bloc T Bas', ar: 'قطعة T لأسفل' },
+  T4_L: { de: 'T-Block Links', fr: 'Bloc T Gauche', ar: 'قطعة T لليسار' },
+  T4_R: { de: 'T-Block Rechts', fr: 'Bloc T Droite', ar: 'قطعة T لليمين' },
+  S4_H: { de: 'S-Block Waagerecht', fr: 'Bloc S Horizontal', ar: 'قطعة S أفقية' },
+  S4_V: { de: 'S-Block Senkrecht', fr: 'Bloc S Vertical', ar: 'قطعة S عمودية' },
+  Z4_H: { de: 'Z-Block Waagerecht', fr: 'Bloc Z Horizontal', ar: 'قطعة Z أفقية' },
+  Z4_V: { de: 'Z-Block Senkrecht', fr: 'Bloc Z Vertical', ar: 'قطعة Z عمودية' },
+  J4_U: { de: 'J-Block Oben', fr: 'Bloc J Haut', ar: 'قطعة J لأعلى' },
+  J4_D: { de: 'J-Block Unten', fr: 'Bloc J Bas', ar: 'قطعة J لأسفل' },
+  J4_L: { de: 'J-Block Links', fr: 'Bloc J Gauche', ar: 'قطعة J لليسار' },
+  J4_R: { de: 'J-Block Rechts', fr: 'Bloc J Droite', ar: 'قطعة J لليمين' },
+  L4_U: { de: 'L-Block Oben', fr: 'Bloc L Haut', ar: 'قطعة L لأعلى' },
+  L4_D: { de: 'L-Block Unten', fr: 'Bloc L Bas', ar: 'قطعة L لأسفل' },
+  L4_L: { de: 'L-Block Links', fr: 'Bloc L Gauche', ar: 'قطعة L لليسار' },
+  L4_R: { de: 'L-Block Rechts', fr: 'Bloc L Droite', ar: 'قطعة L لليمين' },
+  DOT1: { de: 'Einzelstein', fr: 'Bloc Unique', ar: 'مكعب مفرد' },
+  DOM2_H: { de: 'Domino Waagerecht', fr: 'Domino Horizontal', ar: 'دومينو أفقي' },
+  DOM2_V: { de: 'Domino Senkrecht', fr: 'Domino Vertical', ar: 'دومينو عمودي' },
+  LINE3_H: { de: 'Dreierbalken Waagerecht', fr: 'Barre 3 Horizontale', ar: 'شريط ثلاثي أفقي' },
+  LINE3_V: { de: 'Dreierbalken Senkrecht', fr: 'Barre 3 Verticale', ar: 'شريط ثلاثي عمودي' },
+  CORNER3_TL: { de: 'Ecke Oben-Links', fr: 'Coin Haut-Gauche', ar: 'زاوية أعلى اليسار' },
+  CORNER3_TR: { de: 'Ecke Oben-Rechts', fr: 'Coin Haut-Droite', ar: 'زاوية أعلى اليمين' },
+  CORNER3_BL: { de: 'Ecke Unten-Links', fr: 'Coin Bas-Gauche', ar: 'زاوية أسفل اليسار' },
+  CORNER3_BR: { de: 'Ecke Unten-Rechts', fr: 'Coin Bas-Droite', ar: 'زاوية أسفل اليمين' },
+  RECT2X3: { de: 'Großer Block 2×3', fr: 'Grand Bloc 2×3', ar: 'مستطيل 2×3' },
+  RECT3X2: { de: 'Großer Block 3×2', fr: 'Grand Bloc 3×2', ar: 'مستطيل 3×2' },
+  PLUS5: { de: 'Kreuz-Stein', fr: 'Bloc Croix', ar: 'قطعة صليب' },
+  SQ3X3: { de: 'Großes Quadrat 3×3', fr: 'Grand Carré 3×3', ar: 'مربع كبير 3×3' },
+  U5: { de: 'U-Bogen', fr: 'Arche U5', ar: 'قوس U5' },
+  Z5: { de: 'Großer Z5', fr: 'Grand Z5', ar: 'قطعة Z5 كبيرة' },
+  T5: { de: 'Kronen-T5', fr: 'Couronne T5', ar: 'تاج T5' },
+  L5: { de: 'Große Ecke L5', fr: 'Grand Angle L5', ar: 'زاوية كبيرة L5' },
+  DIAG2: { de: 'Diagonal-Duo', fr: 'Duo Diagonal', ar: 'ثنائي قطري' },
+};
+
 /**
- * Returns the localized Turkish (`nameTr`) or English (`name`) label for any of
- * the 37 piece shapes — ideal for screen readers, tooltips, and piece callouts.
+ * Returns the localized label for any of the 37 piece shapes across all 5
+ * supported languages (en, de, fr, ar, tr) — ideal for screen readers & tooltips.
  */
 export function getPieceLocalizedName(
   shapeId: PieceShapeId,
   lang: Language
 ): string {
   const template = PIECE_BY_ID[shapeId];
-  return lang === 'tr' ? (template.nameTr ?? template.name) : template.name;
+  if (lang === 'tr') return template.nameTr ?? template.name;
+  if (lang === 'en') return template.name;
+  return PIECE_NAMES_I18N[shapeId]?.[lang] ?? template.name;
 }
 
 /**

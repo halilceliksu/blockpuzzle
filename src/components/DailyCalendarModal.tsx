@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
-import { t } from '../data/i18n';
+import { formatMonthYear, getWeekdayShorts, t } from '../data/i18n';
 import { getDailyThemeInfo } from '../data/levels';
 import {
   getMonthlyDailyProgress,
@@ -25,9 +25,6 @@ export interface DailyCalendarModalProps {
   onSelectDate: (dateKey: string) => void;
   onClose: () => void;
 }
-
-const WEEKDAYS_TR = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const;
-const WEEKDAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
 function formatDateKey(year: number, monthIndex: number, day: number): string {
   const mm = String(monthIndex + 1).padStart(2, '0');
@@ -67,16 +64,10 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
   const isViewingCurrentMonth =
     viewYear === currentYear && viewMonth === currentMonth;
 
-  const monthLabel = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : 'en-US', {
-        month: 'long',
-        year: 'numeric',
-      }).format(new Date(viewYear, viewMonth, 1));
-    } catch {
-      return `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
-    }
-  }, [language, viewYear, viewMonth]);
+  const monthLabel = useMemo(
+    () => formatMonthYear(language, viewYear, viewMonth),
+    [language, viewYear, viewMonth]
+  );
 
   const handlePrevMonth = () => {
     soundEngine.playTabSwitch();
@@ -110,10 +101,9 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
   };
 
   const fillPct = Math.min(100, Math.round((monthlyProgress.count / 22) * 100));
-  const weekdays = language === 'tr' ? WEEKDAYS_TR : WEEKDAYS_EN;
+  const weekdays = getWeekdayShorts(language);
   const todayCompleted = completedSet.has(todayKey);
-  const todayVaultTitle =
-    language === 'tr' ? todayVault.titleTr : todayVault.titleEn;
+  const todayVaultTitle = t(language, `daily_vault_${todayVault.key}`);
 
   return (
     <div
@@ -244,19 +234,19 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
                 className={`daily-cal-tier-pill daily-cal-tier-pill--bronze ${monthlyProgress.count >= 5 ? 'daily-cal-tier-pill--earned' : ''}`}
               >
                 <Award size={13} />
-                <span>5 · {language === 'tr' ? 'Bronz' : 'Bronze'}</span>
+                <span>5 · {t(language, 'tierBronze')}</span>
               </span>
               <span
                 className={`daily-cal-tier-pill daily-cal-tier-pill--silver ${monthlyProgress.count >= 12 ? 'daily-cal-tier-pill--earned' : ''}`}
               >
                 <Award size={13} />
-                <span>12 · {language === 'tr' ? 'Gümüş' : 'Silver'}</span>
+                <span>12 · {t(language, 'tierSilver')}</span>
               </span>
               <span
                 className={`daily-cal-tier-pill daily-cal-tier-pill--gold ${monthlyProgress.count >= 22 ? 'daily-cal-tier-pill--earned' : ''}`}
               >
                 <Crown size={13} />
-                <span>22 · {language === 'tr' ? 'Altın' : 'Gold'}</span>
+                <span>22 · {t(language, 'tierGold')}</span>
               </span>
             </div>
           </div>
@@ -268,9 +258,9 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
             type="button"
             className="aurelia-icon-btn"
             onClick={handlePrevMonth}
-            aria-label={language === 'tr' ? 'Önceki Ay' : 'Previous Month'}
+            aria-label={t(language, 'previousMonth')}
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={18} className="rtl-flip-icon" />
           </button>
           <span className="daily-cal-month-label">{monthLabel}</span>
           <button
@@ -283,9 +273,9 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
                 ? { opacity: 0.35, cursor: 'not-allowed' }
                 : undefined
             }
-            aria-label={language === 'tr' ? 'Sonraki Ay' : 'Next Month'}
+            aria-label={t(language, 'nextMonth')}
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={18} className="rtl-flip-icon" />
           </button>
         </div>
 
@@ -360,12 +350,8 @@ export const DailyCalendarModal: React.FC<DailyCalendarModalProps> = ({
           <Play size={17} fill="currentColor" />
           <span>
             {todayCompleted
-              ? language === 'tr'
-                ? `${todayVaultTitle} · Tekrar Oyna`
-                : `${todayVaultTitle} · Replay`
-              : language === 'tr'
-                ? `${todayVaultTitle} · Hemen Oyna`
-                : `${todayVaultTitle} · Play Today`}
+              ? `${todayVaultTitle} · ${t(language, 'replay')}`
+              : `${todayVaultTitle} · ${t(language, 'playToday')}`}
           </span>
         </button>
       </div>

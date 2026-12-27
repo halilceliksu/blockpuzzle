@@ -496,7 +496,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
           aria-label={t(language, 'back')}
           title={t(language, 'backToMap')}
         >
-          <ChevronLeft size={27} strokeWidth={2.4} />
+          <ChevronLeft size={27} strokeWidth={2.4} className="rtl-flip-icon" />
         </button>
 
         <div className="zen-hud__center-meta">
@@ -642,7 +642,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
                 </span>
 
                 {isComplete ? (
-                  <span className="zen-goal-item__done" aria-label="Done">
+                  <span className="zen-goal-item__done" aria-label={t(language, 'goalDone')}>
                     <Check size={17} strokeWidth={3.2} />
                   </span>
                 ) : (

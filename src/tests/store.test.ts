@@ -11,7 +11,13 @@ import {
   ROYAL_BUNDLE_PRICE,
 } from '../data/achievements';
 import { CHAPTER_CHEST_REWARDS } from '../data/chapters';
-import { formatNumber, formatShareCard, t, TRANSLATIONS } from '../data/i18n';
+import {
+  detectDeviceLanguage,
+  formatNumber,
+  formatShareCard,
+  t,
+  TRANSLATIONS,
+} from '../data/i18n';
 import {
   getAtmosphereForGame,
   isWoodCeramicLevel,
@@ -140,7 +146,7 @@ describe('Player Profile Store — Schema v2 Defaults, Migration & Persistence R
 
     expect(CURRENT_SCHEMA_VERSION).toBe(2);
     expect(profile.schemaVersion).toBe(2);
-    expect(profile.settings.language).toBe('tr');
+    expect(profile.settings.language).toBe(detectDeviceLanguage());
     expect(profile.settings.activeTheme).toBe('obsidian_gold');
     expect(profile.settings.soundPack).toBe('crystal_harp');
     expect(profile.settings.showKeyboardHints).toBe(true);
@@ -344,7 +350,7 @@ describe('Player Profile Store — Schema v2 Defaults, Migration & Persistence R
     const hydrated = loadProfile();
     expect(hydrated.gold).toBe(0);
     expect(hydrated.highestUnlockedLevel).toBe(1);
-    expect(hydrated.settings.language).toBe('tr');
+    expect(hydrated.settings.language).toBe(detectDeviceLanguage());
     expect(hydrated.settings.activeTheme).toBe('obsidian_gold');
     expect(hydrated.settings.soundPack).toBe('crystal_harp');
     expect(hydrated.settings.sfxVolume).toBe(1);

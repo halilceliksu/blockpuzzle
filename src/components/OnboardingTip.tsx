@@ -65,12 +65,10 @@ export const OnboardingTip: React.FC<OnboardingTipProps> = ({
             margin: 0,
             fontSize: '0.82rem',
             color: 'var(--text-secondary)',
-            textAlign: 'left',
+            textAlign: 'start',
           }}
         >
-          {language === 'tr'
-            ? 'Üç basit adımla taze meyveleri toplamaya başla:'
-            : 'Master the fruit & block board in three simple steps:'}
+          {t(language, 'onboardingLead')}
         </p>
 
         <div className="onboarding-steps">
@@ -113,9 +111,7 @@ export const OnboardingTip: React.FC<OnboardingTipProps> = ({
             <div className="onboarding-step__text">
               {t(language, 'onboardingStep3')}{' '}
               <span style={{ color: 'var(--gold-primary)', fontWeight: 700 }}>
-                {language === 'tr'
-                  ? 'Tahtada yer bırakmayı unutma!'
-                  : 'Always leave room for upcoming blocks!'}
+                {t(language, 'onboardingLeaveRoom')}
               </span>
             </div>
           </div>

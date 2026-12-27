@@ -37,6 +37,7 @@ export interface GameBoardProps {
   boardPurgeColor?: BlockColor | null;
   colorblindMode: boolean;
   reducedMotion: boolean;
+  boardAriaLabel?: string;
   shakeTier: ShakeTier;
   shakeKey: number;
   onCellHover?: (row: number, col: number) => void;
@@ -637,6 +638,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
   boardPurgeColor = null,
   colorblindMode,
   reducedMotion,
+  boardAriaLabel = 'Game Board',
   shakeTier,
   shakeKey,
   onCellHover,
@@ -786,6 +788,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
   return (
     <div
       ref={boardRef}
+      dir="ltr"
       className={frameClasses}
       data-testid="aurelia-game-board"
       data-board-size={boardSize}
@@ -795,10 +798,11 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
 
       <div
         ref={gridRef}
+        dir="ltr"
         className="board-grid"
         style={gridStyle}
         role="grid"
-        aria-label="Game Board"
+        aria-label={boardAriaLabel}
         onPointerLeave={handleGridPointerLeave}
         onContextMenu={onBoardContextMenu}
       >

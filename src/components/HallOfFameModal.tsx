@@ -18,7 +18,7 @@ import {
   getSubgridStageProgress,
   SUBGRID_STAGES,
 } from '../data/chapters';
-import { formatNumber, t } from '../data/i18n';
+import { formatDateShort, formatNumber, t } from '../data/i18n';
 import type { HallOfFameMode, MasterySummary } from '../store/storage';
 import type { HallOfFameEntry, Language } from '../types/game';
 
@@ -31,17 +31,7 @@ export interface HallOfFameModalProps {
 }
 
 function formatEntryDate(lang: Language, isoDate: string): string {
-  try {
-    const parsed = new Date(isoDate);
-    if (Number.isNaN(parsed.getTime())) return isoDate;
-    return new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(parsed);
-  } catch {
-    return isoDate;
-  }
+  return formatDateShort(lang, isoDate);
 }
 
 export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
@@ -253,10 +243,8 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
               >
                 <Grid3X3 size={14} />
                 <span>
-                  {language === 'tr' ? '9×9 Aşama' : '9×9 Stage'}:{' '}
-                  {language === 'tr'
-                    ? subgridProgress.current.titleTr
-                    : subgridProgress.current.titleEn}
+                  {t(language, 'subgridStageLabel')}:{' '}
+                  {t(language, `subgrid_stage_${subgridProgress.current.id}_title`)}
                 </span>
               </span>
               <span
@@ -276,9 +264,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
                 marginBottom: 8,
               }}
             >
-              {language === 'tr'
-                ? subgridProgress.current.subtitleTr
-                : subgridProgress.current.subtitleEn}
+              {t(language, `subgrid_stage_${subgridProgress.current.id}_sub`)}
             </div>
 
             <div
@@ -310,7 +296,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
                         : 'rgba(0, 0, 0, 0.2)',
                     }}
                   >
-                    {language === 'tr' ? stage.titleTr : stage.titleEn}
+                    {t(language, `subgrid_stage_${stage.id}_title`)}
                   </span>
                 );
               })}
@@ -336,8 +322,9 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
               const badgeInfo = isSubgrid
                 ? getSubgridStage(entry.score)
                 : getEndlessMilestone(entry.score);
-              const badgeTitle =
-                language === 'tr' ? badgeInfo.titleTr : badgeInfo.titleEn;
+              const badgeTitle = isSubgrid
+                ? t(language, `subgrid_stage_${badgeInfo.id}_title`)
+                : t(language, `milestone_${badgeInfo.id}`);
 
               return (
                 <div

@@ -23,7 +23,11 @@ import {
 } from 'lucide-react';
 import { haptics } from '../audio/haptics';
 import { soundEngine } from '../audio/soundEngine';
-import { t } from '../data/i18n';
+import {
+  LANGUAGE_META,
+  SUPPORTED_LANGUAGES,
+  t,
+} from '../data/i18n';
 import type { Language, SoundPackId, UserSettings } from '../types/game';
 import { GemIcon } from './GemIcon';
 
@@ -43,14 +47,12 @@ export interface SettingsModalProps {
 
 const SOUND_PACK_OPTIONS: Array<{
   id: SoundPackId;
-  labelTr: string;
-  labelEn: string;
   emoji: string;
 }> = [
-  { id: 'crystal_harp', labelTr: 'Kristal Tını', labelEn: 'Crystal Chime', emoji: '✦' },
-  { id: 'glazed_ceramic', labelTr: 'Sırlı Seramik', labelEn: 'Glazed Ceramic', emoji: '◈' },
-  { id: 'artisan_wood', labelTr: 'Ahşap Tını', labelEn: 'Warm Wood', emoji: '❖' },
-  { id: 'celestial_synth', labelTr: 'Yumuşak Tını', labelEn: 'Soft Tone', emoji: '✧' },
+  { id: 'crystal_harp', emoji: '✦' },
+  { id: 'glazed_ceramic', emoji: '◈' },
+  { id: 'artisan_wood', emoji: '❖' },
+  { id: 'celestial_synth', emoji: '✧' },
 ];
 
 async function copyTextSafe(text: string): Promise<boolean> {
@@ -137,14 +139,14 @@ const ZEN_SETTINGS_STYLES = `
 
 .zen-settings__back {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .zen-settings__close {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -289,23 +291,37 @@ const ZEN_SETTINGS_STYLES = `
   gap: 12px;
 }
 
+.settings-lang-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .settings-lang-toggle {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  padding: 4px;
-  border-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 13px;
   background: rgba(0, 0, 0, 0.22);
   border: 1px solid var(--border-subtle);
 }
 
 .settings-lang-opt {
-  padding: 6px 11px;
+  flex: 1 1 30%;
+  min-width: 84px;
+  padding: 7px 10px;
   border-radius: 9px;
   font-size: 0.78rem;
   font-weight: 700;
+  text-align: center;
   color: var(--text-secondary);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.settings-lang-opt:active {
+  transform: scale(0.95);
 }
 
 .settings-lang-opt--active {
@@ -480,6 +496,7 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
     <button
       type="button"
       role="switch"
+      dir="ltr"
       aria-checked={checked}
       aria-label={label}
       className={`settings-switch ${checked ? 'settings-switch--on' : ''}`}
@@ -504,6 +521,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
 }) => {
   const [showMore, setShowMore] = useState(false);
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importDraft, setImportDraft] = useState('');
@@ -519,6 +537,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const setLanguage = (nextLang: Language) => {
     soundEngine.playUiClick();
     onUpdateSettings({ language: nextLang });
+    setLangPickerOpen(false);
   };
 
   const handleToggleSfx = () => {
@@ -644,16 +663,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }}
               aria-label={t(lang, 'back')}
             >
-              <ChevronLeft size={19} />
+              <ChevronLeft size={19} className="rtl-flip-icon" />
             </button>
           )}
 
           <h2 id="aurelia-settings-title" className="zen-settings__title">
-            {showMore
-              ? lang === 'tr'
-                ? 'DAHA FAZLA AYAR'
-                : 'MORE SETTINGS'
-              : t(lang, 'settingsTitle')}
+            {showMore ? t(lang, 'moreSettingsTitle') : t(lang, 'settingsTitle')}
           </h2>
 
           <button
@@ -683,7 +698,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </span>
                 <span className="zen-toggle-tile__label">
-                  {lang === 'tr' ? 'Ses' : 'Sound'}
+                  {t(lang, 'soundShort')}
                 </span>
               </button>
 
@@ -700,7 +715,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </span>
                 <span className="zen-toggle-tile__label">
-                  {lang === 'tr' ? 'Müzik' : 'BGM'}
+                  {t(lang, 'bgmShort')}
                 </span>
               </button>
 
@@ -717,7 +732,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </span>
                 <span className="zen-toggle-tile__label">
-                  {lang === 'tr' ? 'Titreşim' : 'Vibration'}
+                  {t(lang, 'vibrationShort')}
                 </span>
               </button>
             </div>
@@ -729,11 +744,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="zen-action-btn zen-action-btn--primary"
                 onClick={() => {
                   soundEngine.playUiClick();
+                  setLangPickerOpen(false);
                   setShowMore(true);
                 }}
               >
                 <Settings size={20} strokeWidth={2.3} />
-                <span>{lang === 'tr' ? 'Daha Fazla Ayar' : 'More Settings'}</span>
+                <span>{t(lang, 'moreSettings')}</span>
               </button>
 
               {inGame && onGoHome ? (
@@ -746,17 +762,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }}
                 >
                   <Home size={20} strokeWidth={2.3} />
-                  <span>{lang === 'tr' ? 'Ana Ekran' : 'Home'}</span>
+                  <span>{t(lang, 'home')}</span>
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="zen-action-btn zen-action-btn--primary"
-                  onClick={() => setLanguage(lang === 'tr' ? 'en' : 'tr')}
-                >
-                  <Globe size={20} strokeWidth={2.3} />
-                  <span>{lang === 'tr' ? 'Dil: Türkçe' : 'Language: English'}</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="zen-action-btn zen-action-btn--primary"
+                    aria-expanded={langPickerOpen}
+                    data-testid="aurelia-settings-lang-btn"
+                    onClick={() => {
+                      soundEngine.playUiClick();
+                      setLangPickerOpen((prev) => !prev);
+                    }}
+                  >
+                    <Globe size={20} strokeWidth={2.3} />
+                    <span>
+                      {t(lang, 'language')}: {LANGUAGE_META[lang].nativeName}
+                    </span>
+                  </button>
+                  {langPickerOpen && (
+                    <div
+                      className="settings-lang-toggle"
+                      role="radiogroup"
+                      aria-label={t(lang, 'language')}
+                      data-testid="aurelia-settings-lang-picker"
+                    >
+                      {SUPPORTED_LANGUAGES.map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          role="radio"
+                          lang={code}
+                          dir={LANGUAGE_META[code].dir}
+                          aria-checked={lang === code}
+                          data-lang={code}
+                          className={`settings-lang-opt ${lang === code ? 'settings-lang-opt--active' : ''}`}
+                          onClick={() => setLanguage(code)}
+                        >
+                          {LANGUAGE_META[code].nativeName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
 
               {inGame && onReplay ? (
@@ -769,7 +818,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }}
                 >
                   <RotateCcw size={20} strokeWidth={2.3} />
-                  <span>{lang === 'tr' ? 'Tekrar Oyna' : 'Replay'}</span>
+                  <span>{t(lang, 'replay')}</span>
                 </button>
               ) : onOpenHowToPlay ? (
                 <button
@@ -795,41 +844,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }}
                 >
                   <Palette size={20} strokeWidth={2.3} />
-                  <span>{lang === 'tr' ? 'Tema Değiştir' : 'Change Theme'}</span>
+                  <span>{t(lang, 'changeTheme')}</span>
                 </button>
               )}
             </div>
           </>
         ) : (
           <div className="settings-list">
-            {/* Language */}
+            {/* Language (5 Supported Languages) */}
             <div className="settings-group">
-              <div className="settings-row">
+              <div className="settings-lang-block">
                 <span className="settings-row__label">
                   <span className="settings-row__icon" aria-hidden="true">
                     <Globe size={16} />
                   </span>
                   <span>{t(lang, 'language')}</span>
                 </span>
-                <div className="settings-lang-toggle" role="radiogroup" aria-label={t(lang, 'language')}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={lang === 'tr'}
-                    className={`settings-lang-opt ${lang === 'tr' ? 'settings-lang-opt--active' : ''}`}
-                    onClick={() => setLanguage('tr')}
-                  >
-                    Türkçe
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={lang === 'en'}
-                    className={`settings-lang-opt ${lang === 'en' ? 'settings-lang-opt--active' : ''}`}
-                    onClick={() => setLanguage('en')}
-                  >
-                    English
-                  </button>
+                <div
+                  className="settings-lang-toggle"
+                  role="radiogroup"
+                  aria-label={t(lang, 'language')}
+                >
+                  {SUPPORTED_LANGUAGES.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      role="radio"
+                      lang={code}
+                      dir={LANGUAGE_META[code].dir}
+                      aria-checked={lang === code}
+                      data-lang={code}
+                      className={`settings-lang-opt ${lang === code ? 'settings-lang-opt--active' : ''}`}
+                      onClick={() => setLanguage(code)}
+                    >
+                      {LANGUAGE_META[code].nativeName}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -856,7 +906,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() => handleSelectSoundPack(pack.id)}
                       >
                         <span aria-hidden="true">{pack.emoji}</span>
-                        <span>{lang === 'tr' ? pack.labelTr : pack.labelEn}</span>
+                        <span>{t(lang, `soundPack_${pack.id}`)}</span>
                       </button>
                     );
                   })}
@@ -866,7 +916,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {settings.sfxEnabled && (
                 <div className="settings-slider-row">
                   <span className="settings-slider-label">
-                    {lang === 'tr' ? 'Efekt Ses Seviyesi' : 'SFX Volume'}
+                    {t(lang, 'sfxVolume')}
                   </span>
                   <input
                     type="range"
@@ -888,7 +938,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {settings.musicEnabled && (
                 <div className="settings-slider-row">
                   <span className="settings-slider-label">
-                    {lang === 'tr' ? 'Müzik Seviyesi' : 'Music Volume'}
+                    {t(lang, 'musicVolume')}
                   </span>
                   <input
                     type="range"

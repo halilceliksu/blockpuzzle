@@ -280,18 +280,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const isNewRecord = score > 0 && score >= bestScore;
   const headline = isBlitzTimeout
     ? t(language, 'blitzTimeUp')
-    : language === 'tr'
-      ? 'Yer Kalmadı!'
-      : 'Out of Space!';
+    : t(language, 'outOfSpace');
 
   const returnHint =
     mode === 'level'
-      ? language === 'tr'
-        ? 'Haritaya geçiliyor…'
-        : 'Returning to map…'
-      : language === 'tr'
-        ? 'Ana ekrana geçiliyor…'
-        : 'Returning home…';
+      ? t(language, 'returningToMap')
+      : t(language, 'returningHome');
 
   return (
     <div

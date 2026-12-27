@@ -3,7 +3,7 @@
 Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşünceli→gülümseyen meyve ve gözlü bomba karakterli, Block Blast! akıcılığında ve mekansal Ahşap-Seramik akustikli yeni nesil blok bulmaca oyunu (React 19 + TypeScript + Vite + Capacitor Android).
 
 - **Paket Adı (Application ID)**: `com.blockboom.puzzle`
-- **Sürüm**: `v1.2.0` (`versionCode 3`)
+- **Sürüm**: `v1.3.0` (`versionCode 4`)
 
 ## Öne Çıkan Özellikler
 - **500 Mimari Mozaik Dünya · 15.000 Bölüm**: Şirin Ev (1–30 · rahat) korundu; Deniz Feneri (31–60) ve sonraki dünyalarda 3 dönüşümlü bölüm tipi (**Meyve Kurtarma**, **Renk Tamamlama** ve **2/3'ü Dolu Farklı Tonlu Başlangıç Taşlarını Temizle**) + **Ahşap & Seramik Atölyesi** dahil 25 yapı şablonu.
@@ -17,8 +17,9 @@ Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşüncel
 - **Mekansal Ahşap-Seramik Akustik Sentez**: Ahşap & Seramik Atölyesi dünyalarında ve her 4 bölümde bir devreye giren `glazed_ceramic` ses paketi, ±0.65 sütun stereo panlama, 38 ms avlu yansıması ve sıcak ceviz-seramik yüzey.
 - **Sade Tek Tuşlu Ana Ekran & Uygulama İçi Güncelleme**: Sadece logo, tek büyük Oynat (`▶`) düğmesi, Ayarlar ve yalnızca yeni sürüm çıktığında görünen Google Play In-App Update (`Güncelle`) düğmesi (güncellenince otomatik kaybolur).
 - **3'lü Belirgin 3D Destek Çubuğu & Akıllı Kurtarma Nabzı**: Döndür, Çekiç ve Karıştır; hamle tıkandığında tam gereken düğme nabız gibi büyüyüp küçülerek dikkat çeker.
-- **Aile Dostu & İslami Değerlere Uygun**: Çevrimdışı çalışma, varsayılan kapalı arka plan müziği, 6 dingin mat tema ve Türkçe/İngilizce tam dil desteği.
-- **Kapsamlı Doğrulama**: 10 test dosyasında **264 otomatik test** ve 500 oyunluk Monte Carlo denge simülasyonu.
+- **5 Dil Desteği & Otomatik Cihaz Dili Tespiti (EN · DE · FR · AR RTL · TR)**: İlk açılışta sistem dili otomatik tespit edilir (desteklenmeyen dillerde varsayılan **İngilizce**). Arapça'da yerel **RTL** arayüz ve koordinatları koruyan **LTR** oyun tahtası, 500 mimari dünyanın tamamı ve Ayarlar'da tek dokunuşlu 5'li dil seçici.
+- **Aile Dostu & İslami Değerlere Uygun**: Çevrimdışı çalışma, varsayılan kapalı arka plan müziği ve 6 dingin mat tema.
+- **Kapsamlı Doğrulama**: 11 test dosyasında **272 otomatik test** ve 500 oyunluk Monte Carlo denge simülasyonu.
 
 ## Komutlar
 
@@ -26,7 +27,7 @@ Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşüncel
 npm install
 npm run dev          # Geliştirme sunucusu (http://localhost:5173)
 npm run typecheck    # TypeScript tip kontrolü
-npm test             # 264 birim + 500-oyunluk denge testi
+npm test             # 272 birim + 500-oyunluk denge testi
 npm run build        # Üretim web derlemesi
 npx cap sync android # Android web varlıklarını eşitle
 ```
@@ -43,10 +44,11 @@ cd android
 .\gradlew.bat bundleRelease
 ```
 
-Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/block-boom-v1.2.0-release.aab`).
+Çıktı: `android/app/build/outputs/bundle/release/app-release.aab` (kopya: `release/block-boom-v1.3.0-release.aab`).
 
 ## Sürüm Notları (Tüm 86 Resmi Google Play Locale'i)
-- [RELEASE_NOTES_v1.2.0.md](./RELEASE_NOTES_v1.2.0.md) (`v1.2.0` · `versionCode 3` · Tüm 86 resmi Google Play Console locale'i için hazır `<locale>...</locale>` sürüm notları)
+- [RELEASE_NOTES_v1.3.0.md](./RELEASE_NOTES_v1.3.0.md) (`v1.3.0` · `versionCode 4` · Tüm 86 resmi Google Play Console locale'i için hazır `<locale>...</locale>` sürüm notları)
+- [RELEASE_NOTES_v1.2.0.md](./RELEASE_NOTES_v1.2.0.md) (`v1.2.0` · `versionCode 3` arşivi)
 - [RELEASE_NOTES_v1.1.0.md](./RELEASE_NOTES_v1.1.0.md) (`v1.1.0` · `versionCode 2` arşivi)
 - [RELEASE_NOTES_v1.0.0.md](./RELEASE_NOTES_v1.0.0.md) (`v1.0.0` · `versionCode 1` arşivi)
 

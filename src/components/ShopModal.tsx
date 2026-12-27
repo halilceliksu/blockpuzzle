@@ -41,40 +41,19 @@ type ShopTab = 'boosters' | 'themes';
 
 const BOOSTER_ITEMS: Array<{
   type: BoosterType;
-  titleTr: string;
-  titleEn: string;
+  titleKey:
+    | 'shopBooster_hammer'
+    | 'shopBooster_shuffle'
+    | 'shopBooster_bomb'
+    | 'shopBooster_undo'
+    | 'shopBooster_rotate';
   descKey: 'hammerDesc' | 'shuffleDesc' | 'bombDesc' | 'undoDesc' | 'rotateDesc';
 }> = [
-  {
-    type: 'hammer',
-    titleTr: 'Altın Çekiç',
-    titleEn: 'Golden Hammer',
-    descKey: 'hammerDesc',
-  },
-  {
-    type: 'shuffle',
-    titleTr: 'Karıştır',
-    titleEn: 'Shuffle',
-    descKey: 'shuffleDesc',
-  },
-  {
-    type: 'bomb',
-    titleTr: '3×3 Yıldız Temizleyici',
-    titleEn: '3×3 Star Clear',
-    descKey: 'bombDesc',
-  },
-  {
-    type: 'undo',
-    titleTr: 'Geri Al',
-    titleEn: 'Undo',
-    descKey: 'undoDesc',
-  },
-  {
-    type: 'rotate',
-    titleTr: 'Döndür',
-    titleEn: 'Rotate',
-    descKey: 'rotateDesc',
-  },
+  { type: 'hammer', titleKey: 'shopBooster_hammer', descKey: 'hammerDesc' },
+  { type: 'shuffle', titleKey: 'shopBooster_shuffle', descKey: 'shuffleDesc' },
+  { type: 'bomb', titleKey: 'shopBooster_bomb', descKey: 'bombDesc' },
+  { type: 'undo', titleKey: 'shopBooster_undo', descKey: 'undoDesc' },
+  { type: 'rotate', titleKey: 'shopBooster_rotate', descKey: 'rotateDesc' },
 ];
 
 const BoosterIcon: React.FC<{ type: BoosterType }> = ({ type }) => {
@@ -340,7 +319,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     <div style={{ minWidth: 0 }}>
                       <div className="shop-booster-head">
                         <span className="shop-booster-name">
-                          {lang === 'tr' ? item.titleTr : item.titleEn}
+                          {t(lang, item.titleKey)}
                         </span>
                         <span className="shop-owned-pill">
                           {t(lang, 'owned')}: {owned}
@@ -399,8 +378,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               const isUnlocked = profile.unlockedThemes.includes(theme.id);
               const isEquipped = profile.settings.activeTheme === theme.id;
               const canAfford = profile.gold >= theme.priceGold;
-              const themeName = lang === 'tr' ? theme.nameTr : theme.nameEn;
-              const themeDesc = lang === 'tr' ? theme.descTr : theme.descEn;
+              const themeName = t(lang, `theme_${theme.id}`);
+              const themeDesc = t(lang, `themeDesc_${theme.id}`);
 
               return (
                 <div

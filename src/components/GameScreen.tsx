@@ -18,6 +18,7 @@ import { haptics } from '../audio/haptics';
 import { soundEngine } from '../audio/soundEngine';
 import { formatNumber, t } from '../data/i18n';
 import { isWoodCeramicLevel } from '../data/levelAtmospheres';
+import { getWorldForLevel, getWorldLocalizedName } from '../data/worldCatalog';
 import {
   BLITZ_MODE_CONFIG,
   getDailyPuzzleConfig,
@@ -1243,9 +1244,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
         const formattedScore = formatNumber(language, nextState.score);
         announce(
-          language === 'tr'
-            ? `${t(language, 'victoryTitle')} Skor: ${formattedScore}. ${nextState.starsEarned} yıldız.`
-            : `${t(language, 'victoryTitle')} Score: ${formattedScore}. ${nextState.starsEarned} stars.`,
+          t(language, 'announceVictory', {
+            title: t(language, 'victoryTitle'),
+            score: formattedScore,
+            stars: nextState.starsEarned,
+          }),
         );
 
         if (nextState.mode === 'daily' && resolvedDailyDateKey && onRecordDailyVictory) {
@@ -1736,9 +1739,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         if (!shouldShowBanner && scoreAnchor && result.linesCleared > 0 && result.pointsEarned > 0) {
           const comboSubtext =
             activeCombo >= 2
-              ? language === 'tr'
-                ? `KOMBO ×${activeCombo}`
-                : `COMBO ×${activeCombo}`
+              ? t(language, 'comboBadge', { count: activeCombo })
               : undefined;
           vfxEngine.emitFloatingText({
             pos: scoreAnchor,
@@ -1817,27 +1818,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           let tier: ComboCalloutData['tier'] = 'great';
 
           if (result.allClearBonus) {
-            title = language === 'tr' ? 'Tertemiz!' : 'All Clear!';
+            title = t(language, 'blastAllClear');
             tier = 'allclear';
           } else if (result.linesCleared >= 4 || activeCombo >= 6) {
-            title = language === 'tr' ? 'Efsane!' : 'Unbelievable!';
+            title = t(language, 'blastUnbelievable');
             tier = 'legendary';
           } else if (result.linesCleared === 3 || activeCombo >= 4) {
-            title = language === 'tr' ? 'Muhteşem!' : 'Amazing!';
+            title = t(language, 'blastAmazing');
             tier = 'epic';
           } else if (result.linesCleared === 2) {
-            title = language === 'tr' ? 'Harika!' : 'Great!';
+            title = t(language, 'blastGreat');
             tier = 'great';
           } else {
-            title = language === 'tr' ? 'Süper!' : 'Good!';
+            title = t(language, 'blastGood');
             tier = 'good';
           }
 
           if (activeCombo >= 2) {
-            subtitle =
-              language === 'tr'
-                ? `KOMBO ×${activeCombo}`
-                : `COMBO ×${activeCombo}`;
+            subtitle = t(language, 'comboBadge', { count: activeCombo });
           }
 
           setCallout({
@@ -1854,16 +1852,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           const parts: string[] = [];
           if (result.linesCleared > 0) {
             parts.push(
-              language === 'tr'
-                ? `${result.linesCleared} temizlik, +${formatNumber(language, result.pointsEarned)} puan.`
-                : `${result.linesCleared} cleared, +${formatNumber(language, result.pointsEarned)} points.`,
+              t(language, 'announceClear', {
+                lines: result.linesCleared,
+                points: formatNumber(language, result.pointsEarned),
+              }),
             );
           }
           if (result.collectedGems.length > 0) {
             parts.push(
-              language === 'tr'
-                ? `${result.collectedGems.length} meyve toplandı.`
-                : `${result.collectedGems.length} fruits collected.`,
+              t(language, 'announceFruits', {
+                count: result.collectedGems.length,
+              }),
             );
           }
           if (result.feverTriggered) {
@@ -2871,9 +2870,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   const levelHintText =
     mode === 'level' && level && level.id <= 3 && !hintDismissed
-      ? language === 'tr'
-        ? level.hintTr
-        : level.hintEn
+      ? t(language, 'onboardingStep1')
       : undefined;
 
   const unplaceablePieces = useMemo(
@@ -3090,18 +3087,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         >
           <span className="game-screen-ribbon__lead">
             <AlertTriangle size={14} strokeWidth={2.4} />
-            <span>
-              {language === 'tr'
-                ? 'Hamle kalmadı! Alttaki güçlendiriciyi kullan'
-                : 'No moves left! Use the glowing booster'}
-            </span>
+            <span>{t(language, 'rescueNoMoves')}</span>
           </span>
           <button
             type="button"
             className="game-screen-ribbon__cancel"
             onClick={handleGiveUpFromRescue}
           >
-            <span>{language === 'tr' ? 'Bitir' : 'End'}</span>
+            <span>{t(language, 'rescueEndRun')}</span>
           </button>
         </div>
       ) : null}
@@ -3129,6 +3122,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         boardPurgeColor={level?.boardPurgeColor ?? null}
         colorblindMode={settings.colorblindMode}
         reducedMotion={settings.reducedMotion}
+        boardAriaLabel={t(language, 'gameBoard')}
         shakeTier={shakeState.tier}
         shakeKey={shakeState.key}
         onCellHover={drag.handleBoardCellHover}
@@ -3223,6 +3217,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       {drag.draggingPiece && drag.floatingPos && (
         <div
           ref={drag.floatingPieceRef}
+          dir="ltr"
           aria-hidden="true"
           data-testid="aurelia-floating-piece"
           style={{
@@ -3266,13 +3261,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               </h2>
               <p className="pause-modal__meta">
                 {mode === 'level' && level
-                  ? `${t(language, 'levelNumber', { level: level.id })} — ${
-                      language === 'tr' ? level.nameTr : level.nameEn
-                    }`
-                  : mode === 'daily' && level
-                    ? language === 'tr'
-                      ? level.nameTr
-                      : level.nameEn
+                  ? `${t(language, 'levelNumber', { level: level.id })} — ${getWorldLocalizedName(
+                      getWorldForLevel(level.id),
+                      language,
+                    )}`
+                  : mode === 'daily'
+                    ? t(language, 'dailyChallenge')
                     : mode === 'subgrid'
                       ? t(language, 'subgridMode')
                       : mode === 'blitz'
@@ -3302,11 +3296,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 <div className="pause-restart-confirm" role="alert">
                   <div className="pause-restart-confirm__text">
                     <AlertTriangle size={17} color="#ff7a8f" style={{ flexShrink: 0 }} />
-                    <span>
-                      {language === 'tr'
-                        ? 'Mevcut seri ve ilerlemen sıfırlanacak. Yeniden başlatmak istediğine emin misin?'
-                        : 'Your active streak and board progress will be reset. Restart this run?'}
-                    </span>
+                    <span>{t(language, 'pauseRestartWarning')}</span>
                   </div>
                   <div className="pause-restart-confirm__row">
                     <button

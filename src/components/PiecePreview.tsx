@@ -43,6 +43,7 @@ export const PiecePreview: React.FC<PiecePreviewProps> = React.memo(function Pie
 
   return (
     <div
+      dir="ltr"
       className={classes}
       style={gridStyle}
       data-piece-shape={piece.shapeId}

@@ -300,9 +300,10 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
   return (
     <div
       ref={setCombinedRef}
+      dir="ltr"
       className="zen-tray"
       role="region"
-      aria-label="Piece Tray"
+      aria-label={t(language, 'pieceTray')}
       data-testid="aurelia-piece-tray"
     >
       <ZenTrayStaticStyles />

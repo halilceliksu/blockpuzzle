@@ -5,6 +5,7 @@ import {
   ROYAL_BUNDLE_CONTENTS,
   ROYAL_BUNDLE_PRICE,
 } from '../data/achievements';
+import { detectDeviceLanguage, SUPPORTED_LANGUAGES } from '../data/i18n';
 import { TOTAL_LEVELS } from '../data/worldCatalog';
 import type {
   BoosterType,
@@ -53,7 +54,9 @@ const VALID_THEMES: ReadonlySet<ThemeId> = new Set<ThemeId>([
   'warm_walnut',
 ]);
 
-const VALID_LANGUAGES: ReadonlySet<Language> = new Set<Language>(['tr', 'en']);
+const VALID_LANGUAGES: ReadonlySet<Language> = new Set<Language>(
+  SUPPORTED_LANGUAGES
+);
 
 const VALID_SOUND_PACKS: ReadonlySet<SoundPackId> = new Set<SoundPackId>([
   'crystal_harp',
@@ -400,7 +403,7 @@ export function createDefaultProfile(): PlayerProfile {
     dailyStreak: 0,
     hasSeenOnboarding: false,
     settings: {
-      language: 'tr',
+      language: detectDeviceLanguage(),
       sfxEnabled: true,
       musicEnabled: true,
       sfxVolume: 0.75,
