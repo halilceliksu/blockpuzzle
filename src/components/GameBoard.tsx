@@ -533,10 +533,11 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
           iceLayers={cell.iceLayers}
           locked={cell.locked}
           isClearPreview={isInClearLane}
+          clearPreviewColor={isInClearLane ? resolvedPreviewColor : null}
           isJustPlaced={isJustPlaced}
           preserveColorFace={preserveCellColor}
           colorblindMode={colorblindMode}
-          phaseDelaySec={-(((row * 7 + col * 11) % 13) * 0.31)}
+          phaseDelaySec={-(((row * 7 + col * 11) % 9) * 0.24)}
         />
       )}
 

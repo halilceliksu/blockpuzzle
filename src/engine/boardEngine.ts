@@ -200,6 +200,9 @@ function createUndoSnapshot(state: GameState): UndoSnapshot {
     moves: state.moves,
     streak: state.streak,
     maxStreak: state.maxStreak,
+    comboChain: state.comboChain ?? 0,
+    comboGraceMoves: state.comboGraceMoves ?? 0,
+    maxComboChain: state.maxComboChain ?? 0,
     totalLinesCleared: state.totalLinesCleared,
     goals: state.goals.map((goal) => ({ ...goal })),
     collectedGems: { ...state.collectedGems },
@@ -913,6 +916,9 @@ export function undoLastMove(state: GameState): {
       moves: snapshot.moves,
       streak: snapshot.streak,
       maxStreak: snapshot.maxStreak,
+      comboChain: snapshot.comboChain ?? 0,
+      comboGraceMoves: snapshot.comboGraceMoves ?? 0,
+      maxComboChain: snapshot.maxComboChain ?? 0,
       totalLinesCleared: snapshot.totalLinesCleared,
       goals: snapshot.goals.map((goal) => ({ ...goal })),
       collectedGems: { ...snapshot.collectedGems },
@@ -1294,6 +1300,9 @@ export function createInitialGameState(params: {
     moves: 0,
     streak: 0,
     maxStreak: 0,
+    comboChain: 0,
+    comboGraceMoves: 0,
+    maxComboChain: 0,
     totalLinesCleared: 0,
     goals,
     collectedGems: createEmptyGemCounts(),
@@ -1350,6 +1359,8 @@ export function applyPlacement(
     pointsEarned: 0,
     comboMultiplier: 1,
     streakCount: state.streak,
+    comboChain: state.comboChain ?? 0,
+    comboGraceMoves: state.comboGraceMoves ?? 0,
     allClearBonus: false,
     trayRefilled: false,
     nextStatus: state.status,
@@ -1627,6 +1638,23 @@ export function applyPlacement(
   const allClearBonus = linesCleared > 0 && isBoardCompletelyEmpty(nextGrid);
   const nextStreak = linesCleared > 0 ? state.streak + 1 : 0;
   const nextMaxStreak = Math.max(state.maxStreak, nextStreak);
+  // Block Blast forgiving 3-move combo window: stays alive across up to 3 placements
+  // (a full tray cycle) as long as at least 1 line is cleared before grace hits 0.
+  const prevComboChain = state.comboChain ?? 0;
+  const prevComboGrace = state.comboGraceMoves ?? 0;
+  const nextComboChain =
+    linesCleared > 0
+      ? prevComboChain + 1
+      : prevComboGrace > 1
+        ? prevComboChain
+        : 0;
+  const nextComboGraceMoves =
+    linesCleared > 0
+      ? 3
+      : prevComboGrace > 1
+        ? prevComboGrace - 1
+        : 0;
+  const nextMaxComboChain = Math.max(state.maxComboChain ?? 0, nextComboChain);
   const hasMultiplier2x = specialTriggers.some((t) => t.type === 'multiplier2x');
 
   const clutchEmptyCutoff = Math.min(
@@ -1792,6 +1820,8 @@ export function applyPlacement(
     pointsEarned,
     comboMultiplier,
     streakCount: nextStreak,
+    comboChain: nextComboChain,
+    comboGraceMoves: nextComboGraceMoves,
     allClearBonus,
     trayRefilled,
     nextStatus,
@@ -1811,6 +1841,9 @@ export function applyPlacement(
     moves: nextMoves,
     streak: nextStreak,
     maxStreak: nextMaxStreak,
+    comboChain: nextComboChain,
+    comboGraceMoves: nextComboGraceMoves,
+    maxComboChain: nextMaxComboChain,
     totalLinesCleared: nextTotalLinesCleared,
     goals: nextGoals,
     collectedGems: nextCollectedGems,

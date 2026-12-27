@@ -5,6 +5,7 @@ import {
   ROYAL_BUNDLE_CONTENTS,
   ROYAL_BUNDLE_PRICE,
 } from '../data/achievements';
+import { TOTAL_LEVELS } from '../data/worldCatalog';
 import type {
   BoosterType,
   DailyQuest,
@@ -24,7 +25,7 @@ import type {
 export const STORAGE_KEY = 'aurelia_block_puzzle_profile_v1';
 export const CURRENT_SCHEMA_VERSION = 2;
 
-const DEFAULT_TOTAL_LEVELS = 120;
+const DEFAULT_TOTAL_LEVELS = TOTAL_LEVELS;
 const MAX_CHAPTER_CHESTS = 10;
 const HALL_OF_FAME_MAX_ENTRIES = 5;
 const STORAGE_PROBE_KEY = '__aurelia_storage_probe__';
@@ -58,6 +59,7 @@ const VALID_SOUND_PACKS: ReadonlySet<SoundPackId> = new Set<SoundPackId>([
   'crystal_harp',
   'artisan_wood',
   'celestial_synth',
+  'glazed_ceramic',
 ]);
 
 const VALID_GAME_MODES: ReadonlySet<GameMode> = new Set<GameMode>([
@@ -400,9 +402,9 @@ export function createDefaultProfile(): PlayerProfile {
     settings: {
       language: 'tr',
       sfxEnabled: true,
-      musicEnabled: false,
+      musicEnabled: true,
       sfxVolume: 0.75,
-      musicVolume: 0.35,
+      musicVolume: 0.45,
       hapticsEnabled: true,
       reducedMotion: false,
       colorblindMode: false,

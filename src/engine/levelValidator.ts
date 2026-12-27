@@ -2,7 +2,7 @@ import { CHAPTERS } from '../data/chapters';
 import {
   ENDLESS_STARTER_CONSTELLATIONS,
   getDailyPuzzleConfig,
-  LEVELS,
+  getLevelById,
   SUBGRID_STARTER_CONSTELLATIONS,
   TOTAL_LEVELS,
 } from '../data/levels';
@@ -823,7 +823,7 @@ function buildCalendarDateKeys(year: number): string[] {
 
 /**
  * Comprehensive integrity audit across every game mode:
- * - All campaign levels (TOTAL_LEVELS = 120, full 8x8 100% playable) + bilingual strategic hints (hintTr & hintEn)
+ * - All campaign levels (TOTAL_LEVELS = 15,000 across 500 structures, full 8x8 100% playable) + bilingual strategic hints (hintTr & hintEn)
  * - Full calendar year (365/366 days) of Daily Puzzle configs
  * - All 6 Endless/Blitz starter constellations (8x8)
  * - All 3 Royal Blockudoku starter constellations (9x9 with 3x3 subgrid checks)
@@ -831,11 +831,24 @@ function buildCalendarDateKeys(year: number): string[] {
 export function validateAllModes(sampleYear = 2026): AllModesValidationReport {
   const errors: string[] = [];
 
-  // 1. Campaign levels + tailored TR & EN hints
-  const campaignValidation = validateAllLevels(LEVELS);
+  // 1. All 15,000 campaign levels + tailored TR & EN hints (streamed via getLevelById)
+  const campaignResults: LevelValidationResult[] = [];
   const missingHintLevelIds: number[] = [];
+  let allCampaignValid = true;
 
-  for (const level of LEVELS) {
+  for (let id = 1; id <= TOTAL_LEVELS; id += 1) {
+    const level = getLevelById(id);
+    if (!level) {
+      allCampaignValid = false;
+      errors.push(`Level ${id}: missing from getLevelById.`);
+      continue;
+    }
+    const res = validateLevelConfig(level);
+    campaignResults.push(res);
+    if (!res.valid) {
+      allCampaignValid = false;
+      errors.push(...res.errors);
+    }
     const hasHintTr = typeof level.hintTr === 'string' && level.hintTr.trim().length > 0;
     const hasHintEn = typeof level.hintEn === 'string' && level.hintEn.trim().length > 0;
     if (!hasHintTr || !hasHintEn) {
@@ -844,11 +857,10 @@ export function validateAllModes(sampleYear = 2026): AllModesValidationReport {
     }
   }
 
-  for (const res of campaignValidation.results) {
-    if (!res.valid) {
-      errors.push(...res.errors);
-    }
-  }
+  const campaignValidation = {
+    allValid: allCampaignValid && campaignResults.length === TOTAL_LEVELS,
+    results: campaignResults,
+  };
 
   const campaignAllValid = campaignValidation.allValid && missingHintLevelIds.length === 0;
 
@@ -956,12 +968,12 @@ const MAX_CAMPAIGN_PAR_MOVES = 35;
 
 /**
  * Audits campaign-wide economy, boss pacing, 100%-playable adult 8x8 grid uniformity,
- * limited-space density, parMoves calibration, and bilingual copy uniqueness across all TOTAL_LEVELS (120):
+ * limited-space density, parMoves calibration, and bilingual copy uniqueness across all TOTAL_LEVELS (15,000):
  * - Zero blocked/unusable squares on any level (`allSquaresPlayable === true`)
  * - All campaign levels use the full adult 8x8 grid (`boardSize === 8`, 64 playable squares)
  * - Balanced playable open space (`emptyCells <= 44`) on every level
  * - Monotonically increasing chapter average rewardGold (Ch1 < Ch2 < Ch3 < Ch4 < Ch5)
- * - Every 6th Boss Vault level (6, 12, ..., 120) marked `isBoss === true` with higher rewardGold than chapter non-boss average
+ * - Every 6th Boss Vault level (6, 12, ..., 15000) marked `isBoss === true` with higher rewardGold than chapter non-boss average
  * - All levels have valid integer parMoves in [2, 35] and unique TR/EN names & hints
  */
 export function auditCampaignProgression(): CampaignAuditReport {
@@ -969,82 +981,37 @@ export function auditCampaignProgression(): CampaignAuditReport {
   const sortedChapters = [...CHAPTERS].sort((a, b) => a.index - b.index);
   const chapterStats: ChapterProgressionStats[] = [];
 
-  if (LEVELS.length !== TOTAL_LEVELS) {
-    errors.push(`Expected LEVELS.length === TOTAL_LEVELS (${TOTAL_LEVELS}), got ${LEVELS.length}.`);
-  }
-
-  let bossesValid = true;
-  const actualBossIds = LEVELS.filter((level) => level.isBoss === true)
-    .map((level) => level.id)
-    .sort((a, b) => a - b);
-
-  if (
-    actualBossIds.length !== EXPECTED_BOSS_LEVEL_IDS.length ||
-    actualBossIds.some((id, idx) => id !== EXPECTED_BOSS_LEVEL_IDS[idx])
-  ) {
-    bossesValid = false;
-    errors.push(
-      `Expected boss level IDs [${EXPECTED_BOSS_LEVEL_IDS.join(', ')}], got [${actualBossIds.join(', ')}].`,
-    );
-  }
-
-  for (const chapter of sortedChapters) {
-    const chapterLevels = LEVELS.filter((level) => level.chapterId === chapter.id);
-    const totalGold = chapterLevels.reduce((sum, level) => sum + level.rewardGold, 0);
-    const avgRewardGold = chapterLevels.length > 0 ? totalGold / chapterLevels.length : 0;
-
-    const chapterBosses = chapterLevels.filter((level) => level.isBoss === true);
-    const bossLevel = chapterBosses[0];
-    const nonBossLevels = chapterLevels.filter((level) => !level.isBoss);
-    const nonBossTotalGold = nonBossLevels.reduce((sum, level) => sum + level.rewardGold, 0);
-    const nonBossAvgRewardGold =
-      nonBossLevels.length > 0 ? nonBossTotalGold / nonBossLevels.length : 0;
-
-    const bossLevelId = bossLevel?.id ?? -1;
-    const bossRewardGold = bossLevel?.rewardGold ?? 0;
-    const allBossesExceedAverage =
-      chapterBosses.length > 0 &&
-      chapterBosses.every((b) => b.rewardGold > nonBossAvgRewardGold);
-
-    if (chapterBosses.length === 0) {
-      bossesValid = false;
-      errors.push(`Chapter "${chapter.id}" is missing a Boss Vault level.`);
-    } else {
-      for (const b of chapterBosses) {
-        if (!(b.rewardGold > nonBossAvgRewardGold)) {
-          bossesValid = false;
-          errors.push(
-            `Boss Level ${b.id} rewardGold (${b.rewardGold}) must exceed chapter "${chapter.id}" non-boss average (${nonBossAvgRewardGold.toFixed(1)}).`,
-          );
-        }
-      }
+  const chapterAccum = new Map<
+    ChapterId,
+    {
+      totalGold: number;
+      count: number;
+      nonBossTotalGold: number;
+      nonBossCount: number;
+      firstBossId: number;
+      firstBossGold: number;
+      bossGolds: number[];
+      bossIds: number[];
     }
-
-    chapterStats.push({
-      chapterId: chapter.id,
-      chapterIndex: chapter.index,
-      avgRewardGold: Number(avgRewardGold.toFixed(2)),
-      nonBossAvgRewardGold: Number(nonBossAvgRewardGold.toFixed(2)),
-      bossLevelId,
-      bossRewardGold,
-      bossExceedsChapterAverage: allBossesExceedAverage,
+  >();
+  for (const ch of sortedChapters) {
+    chapterAccum.set(ch.id, {
+      totalGold: 0,
+      count: 0,
+      nonBossTotalGold: 0,
+      nonBossCount: 0,
+      firstBossId: -1,
+      firstBossGold: 0,
+      bossGolds: [],
+      bossIds: [],
     });
   }
 
-  let monotonicChapterGold = chapterStats.length === 5;
-  for (let i = 1; i < chapterStats.length; i += 1) {
-    if (!(chapterStats[i].avgRewardGold > chapterStats[i - 1].avgRewardGold)) {
-      monotonicChapterGold = false;
-      errors.push(
-        `Chapter ${chapterStats[i].chapterIndex} avgRewardGold (${chapterStats[i].avgRewardGold}) is not strictly greater than Chapter ${chapterStats[i - 1].chapterIndex} (${chapterStats[i - 1].avgRewardGold}).`,
-      );
-    }
-  }
-
-  let parMovesValid = LEVELS.length === TOTAL_LEVELS;
-  let allSquaresPlayable = LEVELS.length === TOTAL_LEVELS;
-  let uniformAdultGrid = LEVELS.length === TOTAL_LEVELS;
-  let limitedSpaceValid = LEVELS.length === TOTAL_LEVELS;
+  const actualBossIds: number[] = [];
+  let parMovesValid = true;
+  let allSquaresPlayable = true;
+  let uniformAdultGrid = true;
+  let limitedSpaceValid = true;
   const namesTr = new Set<string>();
   const namesEn = new Set<string>();
   const hintsTr = new Set<string>();
@@ -1053,8 +1020,37 @@ export function auditCampaignProgression(): CampaignAuditReport {
   let uniqueNamesEn = true;
   let uniqueHintsTr = true;
   let uniqueHintsEn = true;
+  let visitedCount = 0;
 
-  for (const level of LEVELS) {
+  for (let id = 1; id <= TOTAL_LEVELS; id += 1) {
+    const level = getLevelById(id);
+    if (!level) {
+      errors.push(`Level ${id}: missing from getLevelById.`);
+      continue;
+    }
+    visitedCount += 1;
+
+    const acc = chapterAccum.get(level.chapterId);
+    if (acc) {
+      acc.totalGold += level.rewardGold;
+      acc.count += 1;
+      if (level.isBoss) {
+        if (acc.firstBossId === -1) {
+          acc.firstBossId = level.id;
+          acc.firstBossGold = level.rewardGold;
+        }
+        acc.bossGolds.push(level.rewardGold);
+        acc.bossIds.push(level.id);
+      } else {
+        acc.nonBossTotalGold += level.rewardGold;
+        acc.nonBossCount += 1;
+      }
+    }
+
+    if (level.isBoss === true) {
+      actualBossIds.push(level.id);
+    }
+
     const blockedCount = level.blockedCells?.length ?? 0;
     if (blockedCount > 0) {
       allSquaresPlayable = false;
@@ -1119,6 +1115,66 @@ export function auditCampaignProgression(): CampaignAuditReport {
       errors.push(`Level ${level.id}: duplicate or empty hintEn.`);
     }
     hintsEn.add(hEn);
+  }
+
+  if (visitedCount !== TOTAL_LEVELS) {
+    errors.push(`Expected ${TOTAL_LEVELS} campaign levels, visited ${visitedCount}.`);
+  }
+
+  let bossesValid = true;
+  if (
+    actualBossIds.length !== EXPECTED_BOSS_LEVEL_IDS.length ||
+    actualBossIds.some((id, idx) => id !== EXPECTED_BOSS_LEVEL_IDS[idx])
+  ) {
+    bossesValid = false;
+    errors.push(
+      `Expected ${EXPECTED_BOSS_LEVEL_IDS.length} boss level IDs, got ${actualBossIds.length}.`,
+    );
+  }
+
+  for (const chapter of sortedChapters) {
+    const acc = chapterAccum.get(chapter.id)!;
+    const avgRewardGold = acc.count > 0 ? acc.totalGold / acc.count : 0;
+    const nonBossAvgRewardGold =
+      acc.nonBossCount > 0 ? acc.nonBossTotalGold / acc.nonBossCount : 0;
+
+    const allBossesExceedAverage =
+      acc.bossGolds.length > 0 &&
+      acc.bossGolds.every((gold) => gold > nonBossAvgRewardGold);
+
+    if (acc.bossGolds.length === 0) {
+      bossesValid = false;
+      errors.push(`Chapter "${chapter.id}" is missing a Boss Vault level.`);
+    } else if (!allBossesExceedAverage) {
+      bossesValid = false;
+      for (let i = 0; i < acc.bossGolds.length; i += 1) {
+        if (!(acc.bossGolds[i] > nonBossAvgRewardGold)) {
+          errors.push(
+            `Boss Level ${acc.bossIds[i]} rewardGold (${acc.bossGolds[i]}) must exceed chapter "${chapter.id}" non-boss average (${nonBossAvgRewardGold.toFixed(1)}).`,
+          );
+        }
+      }
+    }
+
+    chapterStats.push({
+      chapterId: chapter.id,
+      chapterIndex: chapter.index,
+      avgRewardGold: Number(avgRewardGold.toFixed(2)),
+      nonBossAvgRewardGold: Number(nonBossAvgRewardGold.toFixed(2)),
+      bossLevelId: acc.firstBossId,
+      bossRewardGold: acc.firstBossGold,
+      bossExceedsChapterAverage: allBossesExceedAverage,
+    });
+  }
+
+  let monotonicChapterGold = chapterStats.length === 5;
+  for (let i = 1; i < chapterStats.length; i += 1) {
+    if (!(chapterStats[i].avgRewardGold > chapterStats[i - 1].avgRewardGold)) {
+      monotonicChapterGold = false;
+      errors.push(
+        `Chapter ${chapterStats[i].chapterIndex} avgRewardGold (${chapterStats[i].avgRewardGold}) is not strictly greater than Chapter ${chapterStats[i - 1].chapterIndex} (${chapterStats[i - 1].avgRewardGold}).`,
+      );
+    }
   }
 
   const passed =

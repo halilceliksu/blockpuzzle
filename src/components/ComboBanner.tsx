@@ -640,13 +640,13 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    maxWidth: 'min(92%, 440px)',
-    padding: hasCrest ? '12px 26px 14px' : '10px 22px 12px',
+    maxWidth: 'min(94%, 440px)',
+    padding: '4px 12px',
     borderRadius: '18px',
-    background: cfg.plaqueBg,
-    border: `1.5px solid ${cfg.borderColor}`,
-    boxShadow: cfg.outerShadow,
-    overflow: 'hidden',
+    background: 'transparent',
+    border: 'none',
+    boxShadow: 'none',
+    overflow: 'visible',
     willChange: reducedMotion ? 'auto' : 'transform, opacity',
     transform: reducedMotion ? `scale(${Math.min(cfg.scale, 1.12)})` : undefined,
     animation: reducedMotion
@@ -668,8 +668,9 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        paddingBottom: '10%',
         pointerEvents: 'none',
-        zIndex: 45,
+        zIndex: 75,
         overflow: 'visible',
         ...style,
       }}
@@ -743,7 +744,7 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
           </>
         )}
 
-        {/* Main celebratory gold plaque — keyed on callout.id for crisp rapid-fire replay */}
+        {/* Main borderless Block Blast floating glossy typography — keyed on callout.id */}
         <div
           key={`plaque-${callout.id}`}
           style={bannerStyle}
@@ -753,135 +754,114 @@ export const ComboBanner: React.FC<ComboBannerProps> = ({
             }
           }}
         >
-          {/* Inner gilt hairline frame */}
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: '3px',
-              borderRadius: '14px',
-              border: `1px solid ${cfg.innerFrameColor}`,
-              pointerEvents: 'none',
-            }}
-          />
-
-          {/* Metallic specular sheen sweep */}
-          {cfg.showSheen && !reducedMotion && (
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: '44%',
-                background:
-                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,248,220,0.34) 50%, rgba(255,255,255,0) 100%)',
-                pointerEvents: 'none',
-                animation: `aureliaComboSheen ${Math.round(cfg.durationMs * 0.85)}ms ease-in-out 120ms forwards`,
-              }}
-            />
-          )}
-
           {/* Bespoke tier crest emblem */}
           {hasCrest && (
             <TierCrestEmblem variant={cfg.crestVariant} gradientId={crestGradientId} />
           )}
 
-          {/* Optional eyebrow subtitle (e.g., SERİ x3) */}
+          {/* Optional eyebrow subtitle (e.g., KOMBO ×3) */}
           {callout.subtitle && (
             <div
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '6px',
                 marginBottom: '2px',
+                padding: '2px 11px',
+                borderRadius: '999px',
+                background: 'rgba(14, 18, 38, 0.78)',
+                border: `1.5px solid ${cfg.accentColor}`,
                 fontFamily: "var(--font-sans, 'Plus Jakarta Sans', sans-serif)",
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                letterSpacing: '0.2em',
+                fontSize: '0.72rem',
+                fontWeight: 900,
+                letterSpacing: '0.14em',
                 textTransform: 'uppercase',
-                color: cfg.accentColor,
-                textShadow: '0 1px 8px rgba(0, 0, 0, 0.7)',
+                color: '#fff6d6',
+                textShadow: '0 2px 4px rgba(0, 0, 0, 0.85)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.34)',
                 whiteSpace: 'nowrap',
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '14px',
-                  height: '1px',
-                  background: `linear-gradient(90deg, transparent, ${cfg.accentColor})`,
-                }}
-              />
               <span>{callout.subtitle}</span>
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '14px',
-                  height: '1px',
-                  background: `linear-gradient(90deg, ${cfg.accentColor}, transparent)`,
-                }}
-              />
             </div>
           )}
 
-          {/* Hero gold-gradient display title */}
+          {/* Hero Block Blast glossy outlined floating word */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '9px',
+              gap: '8px',
               maxWidth: '100%',
             }}
           >
             {cfg.showSideDiamonds && (
-              <DiamondOrnament color={cfg.accentColor} size={hasCrest ? 13 : 10} />
+              <DiamondOrnament color={cfg.accentColor} size={hasCrest ? 15 : 12} />
             )}
 
             <span
               style={{
-                fontFamily: "var(--font-display, 'Cinzel', Georgia, serif)",
-                fontSize: cfg.fontSize,
-                fontWeight: 800,
-                lineHeight: 1.12,
-                letterSpacing: cfg.letterSpacing,
+                position: 'relative',
+                display: 'inline-block',
+                fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)",
+                fontSize: `calc(${cfg.fontSize} * 1.48)`,
+                fontWeight: 900,
+                lineHeight: 1.06,
+                letterSpacing: '0.03em',
                 textAlign: 'center',
-                textTransform: 'uppercase',
-                backgroundImage: cfg.titleGradient,
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
-                filter: `drop-shadow(0 2px 10px ${cfg.titleGlow})`,
                 whiteSpace: 'nowrap',
               }}
             >
-              {callout.title}
+              {/* Back crisp cartoon outline layer (never eats into bright letter fill) */}
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  color: '#101630',
+                  WebkitTextStroke: '6px #101630',
+                  filter: `drop-shadow(0 4px 0 rgba(10, 14, 34, 0.96)) drop-shadow(0 8px 18px ${cfg.titleGlow})`,
+                }}
+              >
+                {callout.title}
+              </span>
+              {/* Front luminous glossy gradient fill layer */}
+              <span
+                style={{
+                  position: 'relative',
+                  backgroundImage: cfg.titleGradient,
+                  WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                {callout.title}
+              </span>
             </span>
 
             {cfg.showSideDiamonds && (
-              <DiamondOrnament color={cfg.accentColor} size={hasCrest ? 13 : 10} />
+              <DiamondOrnament color={cfg.accentColor} size={hasCrest ? 15 : 12} />
             )}
           </div>
 
-          {/* Gilded points pill */}
+          {/* Floating glossy points badge */}
           {callout.pointsText && (
             <div
               style={{
-                marginTop: '6px',
-                padding: '3px 13px',
+                marginTop: '4px',
+                padding: '2px 12px',
                 borderRadius: '999px',
-                background: cfg.pointsBg,
-                border: `1px solid ${cfg.pointsBorder}`,
-                fontFamily: "var(--font-mono, 'JetBrains Mono', ui-monospace, monospace)",
-                fontSize: hasCrest ? '0.94rem' : '0.82rem',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
+                background: 'rgba(15, 20, 42, 0.78)',
+                border: `1.5px solid ${cfg.pointsBorder}`,
+                fontFamily: "var(--font-sans, 'Plus Jakarta Sans', sans-serif)",
+                fontSize: hasCrest ? '0.98rem' : '0.86rem',
+                fontWeight: 900,
+                letterSpacing: '0.04em',
                 fontVariantNumeric: 'tabular-nums',
-                color: cfg.pointsColor,
-                textShadow: '0 1px 6px rgba(0, 0, 0, 0.65)',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                color: '#fff9e6',
+                textShadow: '0 2px 4px rgba(0, 0, 0, 0.75)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
               }}
             >
               {callout.pointsText}

@@ -1,7 +1,15 @@
 /* Block Boom — Offline-Ready PWA Service Worker */
 
-const CACHE_NAME = 'block-boom-v1';
-const PRECACHE_URLS = ['/', '/index.html', '/logo.png', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
+const CACHE_NAME = 'block-boom-v3';
+const PRECACHE_URLS = [
+  '/',
+  '/index.html',
+  '/logo.png',
+  '/icon.svg',
+  '/icon-192.png',
+  '/manifest.webmanifest',
+  '/audio/blockboom-bgm.mp3',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

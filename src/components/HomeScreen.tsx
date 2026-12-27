@@ -1,85 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import {
-  Calendar,
-  Check,
-  Coins,
-  Crown,
-  Gamepad2,
-  Gift,
-  Grid3X3,
-  Infinity as InfinityIcon,
-  MapPin,
-  Medal,
+  ArrowDownToLine,
   Play,
-  RotateCcw,
-  ScrollText,
+  RefreshCw,
   Settings,
-  ShoppingBag,
-  Sparkles,
-  Star,
-  Timer,
-  Trash2,
-  Trophy,
-  X,
 } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
-import {
-  ACHIEVEMENTS,
-  DAILY_REWARD_SCHEDULE,
-  type CrownRankProgress,
-} from '../data/achievements';
-import { formatNumber, t } from '../data/i18n';
-import {
-  getDailyThemeInfo,
-  TOTAL_LEVELS,
-} from '../data/levels';
-import {
-  getTodayDateKey,
-  type ProfileHeadlineStats,
-  type WinStreakBonus,
-} from '../store/storage';
-import type {
-  BoosterType,
-  DailyQuest,
-  GameMode,
-  PlayerProfile,
-} from '../types/game';
-import { vfxEngine } from '../vfx/vfxEngine';
-import { GemIcon } from './GemIcon';
-
-export interface DailyClaimOutcome {
-  claimed: boolean;
-  rewardGold: number;
-  booster?: BoosterType;
-  boosterCount?: number;
-}
+import { t } from '../data/i18n';
+import type { PlayerProfile } from '../types/game';
+import type { AppUpdateStatus } from '../utils/appUpdate';
 
 export interface HomeScreenProps {
   profile: PlayerProfile;
-  crownRank: CrownRankProgress;
-  headlineStats: ProfileHeadlineStats;
-  storageAvailable: boolean;
-  winStreakBonus: WinStreakBonus;
-  dailyQuests: DailyQuest[];
-  onContinueLevel: (levelId: number) => void;
-  onResumeSavedSession: () => void;
-  onDiscardSavedSession: () => void;
-  onOpenMap: () => void;
-  onPlayDaily: (dateKey: string) => void;
-  onOpenDailyCalendar: () => void;
-  onPlaySubgrid: () => void;
-  onPlayBlitz: () => void;
-  onPlayEndless: () => void;
-  onClaimDaily: () => DailyClaimOutcome;
-  onClaimDailyQuest: (questId: string) => { rewardGold: number; xpEarned?: number };
-  onRerollDailyQuest: (questId: string) => { rerolled: boolean };
-  onOpenShop: () => void;
-  onOpenHallOfFame: () => void;
-  onOpenAchievements: () => void;
-  onOpenHowToPlay: () => void;
+  onPlay: () => void;
   onOpenSettings: () => void;
-  onToggleLanguage: () => void;
-  onToggleSound: () => void;
+  updateStatus?: AppUpdateStatus;
+  onTriggerUpdate?: () => void;
 }
 
 const ZEN_HOME_STYLES = `
@@ -89,12 +25,12 @@ const ZEN_HOME_STYLES = `
   max-width: 440px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: center;
+  gap: 44px;
 }
 
 .zen-home__gear {
@@ -133,78 +69,90 @@ const ZEN_HOME_STYLES = `
   transform: scale(0.92);
 }
 
-/* Original AURELIA Brand Hero */
+@keyframes aureliaUpdateSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.zen-home__update-btn {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  left: 18px;
+  z-index: 6;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #3ee076 0%, #17a84f 100%);
+  border: 1px solid rgba(215, 255, 224, 0.55);
+  box-shadow:
+    0 3px 0 #0e6f33,
+    0 8px 18px rgba(18, 130, 62, 0.34),
+    inset 0 1.5px 0 rgba(235, 255, 238, 0.65);
+  transition: transform 140ms ease, filter 150ms ease, opacity 150ms ease;
+}
+
+.zen-home__update-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.zen-home__update-btn:active:not(:disabled) {
+  transform: translateY(1.5px) scale(0.96);
+}
+
+.zen-home__update-btn:disabled {
+  opacity: 0.85;
+  cursor: wait;
+}
+
+.zen-home__update-btn--ready {
+  background: linear-gradient(180deg, #ffc43d 0%, #e58e0d 100%);
+  border-color: rgba(255, 245, 200, 0.65);
+  box-shadow:
+    0 3px 0 #a35e04,
+    0 8px 18px rgba(229, 142, 13, 0.36),
+    inset 0 1.5px 0 rgba(255, 246, 210, 0.72);
+}
+
+.zen-home__update-dot {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #f03551;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 5px rgba(240, 53, 81, 0.55);
+}
+
+.zen-home__update-spin {
+  animation: aureliaUpdateSpin 1.1s linear infinite;
+}
+
+/* Centerpiece Block Boom Hero Emblem */
 .zen-home__hero {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-top: 26px;
-  gap: 6px;
-}
-
-.zen-home__wordmark {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.65rem, 11.5vw, 3.45rem);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  line-height: 1.02;
-  background: linear-gradient(
-    180deg,
-    #fff4c4 0%,
-    #f4c24d 54%,
-    #cf8a1a 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 5px 12px rgba(18, 12, 26, 0.44));
-}
-
-[data-surface='matte'] .zen-home__wordmark {
-  background: linear-gradient(
-    180deg,
-    #fff4c4 0%,
-    #f4c24d 54%,
-    #cf8a1a 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 5px 12px rgba(18, 12, 26, 0.44));
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-home__wordmark {
-  background: linear-gradient(180deg, #f5b938 0%, #c87b0c 62%, #e8a422 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 8px rgba(154, 92, 12, 0.24));
-}
-
-.zen-home__kicker {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--accent-secondary);
-  opacity: 0.92;
-}
-
-[data-surface='matte'] .zen-home__kicker {
-  color: rgba(255, 246, 224, 0.9);
-  text-shadow: 0 1px 4px rgba(16, 10, 24, 0.34);
 }
 
 .zen-home__crest {
   position: relative;
-  width: clamp(196px, 54vw, 244px);
-  height: clamp(196px, 54vw, 244px);
-  margin-top: 2px;
+  width: clamp(216px, 60vw, 268px);
+  height: clamp(216px, 60vw, 268px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -216,7 +164,7 @@ const ZEN_HOME_STYLES = `
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 174, 62, 0.36) 0%,
+    rgba(255, 174, 62, 0.38) 0%,
     rgba(110, 146, 255, 0.2) 48%,
     transparent 74%
   );
@@ -233,447 +181,102 @@ const ZEN_HOME_STYLES = `
   animation: aureliaFloat 4.4s ease-in-out infinite;
 }
 
-/* Single crisp stat line matching reference text density */
-.zen-home__stat-line {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 2px;
-  font-family: var(--font-sans);
-  font-size: 1.02rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #fffaf2;
-  text-shadow: 0 2px 6px rgba(16, 10, 24, 0.42);
-}
-
-.zen-home__stat-num {
-  font-family: var(--font-mono);
-  font-size: 1.12rem;
-  color: #ffe28a;
-}
-
-[data-surface='matte'] .zen-home__stat-line {
-  color: #fffaf2;
-  text-shadow: 0 2px 6px rgba(16, 10, 24, 0.42);
-}
-
-[data-surface='matte'] .zen-home__stat-num {
-  color: #ffe28a;
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-home__stat-line {
-  color: #6e4507;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-home__stat-num {
-  color: #0b6f8c;
-}
-
-/* 3 Large Crisp Tactile Action Pills (exact reference proportion & clarity) */
-.zen-home__buttons {
-  width: 100%;
-  max-width: 292px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.zen-home__btn {
+/* Single Clean Tactile Play Icon Button */
+.zen-home__play-btn {
   position: relative;
-  width: 100%;
-  height: 58px;
-  padding: 0 22px;
-  border-radius: 16px;
-  display: grid;
-  grid-template-columns: 32px 1fr 32px;
-  align-items: center;
-  font-family: var(--font-sans);
-  font-size: 1.24rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #ffffff;
-  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 140ms ease, filter 150ms ease;
-}
-
-.zen-home__btn:hover {
-  filter: brightness(1.07);
-  transform: translateY(-2px);
-}
-
-.zen-home__btn:active {
-  transform: translateY(2px) scale(0.985);
-}
-
-.zen-home__btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.zen-home__btn-label {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.zen-home__btn--amber {
-  background: linear-gradient(180deg, #ffbe3b 0%, #e58e09 100%);
-  box-shadow:
-    0 5px 0 #9f5a00,
-    0 12px 24px rgba(229, 142, 9, 0.34),
-    inset 0 1.5px 0 rgba(255, 250, 224, 0.6);
-}
-
-.zen-home__btn--emerald {
-  background: linear-gradient(180deg, #27dca0 0%, #0ea877 100%);
-  box-shadow:
-    0 5px 0 #086e4d,
-    0 12px 24px rgba(14, 168, 119, 0.32),
-    inset 0 1.5px 0 rgba(214, 255, 240, 0.55);
-}
-
-.zen-home__btn--sapphire {
-  background: linear-gradient(180deg, #35c3f8 0%, #118ad8 100%);
-  box-shadow:
-    0 5px 0 #09568f,
-    0 12px 24px rgba(17, 138, 216, 0.34),
-    inset 0 1.5px 0 rgba(218, 244, 255, 0.58);
-}
-
-.zen-home__dot {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ff5f6d, #e0233a);
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--bg-deep);
-  box-shadow: 0 3px 10px rgba(224, 35, 58, 0.55);
-}
-
-.zen-home__dot--plain {
-  min-width: 16px;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-}
-
-/* Bottom 2 Circular Jewel Medallions (exact visual proportion) */
-.zen-home__medallions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 38px;
-  margin-top: 6px;
-  margin-bottom: 4px;
-}
-
-.zen-medallion {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: none;
-  padding: 0;
-  transition: transform 150ms ease;
-}
-
-.zen-medallion:hover {
-  transform: translateY(-2px) scale(1.04);
-}
-
-.zen-medallion:active {
-  transform: scale(0.94);
-}
-
-.zen-medallion__orb {
-  position: relative;
-  width: 64px;
-  height: 64px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffcb47 0%, #ea930c 100%);
+  border: 2px solid rgba(255, 248, 220, 0.72);
   box-shadow:
-    0 8px 20px rgba(48, 32, 64, 0.24),
-    inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    0 7px 0 #a35c00,
+    0 18px 36px rgba(234, 147, 12, 0.38),
+    inset 0 2px 0 rgba(255, 252, 232, 0.72);
+  transition: transform 140ms ease, filter 150ms ease, box-shadow 140ms ease;
 }
 
-.zen-medallion__orb--map {
-  background: radial-gradient(circle at 32% 28%, #6582cf 0%, #4e69b5 62%, #3b5399 100%);
+.zen-home__play-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-2px) scale(1.03);
 }
 
-.zen-medallion__orb--vault {
-  background: radial-gradient(circle at 32% 28%, #dc9434 0%, #bd7722 62%, #9b5814 100%);
+.zen-home__play-btn:active {
+  transform: translateY(4px) scale(0.96);
+  box-shadow:
+    0 3px 0 #a35c00,
+    0 8px 18px rgba(234, 147, 12, 0.32),
+    inset 0 2px 0 rgba(255, 252, 232, 0.65);
 }
 
-.zen-medallion__pill {
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgba(20, 16, 30, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #fffaf2;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(16, 10, 24, 0.32);
+.zen-home__play-icon {
+  margin-left: 6px;
+  filter: drop-shadow(0 2px 4px rgba(120, 62, 0, 0.32));
 }
 
-[data-surface='matte'] .zen-modes-row {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-[data-surface='matte'] .zen-modes-chip {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #fffaf2;
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-medallion__pill {
-  background: rgba(255, 254, 252, 0.94);
-  color: #2b2138;
-  border-color: rgba(184, 130, 32, 0.38);
-  box-shadow: 0 4px 12px rgba(48, 32, 64, 0.14);
-}
-
-/* Compact More Modes Sheet */
-.zen-modes-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.zen-modes-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 15px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  text-align: left;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 140ms ease;
-}
-
-.zen-modes-row:hover {
-  border-color: var(--border-gold);
-  background: rgba(242, 201, 107, 0.09);
-  transform: translateY(-1px);
-}
-
-.zen-modes-row__left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.zen-modes-row__title {
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.zen-modes-row__sub {
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-}
-
-.zen-modes-footer {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.zen-modes-chip {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 10px 6px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.zen-modes-chip:hover {
-  border-color: var(--border-gold);
-  color: var(--gold-bright);
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-modes-row {
-  background: rgba(44, 33, 58, 0.05);
-  border-color: rgba(44, 33, 58, 0.12);
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-modes-row:hover {
-  background: rgba(197, 143, 36, 0.12);
-  border-color: rgba(184, 130, 32, 0.48);
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-modes-chip {
-  background: rgba(44, 33, 58, 0.05);
-  border-color: rgba(44, 33, 58, 0.12);
-  color: var(--text-primary);
-}
-
-:is([data-theme='ivory_marble'], [data-surface='light']) .zen-modes-chip:hover {
-  background: rgba(197, 143, 36, 0.12);
-  border-color: rgba(184, 130, 32, 0.48);
-  color: var(--gold-deep, #8b5e10);
-}
-
-@media (max-height: 700px) {
+@media (max-height: 660px) {
   .zen-home {
-    gap: 8px;
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  }
-  .zen-home__hero {
-    margin-top: 14px;
+    gap: 28px;
   }
   .zen-home__crest {
-    width: 96px;
-    height: 96px;
+    width: 184px;
+    height: 184px;
   }
-  .zen-home__crest-svg {
-    width: 92px;
-    height: 92px;
-  }
-  .zen-home__btn {
-    height: 52px;
-    font-size: 1.12rem;
-  }
-  .zen-home__buttons {
-    gap: 11px;
-  }
-  .zen-medallion__orb {
-    width: 56px;
-    height: 56px;
+  .zen-home__play-btn {
+    width: 84px;
+    height: 84px;
   }
 }
 `;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   profile,
-  headlineStats,
-  dailyQuests,
-  onContinueLevel,
-  onResumeSavedSession,
-  onDiscardSavedSession,
-  onOpenMap,
-  onPlayDaily,
-  onOpenDailyCalendar,
-  onPlaySubgrid,
-  onPlayBlitz,
-  onPlayEndless,
-  onClaimDaily,
-  onClaimDailyQuest,
-  onOpenShop,
-  onOpenHallOfFame,
-  onOpenAchievements,
+  onPlay,
   onOpenSettings,
+  updateStatus,
+  onTriggerUpdate,
 }) => {
-  const [moreModesOpen, setMoreModesOpen] = useState(false);
-  const [dailyModalOpen, setDailyModalOpen] = useState(false);
-  const [recentDailyOutcome, setRecentDailyOutcome] =
-    useState<DailyClaimOutcome | null>(null);
-
   const lang = profile.settings.language;
-  const todayKey = useMemo(() => getTodayDateKey(), []);
-  const todayVault = useMemo(() => getDailyThemeInfo(todayKey), [todayKey]);
-
-  const currentLevelId = Math.min(
-    TOTAL_LEVELS,
-    Math.max(1, profile.highestUnlockedLevel),
-  );
-  const isDailyCompletedToday = (profile.completedDailyDates ?? []).includes(todayKey);
-  const canClaimDaily = headlineStats.unclaimedDailyChest;
-  const unclaimedQuestsCount = headlineStats.unclaimedQuests;
-  const unclaimedAchievementsCount = headlineStats.unclaimedAchievements;
-  const moreBadgeCount =
-    (isDailyCompletedToday ? 0 : 1) + unclaimedQuestsCount + unclaimedAchievementsCount;
-  const savedSession = profile.savedSession ?? null;
-
-  const totalVictories =
-    profile.stats.levelsCompleted + (profile.stats.dailyCompleted ?? 0);
-
-  const clickWrap = (cb: () => void) => {
-    soundEngine.playUiClick();
-    cb();
-  };
-
-  const handleOpenVault = () => {
-    soundEngine.playModalOpen();
-    if (canClaimDaily) {
-      setRecentDailyOutcome(null);
-      setDailyModalOpen(true);
-    } else {
-      onOpenShop();
-    }
-  };
-
-  const handleClaimDailyClick = () => {
-    const outcome = onClaimDaily();
-    if (outcome.claimed) {
-      setRecentDailyOutcome(outcome);
-      soundEngine.playUnlock();
-      vfxEngine.emitMilestoneBurst();
-    }
-  };
-
-  const nextClaimDay = (profile.dailyStreak % DAILY_REWARD_SCHEDULE.length) + 1;
-  const activeDayNumber = canClaimDaily
-    ? nextClaimDay
-    : ((Math.max(1, profile.dailyStreak) - 1) % DAILY_REWARD_SCHEDULE.length) + 1;
-
-  const getBoosterName = (booster: BoosterType): string => {
-    if (booster === 'hammer') return t(lang, 'boosterHammer');
-    if (booster === 'shuffle') return t(lang, 'boosterShuffle');
-    if (booster === 'bomb') return t(lang, 'boosterBomb');
-    if (booster === 'undo') return t(lang, 'boosterUndo');
-    return t(lang, 'boosterRotate');
-  };
-
-  const getSavedSessionLabel = (mode: GameMode, lvlId: number | null): string => {
-    if (mode === 'level' && lvlId !== null) {
-      return t(lang, 'levelNumber', { level: lvlId });
-    }
-    if (mode === 'daily') return t(lang, 'dailyChallenge');
-    if (mode === 'subgrid') return t(lang, 'subgridMode');
-    if (mode === 'blitz') return t(lang, 'blitzMode');
-    return t(lang, 'endlessMode');
-  };
+  const showUpdateButton = Boolean(updateStatus?.updateAvailable && onTriggerUpdate);
 
   return (
     <main className="zen-home">
       <style>{ZEN_HOME_STYLES}</style>
+
+      {/* Update Pill — strictly shown ONLY when a newer version is available; disappears automatically once updated */}
+      {showUpdateButton && updateStatus && onTriggerUpdate && (
+        <button
+          type="button"
+          className={`zen-home__update-btn${updateStatus.downloaded ? ' zen-home__update-btn--ready' : ''}`}
+          disabled={updateStatus.downloading}
+          onClick={() => {
+            soundEngine.playUiClick();
+            onTriggerUpdate();
+          }}
+          aria-label={t(lang, 'updateAvailableAria')}
+          data-testid="aurelia-home-update-btn"
+        >
+          {updateStatus.downloading ? (
+            <RefreshCw size={15} strokeWidth={2.6} className="zen-home__update-spin" aria-hidden="true" />
+          ) : (
+            <ArrowDownToLine size={15} strokeWidth={2.7} aria-hidden="true" />
+          )}
+          <span>
+            {updateStatus.downloaded
+              ? t(lang, 'restartToUpdateButton')
+              : updateStatus.downloading
+                ? t(lang, 'updatingButton')
+                : t(lang, 'updateButton')}
+          </span>
+          {!updateStatus.downloading && (
+            <span className="zen-home__update-dot" aria-hidden="true" />
+          )}
+        </button>
+      )}
 
       {/* Single Clean Top-Right Settings Gear */}
       <button
@@ -688,7 +291,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Block Boom Centerpiece Hero Emblem */}
       <section className="zen-home__hero" aria-label={t(lang, 'appTitle')}>
-        <h1 className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap' }}>
+        <h1
+          className="sr-only"
+          style={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+          }}
+        >
           {t(lang, 'appTitle')}
         </h1>
 
@@ -701,457 +314,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             draggable={false}
           />
         </div>
-
-        {/* Single Concise Metric Line */}
-        <div className="zen-home__stat-line">
-          {totalVictories > 0 ? (
-            <>
-              <span>{lang === 'tr' ? 'Zaferler' : 'Victories'}</span>
-              <span className="zen-home__stat-num">×{totalVictories}</span>
-            </>
-          ) : (
-            <>
-              <Star size={16} fill="var(--gold-primary)" color="var(--gold-primary)" />
-              <span>{lang === 'tr' ? 'Yıldızlar' : 'Stars'}</span>
-              <span className="zen-home__stat-num">
-                {headlineStats.totalStars}/{headlineStats.maxStars}
-              </span>
-            </>
-          )}
-        </div>
       </section>
 
-      {/* 3 Big Clean Tactile Buttons (Exact Text Density & Scale) */}
-      <section className="zen-home__buttons" aria-label={t(lang, 'playNow')}>
-        <button
-          type="button"
-          className="zen-home__btn zen-home__btn--amber"
-          onClick={() => clickWrap(() => onContinueLevel(currentLevelId))}
-        >
-          <span className="zen-home__btn-icon" aria-hidden="true">
-            <MapPin size={24} strokeWidth={2.5} />
-          </span>
-          <span className="zen-home__btn-label">
-            {lang === 'tr' ? `Seviye ${currentLevelId}` : `Level ${currentLevelId}`}
-          </span>
-          <span aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="zen-home__btn zen-home__btn--emerald"
-          onClick={() => clickWrap(onPlayEndless)}
-        >
-          {savedSession && (
-            <span
-              className="zen-home__dot zen-home__dot--plain"
-              aria-label={t(lang, 'resumeGame')}
-            />
-          )}
-          <span className="zen-home__btn-icon" aria-hidden="true">
-            <InfinityIcon size={26} strokeWidth={2.6} />
-          </span>
-          <span className="zen-home__btn-label">
-            {lang === 'tr' ? 'Klasik' : 'Classic'}
-          </span>
-          <span aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="zen-home__btn zen-home__btn--sapphire"
-          onClick={() => {
-            soundEngine.playModalOpen();
-            setMoreModesOpen(true);
-          }}
-        >
-          {moreBadgeCount > 0 && (
-            <span className="zen-home__dot">{moreBadgeCount}</span>
-          )}
-          <span className="zen-home__btn-icon" aria-hidden="true">
-            <Gamepad2 size={25} strokeWidth={2.3} />
-          </span>
-          <span className="zen-home__btn-label">
-            {lang === 'tr' ? 'Diğer Modlar' : 'More Modes'}
-          </span>
-          <span aria-hidden="true" />
-        </button>
-      </section>
-
-      {/* Bottom 2 Clean Circular Jewel Medallions */}
-      <footer className="zen-home__medallions">
-        <button
-          type="button"
-          className="zen-medallion"
-          onClick={() => clickWrap(onOpenMap)}
-        >
-          <span className="zen-medallion__orb zen-medallion__orb--map" aria-hidden="true">
-            <GemIcon gem="ruby" size={36} glow />
-          </span>
-          <span className="zen-medallion__pill">
-            {lang === 'tr' ? 'Harita' : 'Map'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="zen-medallion"
-          onClick={handleOpenVault}
-        >
-          <span className="zen-medallion__orb zen-medallion__orb--vault" aria-hidden="true">
-            {canClaimDaily && (
-              <span className="zen-home__dot zen-home__dot--plain" aria-hidden="true" />
-            )}
-            <GemIcon gem="emerald" size={36} glow />
-          </span>
-          <span className="zen-medallion__pill">
-            {lang === 'tr' ? 'Hazine' : 'Vault'}
-          </span>
-        </button>
-      </footer>
-
-      {/* Compact "More Modes" Modal Sheet (keeps all modes & meta 1 tap away) */}
-      {moreModesOpen && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="aurelia-more-modes-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              soundEngine.playModalClose();
-              setMoreModesOpen(false);
-            }
-          }}
-        >
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="aurelia-modal-header" style={{ marginBottom: 12 }}>
-              <div className="aurelia-modal-title-group">
-                <span className="aurelia-modal-title-icon" aria-hidden="true">
-                  <Gamepad2 size={18} />
-                </span>
-                <h2 id="aurelia-more-modes-title" className="aurelia-modal-title gold-text">
-                  {lang === 'tr' ? 'MODLAR & ETKİNLİK' : 'MODES & EVENTS'}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="aurelia-icon-btn"
-                onClick={() => {
-                  soundEngine.playModalClose();
-                  setMoreModesOpen(false);
-                }}
-                aria-label={t(lang, 'close')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="zen-modes-sheet">
-              {savedSession && (
-                <div className="zen-modes-row" style={{ borderColor: 'var(--border-gold)' }}>
-                  <div className="zen-modes-row__left">
-                    <RotateCcw size={20} color="var(--gold-primary)" />
-                    <div>
-                      <div className="zen-modes-row__title">
-                        {t(lang, 'resumeGame')} · {getSavedSessionLabel(savedSession.mode, savedSession.levelId)}
-                      </div>
-                      <div className="zen-modes-row__sub">
-                        {formatNumber(lang, savedSession.state.score)}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="gold-btn"
-                      style={{ padding: '7px 12px', fontSize: '0.78rem' }}
-                      onClick={() => {
-                        setMoreModesOpen(false);
-                        clickWrap(onResumeSavedSession);
-                      }}
-                    >
-                      <Play size={13} fill="currentColor" />
-                    </button>
-                    <button
-                      type="button"
-                      className="aurelia-icon-btn"
-                      onClick={() => clickWrap(onDiscardSavedSession)}
-                      aria-label={t(lang, 'discardSession')}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="zen-modes-row"
-                onClick={() => {
-                  setMoreModesOpen(false);
-                  clickWrap(() => onPlayDaily(todayKey));
-                }}
-              >
-                <div className="zen-modes-row__left">
-                  <GemIcon gem={todayVault.emblemGem} size={24} glow />
-                  <div>
-                    <div className="zen-modes-row__title">{t(lang, 'dailyChallenge')}</div>
-                    <div className="zen-modes-row__sub">
-                      {lang === 'tr' ? todayVault.titleTr : todayVault.titleEn}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  role="button"
-                  tabIndex={0}
-                  className="ghost-btn"
-                  style={{ padding: '6px 10px', fontSize: '0.74rem' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMoreModesOpen(false);
-                    onOpenDailyCalendar();
-                  }}
-                >
-                  <Calendar size={14} />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="zen-modes-row"
-                onClick={() => {
-                  setMoreModesOpen(false);
-                  clickWrap(onPlaySubgrid);
-                }}
-              >
-                <div className="zen-modes-row__left">
-                  <Grid3X3 size={22} color="#c084fc" />
-                  <div>
-                    <div className="zen-modes-row__title">{t(lang, 'subgridMode')}</div>
-                    <div className="zen-modes-row__sub">
-                      {(profile.stats.subgridBestScore ?? 0) > 0
-                        ? formatNumber(lang, profile.stats.subgridBestScore ?? 0)
-                        : '9×9'}
-                    </div>
-                  </div>
-                </div>
-                <Play size={16} color="var(--text-secondary)" />
-              </button>
-
-              <button
-                type="button"
-                className="zen-modes-row"
-                onClick={() => {
-                  setMoreModesOpen(false);
-                  clickWrap(onPlayBlitz);
-                }}
-              >
-                <div className="zen-modes-row__left">
-                  <Timer size={22} color="#ff7a8f" />
-                  <div>
-                    <div className="zen-modes-row__title">{t(lang, 'blitzMode')}</div>
-                    <div className="zen-modes-row__sub">
-                      {(profile.stats.blitzBestScore ?? 0) > 0
-                        ? formatNumber(lang, profile.stats.blitzBestScore ?? 0)
-                        : '2:00'}
-                    </div>
-                  </div>
-                </div>
-                <Play size={16} color="var(--text-secondary)" />
-              </button>
-
-              {dailyQuests.some((q) => !q.claimed && q.current >= q.target) && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {dailyQuests
-                    .filter((q) => !q.claimed && q.current >= q.target)
-                    .map((quest) => (
-                      <button
-                        key={quest.id}
-                        type="button"
-                        className="gold-btn"
-                        style={{ padding: '9px 12px', fontSize: '0.82rem', justifyContent: 'space-between' }}
-                        onClick={() => {
-                          const res = onClaimDailyQuest(quest.id);
-                          if (res.rewardGold > 0) {
-                            soundEngine.playQuestClaim();
-                            vfxEngine.emitMilestoneBurst();
-                          }
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <ScrollText size={14} />
-                          <span>{lang === 'tr' ? quest.titleTr : quest.titleEn}</span>
-                        </span>
-                        <span>+{quest.rewardGold}</span>
-                      </button>
-                    ))}
-                </div>
-              )}
-
-              <div className="zen-modes-footer">
-                <button
-                  type="button"
-                  className="zen-modes-chip"
-                  onClick={() => {
-                    setMoreModesOpen(false);
-                    onOpenShop();
-                  }}
-                >
-                  <ShoppingBag size={18} color="var(--gold-primary)" />
-                  <span>{t(lang, 'shop')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="zen-modes-chip"
-                  onClick={() => {
-                    setMoreModesOpen(false);
-                    onOpenHallOfFame();
-                  }}
-                >
-                  <Medal size={18} color="var(--gold-primary)" />
-                  <span>{lang === 'tr' ? 'Rekorlar' : 'Records'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="zen-modes-chip"
-                  onClick={() => {
-                    setMoreModesOpen(false);
-                    onOpenAchievements();
-                  }}
-                >
-                  {unclaimedAchievementsCount > 0 && (
-                    <span className="zen-home__dot" style={{ top: -4, right: -4 }}>
-                      {unclaimedAchievementsCount}
-                    </span>
-                  )}
-                  <Trophy size={18} color="var(--gold-primary)" />
-                  <span>
-                    {Object.keys(profile.unlockedAchievements).length}/{ACHIEVEMENTS.length}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Interactive 7-Day Daily Treasure Chest Modal */}
-      {dailyModalOpen && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="aurelia-daily-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              soundEngine.playModalClose();
-              setDailyModalOpen(false);
-            }
-          }}
-        >
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="aurelia-modal-header" style={{ marginBottom: 8 }}>
-              <div className="aurelia-modal-title-group">
-                <span className="aurelia-modal-title-icon" aria-hidden="true">
-                  <Gift size={18} />
-                </span>
-                <h2 id="aurelia-daily-title" className="aurelia-modal-title gold-text">
-                  {t(lang, 'dailyChestTitle')}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="aurelia-icon-btn"
-                onClick={() => {
-                  soundEngine.playModalClose();
-                  setDailyModalOpen(false);
-                }}
-                aria-label={t(lang, 'close')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="daily-track-grid">
-              {DAILY_REWARD_SCHEDULE.map((entry) => {
-                const isToday = entry.day === activeDayNumber;
-                const isPast =
-                  (!canClaimDaily && entry.day <= activeDayNumber) ||
-                  (canClaimDaily && entry.day < activeDayNumber);
-                return (
-                  <div
-                    key={entry.day}
-                    className={`daily-day-card ${
-                      isToday && canClaimDaily
-                        ? 'daily-day-card--active'
-                        : isPast
-                          ? 'daily-day-card--claimed'
-                          : ''
-                    }`}
-                  >
-                    <span className="daily-day-card__day">
-                      {lang === 'tr' ? `Gün ${entry.day}` : `Day ${entry.day}`}
-                    </span>
-                    <div className="daily-day-card__reward">
-                      <Coins size={15} color="var(--gold-primary)" strokeWidth={2.3} />
-                      <span>+{entry.gold}</span>
-                    </div>
-                    {entry.booster && (
-                      <span className="daily-day-card__bonus">
-                        +{entry.boosterCount ?? 1} {getBoosterName(entry.booster)}
-                      </span>
-                    )}
-                    {isPast && (
-                      <span className="daily-day-card__check" aria-hidden="true">
-                        <Check size={12} />
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {recentDailyOutcome?.claimed && (
-              <div className="daily-claim-banner" role="status">
-                <Sparkles size={16} />
-                <span>
-                  {t(lang, 'dailyRewardReceived', {
-                    gold: recentDailyOutcome.rewardGold,
-                  })}
-                </span>
-              </div>
-            )}
-
-            <div className="aurelia-modal-footer">
-              {canClaimDaily ? (
-                <button
-                  type="button"
-                  className="gold-btn"
-                  style={{ width: '100%' }}
-                  onClick={handleClaimDailyClick}
-                >
-                  <Crown size={17} />
-                  <span>{t(lang, 'claimDaily')}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="ghost-btn"
-                  style={{ width: '100%' }}
-                  onClick={() => {
-                    setDailyModalOpen(false);
-                    onOpenShop();
-                  }}
-                >
-                  <ShoppingBag size={16} />
-                  <span>{t(lang, 'shop')}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Single Simple Play Icon Button */}
+      <button
+        type="button"
+        className="zen-home__play-btn"
+        onClick={() => {
+          soundEngine.playUiClick();
+          onPlay();
+        }}
+        aria-label={t(lang, 'playNow')}
+        title={t(lang, 'playNow')}
+        data-testid="aurelia-home-play-btn"
+      >
+        <Play
+          size={44}
+          fill="#ffffff"
+          color="#ffffff"
+          strokeWidth={1.8}
+          className="zen-home__play-icon"
+          aria-hidden="true"
+        />
+      </button>
     </main>
   );
 };

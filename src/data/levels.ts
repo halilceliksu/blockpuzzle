@@ -8,6 +8,29 @@ import type {
   PresetCellSpec,
   SpecialTileType,
 } from '../types/game';
+import {
+  ADVENTURE_WORLDS,
+  getWorldByIndex,
+  getWorldForLevel,
+  getWorldIndexForLevel,
+  LEVELS_PER_WORLD,
+  TOTAL_LEVELS,
+  TOTAL_WORLDS,
+  type AdventureWorldMeta,
+} from './worldCatalog';
+
+export {
+  ADVENTURE_WORLDS,
+  getWorldByIndex,
+  getWorldForLevel,
+  getWorldIndexForLevel,
+  LEVELS_PER_WORLD,
+  TOTAL_LEVELS,
+  TOTAL_WORLDS,
+  type AdventureWorldMeta,
+};
+
+export const CORE_CAMPAIGN_LEVEL_COUNT = 120;
 
 interface PatternCellTemplate {
   color: BlockColor;
@@ -224,78 +247,20 @@ function clonePresets(cells: readonly PresetCellSpec[]): PresetCellSpec[] {
   return cells.map((cell) => ({ ...cell }));
 }
 
-export const TOTAL_LEVELS = 120;
+export type AdventureWorldId = number;
 
-export type AdventureWorldId = 1 | 2 | 3 | 4;
-
-export interface AdventureWorldMeta {
-  id: AdventureWorldId;
-  key: 'cozy_house' | 'lighthouse' | 'fortress_castle' | 'royal_chateau';
-  nameTr: string;
-  nameEn: string;
-  subtitleTr: string;
-  subtitleEn: string;
-  startLevel: number;
-  endLevel: number;
-  accentHex: string;
-}
-
-export const ADVENTURE_WORLDS: readonly AdventureWorldMeta[] = [
-  {
-    id: 1,
-    key: 'cozy_house',
-    nameTr: 'Şirin Ev',
-    nameEn: 'Cozy House',
-    subtitleTr: 'Sıcak bahçe ve altın çatı',
-    subtitleEn: 'Warm garden cottage & golden roof',
-    startLevel: 1,
-    endLevel: 30,
-    accentHex: '#f2c96b',
-  },
-  {
-    id: 2,
-    key: 'lighthouse',
-    nameTr: 'Deniz Feneri',
-    nameEn: 'Lighthouse',
-    subtitleTr: 'Kıyı kulesi ve okyanus ışığı',
-    subtitleEn: 'Coastal beacon & ocean starlight',
-    startLevel: 31,
-    endLevel: 60,
-    accentHex: '#7dd4db',
-  },
-  {
-    id: 3,
-    key: 'fortress_castle',
-    nameTr: 'Kale',
-    nameEn: 'Fortress Castle',
-    subtitleTr: 'Taş surlar ve görkemli burçlar',
-    subtitleEn: 'Stone ramparts & royal bastions',
-    startLevel: 61,
-    endLevel: 90,
-    accentHex: '#8ec4f5',
-  },
-  {
-    id: 4,
-    key: 'royal_chateau',
-    nameTr: 'Kraliyet Şatosu',
-    nameEn: 'Royal Chateau',
-    subtitleTr: 'Kristal salonlar ve imparatorluk tacı',
-    subtitleEn: 'Crystal halls & sovereign crown',
-    startLevel: 91,
-    endLevel: 120,
-    accentHex: '#d9a4e8',
-  },
-] as const;
-
-export function getWorldForLevel(levelId: number): AdventureWorldMeta {
-  const safe = Math.min(
-    TOTAL_LEVELS,
-    Math.max(1, Number.isFinite(levelId) ? Math.floor(levelId) : 1),
-  );
-  const found = ADVENTURE_WORLDS.find(
-    (world) => safe >= world.startLevel && safe <= world.endLevel,
-  );
-  return found ?? ADVENTURE_WORLDS[0];
+export function getChapterIdForLevel(levelId: number): ChapterId {
+  const safe = Math.max(1, Number.isFinite(levelId) ? Math.floor(levelId) : 1);
+  const localInWorld = (safe - 1) % LEVELS_PER_WORLD;
+  const chapterSlot = Math.floor(localInWorld / 6);
+  const cycle: readonly ChapterId[] = [
+    'golden_courtyard',
+    'emerald_sanctum',
+    'ruby_vault',
+    'sapphire_spire',
+    'diamond_crown',
+  ];
+  return cycle[chapterSlot] ?? 'golden_courtyard';
 }
 
 // =========================================================================
@@ -2686,10 +2651,42 @@ const IMPERIAL_SINGLE_POWER: Record<number, SpecialTileType> = {
   119: 'prism',
 };
 
-// Reward gold table per [worldIdx (1=W2, 2=W3, 3=W4)][chapterSlot (0..4)]
-// Carefully calibrated within [140, 450] so combined chapter averages across all 4 worlds
-// strictly increase (Ch1 < Ch2 < Ch3 < Ch4 < Ch5) and every Boss strictly exceeds its
-// chapter non-boss average!
+// 30 distinct bilingual architectural stage titles for Worlds 5..500 (500 worlds × 30 stages = 15,000 unique names!)
+const ARCHITECTURAL_STAGE_TITLES_30: readonly [string, string][] = [
+  ['Temel Taşı', 'Cornerstone'],
+  ['Giriş Eşiği', 'Entry Threshold'],
+  ['Taş Avlu', 'Stone Courtyard'],
+  ['Mozaik Zemin', 'Mosaic Floor'],
+  ['Kemerli Geçit', 'Arched Passage'],
+  ['Altın Kapı', 'Golden Gate'],
+  ['Kırağı Terası', 'Frost Terrace'],
+  ['Bahçe Revakı', 'Garden Cloister'],
+  ['Sütunlu Galeri', 'Columned Gallery'],
+  ['Renkli Camlar', 'Stained Glass'],
+  ['İç Merdiven', 'Inner Staircase'],
+  ['Kırağı Salonu', 'Frost Hall'],
+  ['Üst Balkon', 'Upper Balcony'],
+  ['Kemer Köprüsü', 'Arch Walkway'],
+  ['Kilitli Oda', 'Sealed Chamber'],
+  ['Taş Kubbe', 'Stone Vault'],
+  ['Fener Odası', 'Lantern Room'],
+  ['Hazine Kasası', 'Treasure Vault'],
+  ['Seyir Terası', 'Viewing Terrace'],
+  ['Buzul Kemer', 'Glacial Arch'],
+  ['Kuzey Cephesi', 'North Facade'],
+  ['Kristal Galeri', 'Crystal Arcade'],
+  ['Rüzgâr Balkonu', 'Windward Loggia'],
+  ['Zirve Kulesi', 'Summit Tower'],
+  ['Güneş Çatısı', 'Sunlit Roofline'],
+  ['Sancak Burcu', 'Banner Bastion'],
+  ['Yıldız Kubbesi', 'Starlight Dome'],
+  ['Prizma Salonu', 'Prismatic Hall'],
+  ['Usta Mimari', 'Master Cornice'],
+  ['Büyük Zirve', 'Grand Crown'],
+];
+
+// Reward gold table per tier (1=W2, 2=W3, 3=W4, 4=W5..500 standard, 5=W5..500 master)
+// Calibrated so Ch1 < Ch2 < Ch3 < Ch4 < Ch5 monotonically across all 500 worlds and every Boss exceeds non-boss average!
 const EXPANDED_REWARD_TABLE: Record<number, readonly { base: number; boss: number }[]> = {
   1: [
     { base: 140, boss: 260 }, // W2 Ch1 (140..160, boss 260)
@@ -2712,6 +2709,20 @@ const EXPANDED_REWARD_TABLE: Record<number, readonly { base: number; boss: numbe
     { base: 345, boss: 440 }, // W4 Ch4 (345..365, boss 440)
     { base: 385, boss: 450 }, // W4 Ch5 (385..405, boss 450)
   ],
+  4: [
+    { base: 185, boss: 310 }, // W5..500 Sawtooth Standard Ch1
+    { base: 245, boss: 380 }, // Ch2
+    { base: 305, boss: 425 }, // Ch3
+    { base: 350, boss: 445 }, // Ch4
+    { base: 390, boss: 460 }, // Ch5
+  ],
+  5: [
+    { base: 195, boss: 320 }, // W5..500 Sawtooth Master Ch1
+    { base: 255, boss: 390 }, // Ch2
+    { base: 315, boss: 435 }, // Ch3
+    { base: 360, boss: 455 }, // Ch4
+    { base: 400, boss: 470 }, // Ch5
+  ],
 };
 
 function formatListTr(items: readonly string[]): string {
@@ -2729,7 +2740,7 @@ function formatListEn(items: readonly string[]): string {
 function resolveObstacleStyle(
   worldIndex: number,
   chapterSlot: number,
-  levelId: number,
+  _levelId: number,
 ): { aIce: number; bLock: boolean; cIce: number; cLock: boolean } {
   if (worldIndex === 1) {
     // World 2 (Lighthouse): breezy & casual-friendly — zero locks, zero 2-layer ice, gentle frost only on L43+
@@ -2746,14 +2757,49 @@ function resolveObstacleStyle(
     return { aIce: 1, bLock: true, cIce: 1, cLock: false };
   }
 
-  // World 4 (Royal Chateau): rewarding tactical finale — controlled frost, golden locks, and light crystal ice
+  if (worldIndex === 3) {
+    // World 4 (Royal Chateau): rewarding tactical finale — controlled frost, golden locks, and light crystal ice
+    if (chapterSlot <= 1) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
+    if (chapterSlot <= 3) return { aIce: 2, bLock: true, cIce: 0, cLock: false };
+    return { aIce: 2, bLock: true, cIce: 1, cLock: false };
+  }
+
+  // Worlds 5..500: 5-World Sawtooth Mastery Wave (breezy -> tactical -> crystal -> rich -> grand)
+  const arcTier = (worldIndex - 4) % 5;
+  if (arcTier === 0) {
+    if (chapterSlot === 0) return { aIce: 1, bLock: false, cIce: 0, cLock: false };
+    return { aIce: 1, bLock: chapterSlot >= 2, cIce: 0, cLock: false };
+  }
+  if (arcTier === 1) {
+    if (chapterSlot <= 1) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
+    return { aIce: 1, bLock: true, cIce: 1, cLock: false };
+  }
   if (chapterSlot <= 1) return { aIce: 1, bLock: true, cIce: 0, cLock: false };
   if (chapterSlot <= 3) return { aIce: 2, bLock: true, cIce: 0, cLock: false };
   return { aIce: 2, bLock: true, cIce: 1, cLock: false };
 }
 
+function transformSkeletonRows(
+  rows: readonly string[],
+  symmetry: number,
+): readonly string[] {
+  const mode = ((symmetry % 4) + 4) % 4;
+  if (mode === 0) return rows;
+  if (mode === 1) {
+    // Horizontal mirror
+    return rows.map((line) => line.split('').reverse().join(''));
+  }
+  if (mode === 2) {
+    // Vertical mirror
+    return [...rows].reverse();
+  }
+  // 180-degree rotation
+  return [...rows].reverse().map((line) => line.split('').reverse().join(''));
+}
+
 function buildExpandedBoardPresets(params: {
   skeleton: ExpandedBoardSkeleton;
+  symmetry?: number;
   kind: 'fruit' | 'hybrid' | 'color';
   targetFruits: readonly GemType[];
   targetColors: readonly BlockColor[];
@@ -2765,6 +2811,7 @@ function buildExpandedBoardPresets(params: {
 }): PresetCellSpec[] {
   const {
     skeleton,
+    symmetry = 0,
     kind,
     targetFruits,
     targetColors,
@@ -2775,10 +2822,11 @@ function buildExpandedBoardPresets(params: {
     specialQ,
   } = params;
   const obs = resolveObstacleStyle(worldIndex, chapterSlot, levelId);
+  const transformedRows = transformSkeletonRows(skeleton.rows, symmetry);
   const cells: PresetCellSpec[] = [];
 
   for (let row = 0; row < 8; row += 1) {
-    const line = skeleton.rows[row];
+    const line = transformedRows[row];
     for (let col = 0; col < 8; col += 1) {
       const token = line[col];
       if (token === '.') continue;
@@ -2885,10 +2933,33 @@ function buildExpandedBoardPresets(params: {
   //   World 2 (Lighthouse): 21 presets, max 2 light frost, 0 locks
   //   World 3 (Castle): 23 presets, max 3 light frost + max 2 golden locks
   //   World 4 (Chateau): 24 presets, max 3 ice (max 2 crystal ice) + max 3 golden locks
-  const maxPresetsForWorld = worldIndex === 1 ? 21 : worldIndex === 2 ? 23 : 24;
+  //   Worlds 5..500: Sawtooth 22..25 presets with balanced frost/locks
+  const arcTier = worldIndex >= 4 ? (worldIndex - 4) % 5 : -1;
+  const maxPresetsForWorld =
+    worldIndex === 1
+      ? 21
+      : worldIndex === 2
+        ? 23
+        : worldIndex === 3
+          ? 24
+          : arcTier === 0
+            ? 22
+            : arcTier <= 2
+              ? 23
+              : 24;
   const maxFrostForWorld = worldIndex === 1 ? 2 : 3;
-  const maxLocksForWorld = worldIndex === 1 ? 0 : worldIndex === 2 ? 2 : 3;
-  const maxHeavyIceForWorld = worldIndex === 3 ? 2 : 0;
+  const maxLocksForWorld =
+    worldIndex === 1
+      ? 0
+      : worldIndex === 2
+        ? 2
+        : worldIndex === 3
+          ? 3
+          : arcTier === 0
+            ? 2
+            : 3;
+  const maxHeavyIceForWorld =
+    worldIndex === 3 || (worldIndex >= 4 && arcTier >= 2) ? 2 : 0;
 
   const trimmed = [...cells];
   if (trimmed.length > maxPresetsForWorld) {
@@ -2942,125 +3013,201 @@ function buildExpandedBoardPresets(params: {
   return trimmed;
 }
 
-function buildExpandedWorldLevels(): LevelConfig[] {
-  const levels: LevelConfig[] = [];
+const SINGLE_POWER_CYCLE: readonly SpecialTileType[] = [
+  'multiplier2x',
+  'row_blast',
+  'col_blast',
+  'prism',
+];
 
-  for (let id = 31; id <= TOTAL_LEVELS; id += 1) {
-    const expandedIdx = id - 31; // 0..89
-    const worldIndex = Math.floor((id - 1) / 30); // 1=W2, 2=W3, 3=W4
-    const localInWorld = (id - 1) % 30; // 0..29
-    const chapterSlot = Math.floor(localInWorld / 6); // 0..4
-    const slotInChapter = localInWorld % 6; // 0..5
-    const chapterGlobalIdx = Math.floor(expandedIdx / 6); // 0..14
-    const chapterId = CHAPTER_CYCLE[chapterSlot];
-    const isBoss = slotInChapter === 5;
-    const world = ADVENTURE_WORLDS[worldIndex];
+function buildExpandedLevelById(id: number): LevelConfig {
+  const expandedIdx = id - 31; // 0..14969
+  const worldIndex = Math.floor((id - 1) / LEVELS_PER_WORLD); // 1..499
+  const localInWorld = (id - 1) % LEVELS_PER_WORLD; // 0..29
+  const chapterSlot = Math.floor(localInWorld / 6); // 0..4
+  const slotInChapter = localInWorld % 6; // 0..5
+  const chapterGlobalIdx = Math.floor(expandedIdx / 6); // 0..2494
+  const chapterId = CHAPTER_CYCLE[chapterSlot];
+  const isBoss = slotInChapter === 5;
+  const world = ADVENTURE_WORLDS[worldIndex] ?? ADVENTURE_WORLDS[0];
 
-    const skeleton = EXPANDED_BOARD_SKELETONS[expandedIdx % EXPANDED_BOARD_SKELETONS.length];
-    const [nameTr, nameEn] = EXPANDED_LEVEL_NAMES[expandedIdx];
+  const isCoreExpanded = id <= CORE_CAMPAIGN_LEVEL_COUNT;
+  const skeletonIdx = isCoreExpanded
+    ? expandedIdx % EXPANDED_BOARD_SKELETONS.length
+    : (expandedIdx + worldIndex * 5) % EXPANDED_BOARD_SKELETONS.length;
+  const skeleton = EXPANDED_BOARD_SKELETONS[skeletonIdx];
+  const symmetry = isCoreExpanded
+    ? 0
+    : (worldIndex + Math.floor(expandedIdx / EXPANDED_BOARD_SKELETONS.length)) % 4;
 
-    // Seamless monotonic 20–25 move target ranges across Worlds 2–4:
-    //   World 1 (L1..30, Şirin Ev): ~15 moves very easy (avg ~12/goal)
-    //   World 2 (L31..60, Deniz Feneri): ~20–25 moves easy casual (avg ~21/goal)
-    //   World 3 (L61..90, Kale): ~20–25 moves moderate tactical (avg ~26/goal)
-    //   World 4 (L91..120, Kraliyet Şatosu): ~20–25 moves challenging finale (avg ~31/goal)
-    const worldMinTarget = worldIndex === 1 ? 14 : worldIndex === 2 ? 17 : 20;
-    const worldMaxTarget = worldIndex === 1 ? 40 : worldIndex === 2 ? 46 : 52;
-    const clampTarget = (v: number): number =>
-      Math.max(worldMinTarget, Math.min(worldMaxTarget, Math.round(v)));
-    const worldBump = worldIndex === 1 ? 0 : worldIndex === 2 ? 4 : 8;
+  const [nameTr, nameEn]: [string, string] = isCoreExpanded
+    ? EXPANDED_LEVEL_NAMES[expandedIdx]
+    : [
+        `${world.nameTr} · ${ARCHITECTURAL_STAGE_TITLES_30[localInWorld][0]}`,
+        `${world.nameEn} · ${ARCHITECTURAL_STAGE_TITLES_30[localInWorld][1]}`,
+      ];
 
-    let kind: 'fruit' | 'hybrid' | 'color';
-    let targetFruits: GemType[] = [];
-    let targetColors: BlockColor[] = [];
-    const goals: Array<Omit<LevelGoal, 'current'>> = [];
-    const gemSpawnWeights: Partial<Record<GemType, number>> = {};
-    let colorSpawnWeights: Partial<Record<BlockColor, number>> | undefined;
-    let gemSpawnChance = 0.95;
+  // Seamless monotonic 20–25 move target ranges across Worlds 2–4, then a balanced
+  // 5-World Sawtooth Mastery Rhythm across Worlds 5–500 so high worlds stay fun & winnable:
+  //   World 1 (L1..30, Şirin Ev): ~15 moves very easy
+  //   World 2 (L31..60, Deniz Feneri): ~20–25 moves easy casual
+  //   World 3 (L61..90, Kale): ~20–25 moves moderate tactical
+  //   World 4 (L91..120, Kraliyet Şatosu): ~20–25 moves challenging
+  //   Worlds 5..500 (L121..15000): engaging sawtooth rhythm (~20–26 moves)
+  const arcTier = worldIndex >= 4 ? (worldIndex - 4) % 5 : -1;
+  const worldMinTarget =
+    worldIndex === 1
+      ? 14
+      : worldIndex === 2
+        ? 17
+        : worldIndex === 3
+          ? 20
+          : 18 + Math.min(4, arcTier);
+  const worldMaxTarget =
+    worldIndex === 1
+      ? 40
+      : worldIndex === 2
+        ? 46
+        : worldIndex === 3
+          ? 52
+          : 48 + Math.min(8, arcTier * 2);
+  const clampTarget = (v: number): number =>
+    Math.max(worldMinTarget, Math.min(worldMaxTarget, Math.round(v)));
+  const worldBump =
+    worldIndex === 1
+      ? 0
+      : worldIndex === 2
+        ? 4
+        : worldIndex === 3
+          ? 8
+          : 5 + arcTier * 1.25;
 
-    if (slotInChapter === 3) {
-      // Exact 15 Pure-Color levels: 34, 40, 46, 52, 58, 64, 70, 76, 82, 88, 94, 100, 106, 112, 118
-      kind = 'color';
-      const palette = PURE_COLOR_PALETTES_15[chapterGlobalIdx];
-      targetColors = [...palette];
-      gemSpawnChance = 0;
-      colorSpawnWeights = {};
+  let kind: 'fruit' | 'hybrid' | 'color';
+  let targetFruits: GemType[] = [];
+  let targetColors: BlockColor[] = [];
+  const goals: Array<Omit<LevelGoal, 'current'>> = [];
+  const gemSpawnWeights: Partial<Record<GemType, number>> = {};
+  let colorSpawnWeights: Partial<Record<BlockColor, number>> | undefined;
+  let gemSpawnChance = 0.95;
 
-      const isTriple = palette.length === 3;
-      const weightTotal = palette.length;
-      palette.forEach((color, idx) => {
-        const colorBase = isTriple
-          ? 18 + worldBump * 0.9 + chapterSlot * 0.6
-          : 26 + worldBump * 1.1 + chapterSlot * 0.8;
-        const target = clampTarget(colorBase + (idx % 2) + (isTriple && idx === 2 ? 1 : 0));
+  if (slotInChapter === 3) {
+    // Pure-Color levels: 5 per world (34, 40, 46, 52, 58, ...)
+    kind = 'color';
+    const palette =
+      PURE_COLOR_PALETTES_15[chapterGlobalIdx % PURE_COLOR_PALETTES_15.length];
+    targetColors = [...palette];
+    gemSpawnChance = 0;
+    colorSpawnWeights = {};
+
+    const isTriple = palette.length === 3;
+    const weightTotal = palette.length;
+    palette.forEach((color, idx) => {
+      const colorBase = isTriple
+        ? 18 + worldBump * 0.9 + chapterSlot * 0.6
+        : 26 + worldBump * 1.1 + chapterSlot * 0.8;
+      const target = clampTarget(
+        colorBase + (idx % 2) + (isTriple && idx === 2 ? 1 : 0),
+      );
+      goals.push({
+        id: `l${id}_${color}`,
+        type: 'color',
+        color,
+        target,
+      });
+      colorSpawnWeights![color] =
+        Math.round(100 / weightTotal) + (idx === 0 && isTriple ? 1 : 0);
+    });
+  } else if (slotInChapter === 1) {
+    // Hybrid Fruit + Color levels: 5 per world (32, 38, 44, ...)
+    kind = 'hybrid';
+    const spec = HYBRID_SPECS_15[chapterGlobalIdx % HYBRID_SPECS_15.length];
+    targetFruits = [...spec.fruits];
+    targetColors = [...spec.colors];
+
+    const totalGoals = spec.fruits.length + spec.colors.length;
+    spec.fruits.forEach((gem, idx) => {
+      const target = clampTarget(
+        (totalGoals === 3 ? 17 : 27) + worldBump + chapterSlot * 1.1 + idx * 1,
+      );
+      goals.push({
+        id: `l${id}_gem_${gem}`,
+        type: 'gem',
+        gem,
+        target,
+      });
+      gemSpawnWeights[gem] = target;
+    });
+
+    colorSpawnWeights = {};
+    if (spec.colors.length === 1) {
+      const c0 = spec.colors[0];
+      const target = clampTarget(
+        (totalGoals === 3 ? 28 : 37) + worldBump * 1.1 + chapterSlot * 0.8,
+      );
+      goals.push({
+        id: `l${id}_color_${c0}`,
+        type: 'color',
+        color: c0,
+        target,
+      });
+      colorSpawnWeights[c0] = 84;
+      colorSpawnWeights[spec.accentColor] = 16;
+    } else {
+      spec.colors.forEach((color, idx) => {
+        const target = clampTarget(22 + worldBump + chapterSlot * 0.8 + idx * 2);
         goals.push({
-          id: `l${id}_${color}`,
+          id: `l${id}_color_${color}`,
           type: 'color',
           color,
           target,
         });
-        colorSpawnWeights![color] = Math.round(100 / weightTotal) + (idx === 0 && isTriple ? 1 : 0);
+        colorSpawnWeights![color] = 50;
       });
-    } else if (slotInChapter === 1) {
-      // 15 Hybrid Fruit + Color levels: 32, 38, 44, ..., 116
-      kind = 'hybrid';
-      const spec = HYBRID_SPECS_15[chapterGlobalIdx];
-      targetFruits = [...spec.fruits];
-      targetColors = [...spec.colors];
-
-      const totalGoals = spec.fruits.length + spec.colors.length;
-      spec.fruits.forEach((gem, idx) => {
-        const target = clampTarget(
-          (totalGoals === 3 ? 17 : 27) + worldBump + chapterSlot * 1.1 + idx * 1,
-        );
+    }
+  } else {
+    // Pure Fruit Harvest levels (slots 0, 2, 4, and Boss slot 5)
+    kind = 'fruit';
+    if (isBoss) {
+      const triple =
+        id === 120 || id === TOTAL_LEVELS
+          ? (['ruby', 'emerald', 'diamond'] as const)
+          : FRUIT_TRIPLES_10[(chapterGlobalIdx * 3) % FRUIT_TRIPLES_10.length];
+      targetFruits = [...triple];
+      const bossBase =
+        14 + worldBump * 0.9 + chapterSlot * 0.5 + (id === 120 || id === TOTAL_LEVELS ? 2 : 0);
+      triple.forEach((gem, idx) => {
+        const bump = idx === 1 ? 2 : idx === 2 ? 0 : 1;
+        const target = clampTarget(bossBase + bump);
         goals.push({
-          id: `l${id}_gem_${gem}`,
+          id: `l${id}_${gem}`,
           type: 'gem',
           gem,
           target,
         });
         gemSpawnWeights[gem] = target;
       });
-
-      colorSpawnWeights = {};
-      if (spec.colors.length === 1) {
-        const c0 = spec.colors[0];
-        const target = clampTarget(
-          (totalGoals === 3 ? 28 : 37) + worldBump * 1.1 + chapterSlot * 0.8,
-        );
+    } else if (slotInChapter === 0) {
+      const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3) % FRUIT_PAIRS_10.length];
+      targetFruits = [...pair];
+      pair.forEach((gem, idx) => {
+        const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
         goals.push({
-          id: `l${id}_color_${c0}`,
-          type: 'color',
-          color: c0,
+          id: `l${id}_${gem}`,
+          type: 'gem',
+          gem,
           target,
         });
-        colorSpawnWeights[c0] = 84;
-        colorSpawnWeights[spec.accentColor] = 16;
-      } else {
-        spec.colors.forEach((color, idx) => {
-          const target = clampTarget(22 + worldBump + chapterSlot * 0.8 + idx * 2);
-          goals.push({
-            id: `l${id}_color_${color}`,
-            type: 'color',
-            color,
-            target,
-          });
-          colorSpawnWeights![color] = 50;
-        });
-      }
-    } else {
-      // 60 Pure Fruit Harvest levels (slots 0, 2, 4, and Boss slot 5)
-      kind = 'fruit';
-      if (isBoss) {
+        gemSpawnWeights[gem] = target;
+      });
+    } else if (slotInChapter === 2) {
+      if (chapterGlobalIdx % 2 === 1) {
         const triple =
-          id === 120
-            ? (['ruby', 'emerald', 'diamond'] as const)
-            : FRUIT_TRIPLES_10[(chapterGlobalIdx * 3) % FRUIT_TRIPLES_10.length];
+          FRUIT_TRIPLES_10[(chapterGlobalIdx * 2 + 1) % FRUIT_TRIPLES_10.length];
         targetFruits = [...triple];
-        const bossBase = 14 + worldBump * 0.9 + chapterSlot * 0.5 + (id === 120 ? 2 : 0);
         triple.forEach((gem, idx) => {
-          const bump = idx === 1 ? 2 : idx === 2 ? 0 : 1;
-          const target = clampTarget(bossBase + bump);
+          const target = clampTarget(
+            14 + worldBump * 0.9 + chapterSlot * 0.5 + (idx === 1 ? 1 : 0),
+          );
           goals.push({
             id: `l${id}_${gem}`,
             type: 'gem',
@@ -3069,8 +3216,8 @@ function buildExpandedWorldLevels(): LevelConfig[] {
           });
           gemSpawnWeights[gem] = target;
         });
-      } else if (slotInChapter === 0) {
-        const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3) % FRUIT_PAIRS_10.length];
+      } else {
+        const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 4) % FRUIT_PAIRS_10.length];
         targetFruits = [...pair];
         pair.forEach((gem, idx) => {
           const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
@@ -3082,209 +3229,213 @@ function buildExpandedWorldLevels(): LevelConfig[] {
           });
           gemSpawnWeights[gem] = target;
         });
-      } else if (slotInChapter === 2) {
-        if (chapterGlobalIdx % 2 === 1) {
-          const triple = FRUIT_TRIPLES_10[(chapterGlobalIdx * 2 + 1) % FRUIT_TRIPLES_10.length];
-          targetFruits = [...triple];
-          triple.forEach((gem, idx) => {
-            const target = clampTarget(14 + worldBump * 0.9 + chapterSlot * 0.5 + (idx === 1 ? 1 : 0));
-            goals.push({
-              id: `l${id}_${gem}`,
-              type: 'gem',
-              gem,
-              target,
-            });
-            gemSpawnWeights[gem] = target;
-          });
-        } else {
-          const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 4) % FRUIT_PAIRS_10.length];
-          targetFruits = [...pair];
-          pair.forEach((gem, idx) => {
-            const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
-            goals.push({
-              id: `l${id}_${gem}`,
-              type: 'gem',
-              gem,
-              target,
-            });
-            gemSpawnWeights[gem] = target;
-          });
-        }
-      } else {
-        // slotInChapter === 4 (2-fruit stage right before 3-fruit Boss!)
-        const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 7) % FRUIT_PAIRS_10.length];
-        targetFruits = [...pair];
-        pair.forEach((gem, idx) => {
-          const target = clampTarget(20 + worldBump + chapterSlot * 1.0 + idx * 2);
-          goals.push({
-            id: `l${id}_${gem}`,
-            type: 'gem',
-            gem,
-            target,
-          });
-          gemSpawnWeights[gem] = target;
-        });
       }
+    } else {
+      // slotInChapter === 4 (2-fruit stage right before 3-fruit Boss!)
+      const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 7) % FRUIT_PAIRS_10.length];
+      targetFruits = [...pair];
+      pair.forEach((gem, idx) => {
+        const target = clampTarget(20 + worldBump + chapterSlot * 1.0 + idx * 2);
+        goals.push({
+          id: `l${id}_${gem}`,
+          type: 'gem',
+          gem,
+          target,
+        });
+        gemSpawnWeights[gem] = target;
+      });
     }
-
-    const bossSpecials = isBoss ? BOSS_POWER_PAIRS_15[chapterGlobalIdx] : undefined;
-    const singleSpecial = !isBoss ? IMPERIAL_SINGLE_POWER[id] : undefined;
-    const specialP = bossSpecials ? bossSpecials[0] : singleSpecial;
-    const specialQ = bossSpecials ? bossSpecials[1] : undefined;
-
-    const presetCells = buildExpandedBoardPresets({
-      skeleton,
-      kind,
-      targetFruits,
-      targetColors,
-      worldIndex,
-      chapterSlot,
-      levelId: id,
-      specialP,
-      specialQ,
-    });
-
-    // Calibrated parMoves across all 4 worlds: W1 (~15m) -> W2, W3, W4 (~20–25m!)
-    const parMoves = Math.min(25, 20 + chapterSlot + (isBoss ? 1 : 0));
-
-    // Calibrated star thresholds scaled smoothly by world, chapter, and Boss status
-    const s1 =
-      Math.round(
-        (1300 + (worldIndex - 1) * 280 + chapterSlot * 150 + (isBoss ? 180 : slotInChapter * 25)) /
-          50,
-      ) * 50;
-    const s2 = Math.round((s1 * 1.65) / 50) * 50;
-    const s3 = Math.round((s1 * 2.4) / 50) * 50;
-
-    // Monotonic chapter rewardGold in [140, 450] with Boss premiums
-    const rewardEntry = EXPANDED_REWARD_TABLE[worldIndex][chapterSlot];
-    const rewardGold = isBoss ? rewardEntry.boss : rewardEntry.base + slotInChapter * 5;
-
-    const difficulty: LevelDifficulty =
-      worldIndex === 1
-        ? 'easy'
-        : worldIndex === 2
-          ? 'medium'
-          : chapterSlot <= 2
-            ? 'medium'
-            : 'hard';
-
-    const tetrominoWeight =
-      worldIndex === 1
-        ? Number((0.5 + chapterSlot * 0.015).toFixed(3))
-        : worldIndex === 2
-          ? Number((0.58 + chapterSlot * 0.01).toFixed(3))
-          : Number((0.63 + chapterSlot * 0.01).toFixed(3));
-
-    // Build handcrafted, unique TR & EN subtitles & tactical hints referencing the exact
-    // level architecture, target fruits/colors, obstacles, and Boss power-cells
-    const goalLabelsTr = goals.map((g) =>
-      g.type === 'gem'
-        ? `${g.target} ${FRUIT_LABEL_TR[g.gem!]}`
-        : `${g.target} ${COLOR_LABEL_TR[g.color!]} Blok`,
-    );
-    const goalLabelsEn = goals.map((g) =>
-      g.type === 'gem'
-        ? `${g.target} ${FRUIT_LABEL_EN[g.gem!]}`
-        : `${g.target} ${COLOR_LABEL_EN[g.color!]} Blocks`,
-    );
-    const goalShortTr = formatListTr(
-      goals.map((g) =>
-        g.type === 'gem' ? FRUIT_LABEL_TR[g.gem!] : `${COLOR_LABEL_TR[g.color!]} blok`,
-      ),
-    );
-    const goalShortEn = formatListEn(
-      goals.map((g) =>
-        g.type === 'gem' ? FRUIT_LABEL_EN[g.gem!] : `${COLOR_LABEL_EN[g.color!]} blocks`,
-      ),
-    );
-
-    const subtitleTr = isBoss
-      ? `${world.nameTr} Büyük Hazine · ${nameTr} — ${formatListTr(goalLabelsTr)} topla!`
-      : kind === 'color'
-        ? `${nameTr} · saf renk sınavı — ${formatListTr(goalLabelsTr)} temizle`
-        : kind === 'hybrid'
-          ? `${nameTr} · karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
-          : `${nameTr} · 8×8 hasadı — ${formatListTr(goalLabelsTr)} topla`;
-
-    const subtitleEn = isBoss
-      ? `${world.nameEn} Boss Vault · ${nameEn} — harvest ${formatListEn(goalLabelsEn)}!`
-      : kind === 'color'
-        ? `${nameEn} · pure-color trial — clear ${formatListEn(goalLabelsEn)}`
-        : kind === 'hybrid'
-          ? `${nameEn} · hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
-          : `${nameEn} · 8×8 harvest — gather ${formatListEn(goalLabelsEn)}`;
-
-    const powerNoteTr =
-      specialP && specialQ
-        ? ` ${SPECIAL_LABEL_TR[specialP]} ve ${SPECIAL_LABEL_TR[specialQ]} güç taşlarını erken çalıştır!`
-        : specialP
-          ? ` ${SPECIAL_LABEL_TR[specialP]} taşını çoklu komboyla tetikle!`
-          : '';
-    const powerNoteEn =
-      specialP && specialQ
-        ? ` Trigger the ${SPECIAL_LABEL_EN[specialP]} and ${SPECIAL_LABEL_EN[specialQ]} power-cells early!`
-        : specialP
-          ? ` Trigger the ${SPECIAL_LABEL_EN[specialP]} tile inside a multi-line combo!`
-          : '';
-
-    const obs = resolveObstacleStyle(worldIndex, chapterSlot, id);
-    const obstacleNoteTr =
-      obs.aIce === 2 && obs.bLock
-        ? ' Çift kat buz ve kilitleri çapraz çizgilerle kırıp'
-        : obs.aIce === 2
-          ? ' Kalın kristal buzları ikili vuruşla eritip'
-          : obs.bLock
-            ? ' Altın kilitleri erken açıp'
-            : obs.aIce === 1
-              ? ' Kırağılı kareleri temizleyip'
-              : '';
-    const obstacleNoteEn =
-      obs.aIce === 2 && obs.bLock
-        ? ' Shatter twin-layer ice and locks with cross-clears to'
-        : obs.aIce === 2
-          ? ' Melt thick crystal ice with double strikes to'
-          : obs.bLock
-            ? ' Unlock golden clasps early to'
-            : obs.aIce === 1
-              ? ' Thaw the frosted tiles to'
-              : '';
-
-    const hintTr = `${nameTr}: ${skeleton.tipTr}.${obstacleNoteTr} ${goalShortTr} hedeflerini hızla erit!${powerNoteTr}`;
-    const hintEn = `${nameEn}: ${skeleton.tipEn}.${obstacleNoteEn} clear ${goalShortEn} fast!${powerNoteEn}`;
-
-    const config: LevelConfig = {
-      id,
-      chapterId,
-      nameTr,
-      nameEn,
-      subtitleTr,
-      subtitleEn,
-      boardSize: 8,
-      presetCells,
-      goals,
-      starThresholds: [s1, s2, s3],
-      gemSpawnWeights,
-      gemSpawnChance,
-      tetrominoWeight,
-      allowGrandPieces: worldIndex === 3 || (worldIndex === 2 && id >= 75),
-      rewardGold,
-      difficulty,
-      parMoves,
-      hintTr,
-      hintEn,
-    };
-
-    if (colorSpawnWeights) {
-      config.colorSpawnWeights = colorSpawnWeights;
-    }
-    if (isBoss) {
-      config.isBoss = true;
-    }
-
-    levels.push(config);
   }
 
+  const bossSpecials = isBoss
+    ? BOSS_POWER_PAIRS_15[chapterGlobalIdx % BOSS_POWER_PAIRS_15.length]
+    : undefined;
+  const singleSpecial = !isBoss
+    ? isCoreExpanded
+      ? IMPERIAL_SINGLE_POWER[id]
+      : slotInChapter === 4 && chapterSlot >= 2
+        ? SINGLE_POWER_CYCLE[(worldIndex + chapterSlot) % SINGLE_POWER_CYCLE.length]
+        : undefined
+    : undefined;
+  const specialP = bossSpecials ? bossSpecials[0] : singleSpecial;
+  const specialQ = bossSpecials ? bossSpecials[1] : undefined;
+
+  const presetCells = buildExpandedBoardPresets({
+    skeleton,
+    symmetry,
+    kind,
+    targetFruits,
+    targetColors,
+    worldIndex,
+    chapterSlot,
+    levelId: id,
+    specialP,
+    specialQ,
+  });
+
+  // Calibrated parMoves: W1 (~15m) -> W2..W500 (~20–25m!)
+  const parMoves = Math.min(25, 20 + chapterSlot + (isBoss ? 1 : 0));
+
+  // Calibrated star thresholds scaled smoothly by world wave, chapter, and Boss status
+  const waveScoreTier = worldIndex <= 3 ? worldIndex - 1 : 2 + Math.min(2, Math.floor(arcTier / 2));
+  const s1 =
+    Math.round(
+      (1300 + waveScoreTier * 280 + chapterSlot * 150 + (isBoss ? 180 : slotInChapter * 25)) /
+        50,
+    ) * 50;
+  const s2 = Math.round((s1 * 1.65) / 50) * 50;
+  const s3 = Math.round((s1 * 2.4) / 50) * 50;
+
+  // Monotonic chapter rewardGold with Boss premiums
+  const rewardTierKey = worldIndex <= 3 ? worldIndex : arcTier >= 3 ? 5 : 4;
+  const rewardEntry = EXPANDED_REWARD_TABLE[rewardTierKey][chapterSlot];
+  const rewardGold = isBoss ? rewardEntry.boss : rewardEntry.base + slotInChapter * 5;
+
+  const difficulty: LevelDifficulty =
+    worldIndex === 1
+      ? 'easy'
+      : worldIndex === 2
+        ? 'medium'
+        : worldIndex === 3
+          ? chapterSlot <= 2
+            ? 'medium'
+            : 'hard'
+          : arcTier === 0
+            ? 'medium'
+            : arcTier <= 2
+              ? chapterSlot <= 2
+                ? 'medium'
+                : 'hard'
+              : arcTier === 3
+                ? 'hard'
+                : chapterSlot <= 1
+                  ? 'hard'
+                  : 'expert';
+
+  const tetrominoWeight =
+    worldIndex === 1
+      ? Number((0.5 + chapterSlot * 0.015).toFixed(3))
+      : worldIndex === 2
+        ? Number((0.58 + chapterSlot * 0.01).toFixed(3))
+        : worldIndex === 3
+          ? Number((0.63 + chapterSlot * 0.01).toFixed(3))
+          : Number((0.6 + arcTier * 0.012 + chapterSlot * 0.008).toFixed(3));
+
+  const goalLabelsTr = goals.map((g) =>
+    g.type === 'gem'
+      ? `${g.target} ${FRUIT_LABEL_TR[g.gem!]}`
+      : `${g.target} ${COLOR_LABEL_TR[g.color!]} Blok`,
+  );
+  const goalLabelsEn = goals.map((g) =>
+    g.type === 'gem'
+      ? `${g.target} ${FRUIT_LABEL_EN[g.gem!]}`
+      : `${g.target} ${COLOR_LABEL_EN[g.color!]} Blocks`,
+  );
+  const goalShortTr = formatListTr(
+    goals.map((g) =>
+      g.type === 'gem' ? FRUIT_LABEL_TR[g.gem!] : `${COLOR_LABEL_TR[g.color!]} blok`,
+    ),
+  );
+  const goalShortEn = formatListEn(
+    goals.map((g) =>
+      g.type === 'gem' ? FRUIT_LABEL_EN[g.gem!] : `${COLOR_LABEL_EN[g.color!]} blocks`,
+    ),
+  );
+
+  const subtitleTr = isBoss
+    ? `${world.nameTr} Büyük Hazine · ${nameTr} — ${formatListTr(goalLabelsTr)} topla!`
+    : kind === 'color'
+      ? `${nameTr} · saf renk sınavı — ${formatListTr(goalLabelsTr)} temizle`
+      : kind === 'hybrid'
+        ? `${nameTr} · karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
+        : `${nameTr} · 8×8 hasadı — ${formatListTr(goalLabelsTr)} topla`;
+
+  const subtitleEn = isBoss
+    ? `${world.nameEn} Boss Vault · ${nameEn} — harvest ${formatListEn(goalLabelsEn)}!`
+    : kind === 'color'
+      ? `${nameEn} · pure-color trial — clear ${formatListEn(goalLabelsEn)}`
+      : kind === 'hybrid'
+        ? `${nameEn} · hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
+        : `${nameEn} · 8×8 harvest — gather ${formatListEn(goalLabelsEn)}`;
+
+  const powerNoteTr =
+    specialP && specialQ
+      ? ` ${SPECIAL_LABEL_TR[specialP]} ve ${SPECIAL_LABEL_TR[specialQ]} güç taşlarını erken çalıştır!`
+      : specialP
+        ? ` ${SPECIAL_LABEL_TR[specialP]} taşını çoklu komboyla tetikle!`
+        : '';
+  const powerNoteEn =
+    specialP && specialQ
+      ? ` Trigger the ${SPECIAL_LABEL_EN[specialP]} and ${SPECIAL_LABEL_EN[specialQ]} power-cells early!`
+      : specialP
+        ? ` Trigger the ${SPECIAL_LABEL_EN[specialP]} tile inside a multi-line combo!`
+        : '';
+
+  const obs = resolveObstacleStyle(worldIndex, chapterSlot, id);
+  const obstacleNoteTr =
+    obs.aIce === 2 && obs.bLock
+      ? ' Çift kat buz ve kilitleri çapraz çizgilerle kırıp'
+      : obs.aIce === 2
+        ? ' Kalın kristal buzları ikili vuruşla eritip'
+        : obs.bLock
+          ? ' Altın kilitleri erken açıp'
+          : obs.aIce === 1
+            ? ' Kırağılı kareleri temizleyip'
+            : '';
+  const obstacleNoteEn =
+    obs.aIce === 2 && obs.bLock
+      ? ' Shatter twin-layer ice and locks with cross-clears to'
+      : obs.aIce === 2
+        ? ' Melt thick crystal ice with double strikes to'
+        : obs.bLock
+          ? ' Unlock golden clasps early to'
+          : obs.aIce === 1
+            ? ' Thaw the frosted tiles to'
+            : '';
+
+  const hintTr = `${nameTr}: ${skeleton.tipTr}.${obstacleNoteTr} ${goalShortTr} hedeflerini hızla erit!${powerNoteTr}`;
+  const hintEn = `${nameEn}: ${skeleton.tipEn}.${obstacleNoteEn} clear ${goalShortEn} fast!${powerNoteEn}`;
+
+  const config: LevelConfig = {
+    id,
+    chapterId,
+    nameTr,
+    nameEn,
+    subtitleTr,
+    subtitleEn,
+    boardSize: 8,
+    presetCells,
+    goals,
+    starThresholds: [s1, s2, s3],
+    gemSpawnWeights,
+    gemSpawnChance,
+    tetrominoWeight,
+    allowGrandPieces:
+      worldIndex === 3 ||
+      (worldIndex === 2 && id >= 75) ||
+      (worldIndex >= 4 && arcTier >= 3),
+    rewardGold,
+    difficulty,
+    parMoves,
+    hintTr,
+    hintEn,
+  };
+
+  if (colorSpawnWeights) {
+    config.colorSpawnWeights = colorSpawnWeights;
+  }
+  if (isBoss) {
+    config.isBoss = true;
+  }
+
+  return injectCuteBombsForLevel(config);
+}
+
+function buildCoreExpandedWorldLevels(): LevelConfig[] {
+  const levels: LevelConfig[] = [];
+  for (let id = 31; id <= CORE_CAMPAIGN_LEVEL_COUNT; id += 1) {
+    levels.push(buildExpandedLevelById(id));
+  }
   return levels;
 }
 
@@ -3367,10 +3518,30 @@ function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
   };
 }
 
+const WORLD_1_LEVELS_READY: LevelConfig[] = WORLD_1_LEVELS.map(injectCuteBombsForLevel);
+
+/**
+ * Core showcase levels (Worlds 1–4, Levels 1–120).
+ * Levels 121–15,000 (Worlds 5–500) are built lazily in O(1) via `getLevelById(id)`
+ * so app startup uses near-zero CPU and memory while supporting all 15,000 levels!
+ */
 export const LEVELS: LevelConfig[] = [
-  ...WORLD_1_LEVELS,
-  ...buildExpandedWorldLevels(),
-].map(injectCuteBombsForLevel);
+  ...WORLD_1_LEVELS_READY,
+  ...buildCoreExpandedWorldLevels(),
+];
+
+const LEVEL_LRU_MAX = 512;
+const dynamicLevelCache = new Map<number, LevelConfig>();
+
+export function getLevelsForWorld(worldId: number): LevelConfig[] {
+  const world = getWorldByIndex(Math.max(0, Math.floor(worldId) - 1));
+  const list: LevelConfig[] = [];
+  for (let id = world.startLevel; id <= world.endLevel; id += 1) {
+    const lvl = getLevelById(id);
+    if (lvl) list.push(lvl);
+  }
+  return list;
+}
 
 export interface CampaignProgressSummary {
   totalLevels: number;
@@ -3458,7 +3629,25 @@ export function getLevelMiniMatrix(
 }
 
 export function getLevelById(id: number): LevelConfig | undefined {
-  return LEVELS.find((level) => level.id === id);
+  if (!Number.isInteger(id) || id < 1 || id > TOTAL_LEVELS) {
+    return undefined;
+  }
+  if (id <= CORE_CAMPAIGN_LEVEL_COUNT) {
+    return LEVELS[id - 1];
+  }
+  const cached = dynamicLevelCache.get(id);
+  if (cached) {
+    return cached;
+  }
+  const built = buildExpandedLevelById(id);
+  if (dynamicLevelCache.size >= LEVEL_LRU_MAX) {
+    const oldestKey = dynamicLevelCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      dynamicLevelCache.delete(oldestKey);
+    }
+  }
+  dynamicLevelCache.set(id, built);
+  return built;
 }
 
 // =========================================================================
@@ -3559,9 +3748,48 @@ export const BOSS_VAULT_TAGLINES: Record<number, BossVaultTagline> = {
   },
 };
 
+const DYNAMIC_BOSS_TAGLINE_TEMPLATES: readonly {
+  tr: (worldName: string) => string;
+  en: (worldName: string) => string;
+}[] = [
+  {
+    tr: (w) => `${w} kapısını aç, ilk büyük hazineyi tamamla.`,
+    en: (w) => `Open the gate of ${w} and claim its first vault.`,
+  },
+  {
+    tr: (w) => `${w} kırağısını erit, parlak salonu aydınlat.`,
+    en: (w) => `Thaw the frost of ${w} and illuminate the hall.`,
+  },
+  {
+    tr: (w) => `${w} altın kilitlerini kır, hazine odasına ulaş.`,
+    en: (w) => `Unlock the golden clasps of ${w} to reach the vault.`,
+  },
+  {
+    tr: (w) => `${w} yüksek burcuna tırman, kristal mührü tamamla.`,
+    en: (w) => `Ascend the high spire of ${w} and claim the crystal seal.`,
+  },
+  {
+    tr: (w) => `${w} yapısını taçlandır ve kupasını kazan!`,
+    en: (w) => `Crown ${w} and earn its architectural trophy!`,
+  },
+];
+
 export function getBossVaultTagline(levelId: number): { tr: string; en: string } | null {
+  if (!Number.isInteger(levelId) || levelId < 6 || levelId > TOTAL_LEVELS || levelId % 6 !== 0) {
+    return null;
+  }
   const tagline = BOSS_VAULT_TAGLINES[levelId];
-  return tagline ? { ...tagline } : null;
+  if (tagline) {
+    return { ...tagline };
+  }
+  const world = getWorldForLevel(levelId);
+  const chapterSlot = Math.floor(((levelId - 1) % LEVELS_PER_WORLD) / 6);
+  const template =
+    DYNAMIC_BOSS_TAGLINE_TEMPLATES[chapterSlot % DYNAMIC_BOSS_TAGLINE_TEMPLATES.length];
+  return {
+    tr: template.tr(world.nameTr),
+    en: template.en(world.nameEn),
+  };
 }
 
 // =========================================================================

@@ -8,6 +8,77 @@ export interface SoundEngineSettings {
   soundPack?: SoundPackId;
 }
 
+export interface PlaceSoundOptions {
+  /** Number of cells in the placed piece (1..9) for acoustic mass resonance */
+  cellCount?: number;
+  /** Average board column center (0..boardSize-1) for stereo panning */
+  colCenter?: number;
+  /** Active board width (default 8) */
+  boardSize?: number;
+  /** Explicit stereo pan override (-0.65..+0.65) */
+  pan?: number;
+}
+
+export interface LineClearSoundOptions {
+  colCenter?: number;
+  boardSize?: number;
+  pan?: number;
+  /** Layered choreography offset in ms (Enhancement 7.2: 55ms after placement) */
+  delayMs?: number;
+}
+
+export interface GemCascadeSoundOptions {
+  colCenter?: number;
+  boardSize?: number;
+  pan?: number;
+  /** Layered choreography offset in ms (Enhancement 7.2: 180ms after placement) */
+  delayMs?: number;
+}
+
+export const COURTYARD_REFLECTION_DELAY_SEC = 0.038;
+export const MAX_STEREO_PAN = 0.65;
+export const MICRO_PITCH_VARIATION_CENTS = 18;
+export const CHOREOGRAPHY_LINE_DELAY_MS = 55;
+export const CHOREOGRAPHY_GEM_DELAY_MS = 180;
+export const BGM_AUDIO_SOURCES = [
+  './audio/blockboom-bgm.ogg',
+  './audio/blockboom-bgm.mp3',
+] as const;
+export const BGM_LOOP_DURATION_SEC = (128 * 60) / 104; // 32 bars @ 104 BPM (~73.846s)
+export const BGM_MASTER_GAIN_SCALE = 0.52;
+
+export type BgmPlaybackMode = 'stopped' | 'loading' | 'track' | 'procedural';
+
+/**
+ * Maps a board column coordinate (0..boardSize-1) to a warm stereo pan (-0.65..+0.65).
+ */
+export function computeSpatialPan(colCenter: number, boardSize = 8): number {
+  if (!Number.isFinite(colCenter) || !Number.isFinite(boardSize) || boardSize <= 1) {
+    return 0;
+  }
+  const normalized = (colCenter / (boardSize - 1)) * 2 - 1; // -1..+1
+  const clamped = Math.max(-1, Math.min(1, normalized));
+  return Math.round(clamped * MAX_STEREO_PAN * 1000) / 1000;
+}
+
+/**
+ * Piece mass acoustic physics: 1×1 yields a crisp high porcelain tap;
+ * larger 3×3 / 5-cell blocks produce deeper carved rosewood body resonance.
+ */
+export function computePieceMassProfile(cellCount: number): {
+  pitchScale: number;
+  decayScale: number;
+  bodyGainScale: number;
+} {
+  const n = Number.isFinite(cellCount) ? Math.max(1, Math.round(cellCount)) : 3;
+  if (n <= 1) return { pitchScale: 1.24, decayScale: 0.78, bodyGainScale: 0.76 };
+  if (n === 2) return { pitchScale: 1.12, decayScale: 0.88, bodyGainScale: 0.88 };
+  if (n === 3) return { pitchScale: 1.03, decayScale: 0.96, bodyGainScale: 0.96 };
+  if (n === 4) return { pitchScale: 0.96, decayScale: 1.04, bodyGainScale: 1.04 };
+  if (n === 5) return { pitchScale: 0.89, decayScale: 1.12, bodyGainScale: 1.1 };
+  return { pitchScale: 0.81, decayScale: 1.22, bodyGainScale: 1.18 };
+}
+
 interface ToneOptions {
   freq: number;
   endFreq?: number;
@@ -19,7 +90,17 @@ interface ToneOptions {
   filterFreq?: number;
   filterQ?: number;
   detune?: number;
+  pan?: number;
   destination?: AudioNode;
+}
+
+interface BgmTrackNodes {
+  source: AudioBufferSourceNode;
+  filter: BiquadFilterNode;
+  feverLiftGain: GainNode;
+  fadeGain: GainNode;
+  loopStart: number;
+  loopDuration: number;
 }
 
 interface AmbientNodes {
@@ -39,6 +120,7 @@ interface SoundPackProfile {
   ambientFilterCutoff: number;
   ambientLfoDepth: number;
   ambientDetuneCents: number;
+  bgmTrackFilterCutoff: number;
   decayScale: number;
   filterCutoff: number;
   filterQ: number;
@@ -49,6 +131,7 @@ const SOUND_PACK_PROFILES: Record<SoundPackId, SoundPackProfile> = {
     ambientFilterCutoff: 520,
     ambientLfoDepth: 160,
     ambientDetuneCents: 4,
+    bgmTrackFilterCutoff: 11800,
     decayScale: 1.0,
     filterCutoff: 3600,
     filterQ: 0.75,
@@ -57,6 +140,7 @@ const SOUND_PACK_PROFILES: Record<SoundPackId, SoundPackProfile> = {
     ambientFilterCutoff: 390,
     ambientLfoDepth: 110,
     ambientDetuneCents: 2,
+    bgmTrackFilterCutoff: 8200,
     decayScale: 0.72,
     filterCutoff: 1480,
     filterQ: 1.85,
@@ -65,9 +149,19 @@ const SOUND_PACK_PROFILES: Record<SoundPackId, SoundPackProfile> = {
     ambientFilterCutoff: 660,
     ambientLfoDepth: 220,
     ambientDetuneCents: 8,
+    bgmTrackFilterCutoff: 10800,
     decayScale: 1.28,
     filterCutoff: 2550,
     filterQ: 1.15,
+  },
+  glazed_ceramic: {
+    ambientFilterCutoff: 440,
+    ambientLfoDepth: 120,
+    ambientDetuneCents: 3,
+    bgmTrackFilterCutoff: 9400,
+    decayScale: 0.86,
+    filterCutoff: 2150,
+    filterQ: 1.55,
   },
 };
 
@@ -101,7 +195,18 @@ const AMBIENT_CHORDS: ReadonlyArray<readonly [number, number, number, number]> =
   [146.83, 196.0, 261.63, 329.63], // G6sus4 pentatonic
 ];
 
-const AMBIENT_CHORD_INTERVAL_MS = 7500;
+const AMBIENT_CHORD_INTERVAL_MS = 4615; // 2 bars @ 104 BPM
+const PROCEDURAL_BGM_STEP_MS = 288; // 8th-note @ 104 BPM
+/**
+ * Sweet C-Major kalimba/celesta fallback melody (mirrors "Sweet Fruit Garden" hook)
+ * used seamlessly if the mastered BGM audio file cannot be fetched/decoded.
+ */
+const SWEET_FALLBACK_MELODY_STEPS: ReadonlyArray<number | null> = [
+  659.25, null, 783.99, 880.0, 783.99, null, 659.25, 587.33,
+  523.25, 587.33, 659.25, null, 783.99, 659.25, 523.25, null,
+  880.0, null, 783.99, 659.25, 523.25, 587.33, 659.25, 783.99,
+  880.0, 783.99, 659.25, 587.33, 587.33, null, 1046.5, 783.99,
+];
 const GAIN_FLOOR = 0.0001;
 const TENSION_CUE_COOLDOWN_MS = 3000;
 const GEM_CASCADE_STAGGER_SEC = 0.042;
@@ -123,7 +228,19 @@ function perceptualVolume(value: number): number {
 }
 
 function isValidSoundPack(pack: unknown): pack is SoundPackId {
-  return pack === 'crystal_harp' || pack === 'artisan_wood' || pack === 'celestial_synth';
+  return (
+    pack === 'crystal_harp' ||
+    pack === 'artisan_wood' ||
+    pack === 'celestial_synth' ||
+    pack === 'glazed_ceramic'
+  );
+}
+
+/**
+ * Natural organic ±maxCents micro-pitch variation to eliminate machine-gun fatigue.
+ */
+function microDetuneCents(maxCents = MICRO_PITCH_VARIATION_CENTS): number {
+  return (Math.random() * 2 - 1) * maxCents;
 }
 
 function getAudioContextConstructor(): typeof AudioContext | null {
@@ -147,18 +264,32 @@ export class SoundEngine {
   private compressor: DynamicsCompressorNode | null = null;
   private sfxMasterGain: GainNode | null = null;
   private musicMasterGain: GainNode | null = null;
+  private courtyardDelay: DelayNode | null = null;
+  private courtyardFilter: BiquadFilterNode | null = null;
+  private courtyardWetGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
   private sfxEnabled = true;
   private musicEnabled = false;
   private sfxVolume = 0.75;
-  private musicVolume = 0.35;
+  private musicVolume = 0.45;
   private soundPack: SoundPackId = 'crystal_harp';
+  private levelSoundPackOverride: SoundPackId | null = null;
   private feverActive = false;
+
+  private bgmTrackNodes: BgmTrackNodes | null = null;
+  private bgmBuffer: AudioBuffer | null = null;
+  private bgmLoadPromise: Promise<AudioBuffer | null> | null = null;
+  private bgmSessionToken = 0;
+  private bgmStartedAtCtxTime = 0;
+  private bgmPausedOffsetSec = 0;
+  private bgmMode: BgmPlaybackMode = 'stopped';
 
   private ambientNodes: AmbientNodes | null = null;
   private ambientTimerId: number | null = null;
+  private melodyTimerId: number | null = null;
   private ambientChordIndex = 0;
+  private melodyStepIndex = 0;
   private readonly cleanupTimers = new Set<number>();
 
   private gestureListenersAttached = false;
@@ -212,6 +343,7 @@ export class SoundEngine {
     this.syncMasterGains();
     if (prevSoundPack !== this.soundPack) {
       this.syncAmbientCharacter();
+      this.syncCourtyardReflection();
     }
 
     if (this.musicEnabled && !this.isDocumentHidden()) {
@@ -273,10 +405,28 @@ export class SoundEngine {
     if (!isValidSoundPack(pack)) return;
     this.soundPack = pack;
     this.syncAmbientCharacter();
+    this.syncCourtyardReflection();
   }
 
   public getSoundPack(): SoundPackId {
     return this.soundPack;
+  }
+
+  /**
+   * Allows selected levels (e.g. Wood & Ceramic Craft levels and Atelier worlds)
+   * to automatically engage Spatial Wood-Ceramic Acoustic Synthesis while keeping
+   * other levels on the player's standard sound pack.
+   */
+  public setLevelSoundPackOverride(pack: SoundPackId | null): void {
+    const next = pack && isValidSoundPack(pack) ? pack : null;
+    if (this.levelSoundPackOverride === next) return;
+    this.levelSoundPackOverride = next;
+    this.syncAmbientCharacter();
+    this.syncCourtyardReflection();
+  }
+
+  public getEffectiveSoundPack(): SoundPackId {
+    return this.levelSoundPackOverride ?? this.soundPack;
   }
 
   public setFeverActive(active: boolean): void {
@@ -288,6 +438,10 @@ export class SoundEngine {
 
   public isFeverActive(): boolean {
     return this.feverActive;
+  }
+
+  public getBgmMode(): BgmPlaybackMode {
+    return this.bgmMode;
   }
 
   public unlock(): void {
@@ -342,6 +496,27 @@ export class SoundEngine {
       this.cleanupTimers.forEach((timerId) => window.clearTimeout(timerId));
     }
     this.cleanupTimers.clear();
+    if (this.courtyardDelay) {
+      try {
+        this.courtyardDelay.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+    }
+    if (this.courtyardFilter) {
+      try {
+        this.courtyardFilter.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+    }
+    if (this.courtyardWetGain) {
+      try {
+        this.courtyardWetGain.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+    }
     if (this.compressor) {
       try {
         this.compressor.disconnect();
@@ -360,7 +535,16 @@ export class SoundEngine {
     this.compressor = null;
     this.sfxMasterGain = null;
     this.musicMasterGain = null;
+    this.courtyardDelay = null;
+    this.courtyardFilter = null;
+    this.courtyardWetGain = null;
     this.noiseBuffer = null;
+    this.bgmBuffer = null;
+    this.bgmLoadPromise = null;
+    this.bgmPausedOffsetSec = 0;
+    this.bgmStartedAtCtxTime = 0;
+    this.bgmMode = 'stopped';
+    this.levelSoundPackOverride = null;
     this.pausedByVisibility = false;
     this.lastTensionCueMs = 0;
   }
@@ -375,11 +559,19 @@ export class SoundEngine {
     const now = ctx.currentTime;
 
     const motif = [523.25, 659.25, 783.99] as const; // C5 -> E5 -> G5
-    const step = activePack === 'artisan_wood' ? 0.092 : activePack === 'celestial_synth' ? 0.115 : 0.098;
+    const step =
+      activePack === 'artisan_wood'
+        ? 0.092
+        : activePack === 'glazed_ceramic'
+          ? 0.088
+          : activePack === 'celestial_synth'
+            ? 0.115
+            : 0.098;
 
     motif.forEach((freq, idx) => {
       const t = now + idx * step;
       const isFinal = idx === motif.length - 1;
+      const previewPan = (idx - 1) * 0.35; // L -> C -> R spatial preview
       this.playPackNote({
         freq,
         startTime: t,
@@ -387,6 +579,7 @@ export class SoundEngine {
         gain: isFinal ? 0.175 : 0.145,
         pack: activePack,
         brightness: isFinal ? 0.6 : 0.4,
+        pan: activePack === 'glazed_ceramic' ? previewPan : undefined,
       });
     });
 
@@ -394,6 +587,8 @@ export class SoundEngine {
     const finishTime = now + step * 2 + 0.015;
     if (activePack === 'crystal_harp') {
       this.playCrystalBell(1046.5, finishTime, 0.085, 0.52, 0.62);
+    } else if (activePack === 'glazed_ceramic') {
+      this.playGlazedCeramicStrike(1046.5, finishTime, 0.095, 0.44, 0.62, 0.25);
     } else if (activePack === 'artisan_wood') {
       this.playTone({
         freq: 261.63,
@@ -439,6 +634,86 @@ export class SoundEngine {
   }
 
   /**
+   * Whisper-quiet Block Blast tactile grid tick when a dragged piece snaps to a new valid cell.
+   * Brightens slightly with a crisp harmonic sparkle when hovering a line-clearing drop.
+   */
+  private lastHoverTickMs = 0;
+
+  public playHoverTick(willClear = false): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastHoverTickMs < 46) return;
+    this.lastHoverTickMs = nowMs;
+
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pack = this.getEffectiveSoundPack();
+    const detune = microDetuneCents(10);
+
+    const baseFreq =
+      pack === 'glazed_ceramic' || pack === 'artisan_wood'
+        ? willClear
+          ? 640
+          : 510
+        : willClear
+          ? 740
+          : 580;
+
+    this.playTone({
+      freq: baseFreq,
+      endFreq: willClear ? baseFreq * 1.24 : baseFreq * 0.92,
+      detune,
+      type: 'triangle',
+      startTime: now,
+      attack: 0.001,
+      duration: willClear ? 0.042 : 0.024,
+      gain: willClear ? 0.072 : 0.036,
+      filterFreq: willClear ? 2400 : 1450,
+    });
+
+    if (willClear) {
+      this.playTone({
+        freq: baseFreq * 1.5,
+        detune: detune * 0.5,
+        type: 'sine',
+        startTime: now + 0.008,
+        attack: 0.002,
+        duration: 0.055,
+        gain: 0.042,
+        filterFreq: 3200,
+      });
+    }
+  }
+
+  /**
+   * Bouncy 3-piece ascending pop when a fresh Block Blast tray deals in.
+   */
+  public playTrayDeal(): void {
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pack = this.getEffectiveSoundPack();
+    const notes = [440, 554.37, 659.25]; // A4 -> C#5 -> E5 warm inviting deal pop
+
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.052;
+      const pan = (idx - 1) * 0.28;
+      this.playTone({
+        freq: freq * 0.88,
+        endFreq: freq,
+        detune: microDetuneCents(10),
+        type: pack === 'glazed_ceramic' || pack === 'artisan_wood' ? 'triangle' : 'sine',
+        startTime: t,
+        attack: 0.003,
+        duration: 0.095,
+        gain: 0.078,
+        filterFreq: pack === 'glazed_ceramic' ? 1950 : 2600,
+        pan,
+      });
+    });
+  }
+
+  /**
    * Silky soft ascending lift tailored to the active sound pack & Fever brilliance.
    */
   public playPickup(): void {
@@ -446,8 +721,44 @@ export class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
     const feverBoost = this.feverActive ? 1.12 : 1.0;
+    const pack = this.getEffectiveSoundPack();
+    const detune = microDetuneCents(14);
 
-    if (this.soundPack === 'artisan_wood') {
+    if (pack === 'glazed_ceramic') {
+      // Tactile porcelain-wood lift click (zero synth harshness)
+      this.playTone({
+        freq: 410,
+        endFreq: 560,
+        detune,
+        type: 'triangle',
+        startTime: now,
+        attack: 0.002,
+        duration: 0.082,
+        gain: 0.16,
+        filterFreq: 1680 * feverBoost,
+        filterQ: 1.7,
+      });
+      this.playTone({
+        freq: 985,
+        endFreq: 1180,
+        detune: detune * 0.6,
+        type: 'sine',
+        startTime: now + 0.002,
+        attack: 0.002,
+        duration: 0.058,
+        gain: 0.072,
+        filterFreq: 2800,
+      });
+      this.playFilteredNoise({
+        startTime: now,
+        duration: 0.012,
+        filterType: 'bandpass',
+        startFreq: 1650,
+        endFreq: 1150,
+        q: 2.8,
+        gain: 0.048,
+      });
+    } else if (pack === 'artisan_wood') {
       // Warm hollow bamboo lift tap
       this.playTone({
         freq: 340,
@@ -479,7 +790,7 @@ export class SoundEngine {
         q: 3.0,
         gain: 0.045,
       });
-    } else if (this.soundPack === 'celestial_synth') {
+    } else if (pack === 'celestial_synth') {
       // Ethereal dual-detuned synth lift
       this.playTone({
         freq: 493.88,
@@ -542,46 +853,133 @@ export class SoundEngine {
   }
 
   /**
-   * Satisfying tactile placement click adapted for soundPack & Fever harmonic lift.
+   * Satisfying tactile placement click adapted for soundPack, piece mass (1..9 cells),
+   * board column stereo panning (-0.65..+0.65), ±18¢ natural micro-pitch, and Fever lift.
    */
-  public playPlace(): void {
+  public playPlace(options?: PlaceSoundOptions): void {
     const ctx = this.prepareSfx();
     if (!ctx) return;
     const now = ctx.currentTime;
     const feverLift = this.feverActive ? 1.18 : 1.0;
+    const pack = this.getEffectiveSoundPack();
+    const mass = computePieceMassProfile(options?.cellCount ?? 3);
+    const pan =
+      options?.pan !== undefined
+        ? Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, options.pan))
+        : options?.colCenter !== undefined
+          ? computeSpatialPan(options.colCenter, options.boardSize ?? 8)
+          : 0;
+    const detune = microDetuneCents(MICRO_PITCH_VARIATION_CENTS);
 
-    if (this.soundPack === 'artisan_wood') {
-      // Woodoku-inspired resonant hollow rosewood block knock
+    if (pack === 'glazed_ceramic') {
+      // Enhancement 7.2 — Carved Rosewood body + Glazed Ceramic Tile click + Clear Crystal micro-glint
+      const woodRoot = 172 * mass.pitchScale;
+      const ceramicMid = 520 * mass.pitchScale;
+      const crystalAir = 1480 * Math.min(1.15, mass.pitchScale);
+
+      // 1. Carved Rosewood warm hollow knock
       this.playTone({
-        freq: 178,
-        endFreq: 128,
+        freq: woodRoot,
+        endFreq: woodRoot * 0.72,
+        detune,
         type: 'triangle',
         startTime: now,
         attack: 0.002,
-        duration: 0.095,
-        gain: 0.28,
-        filterFreq: 560 * feverLift,
-        filterQ: 2.1,
+        duration: 0.095 * mass.decayScale,
+        gain: 0.25 * mass.bodyGainScale,
+        filterFreq: 620 * feverLift,
+        filterQ: 2.0,
+        pan,
+      });
+
+      // 2. Glazed Ceramic resonant porcelain body + overtone
+      this.playTone({
+        freq: ceramicMid,
+        endFreq: ceramicMid * 0.94,
+        detune: detune * 0.75,
+        type: 'sine',
+        startTime: now + 0.001,
+        attack: 0.002,
+        duration: 0.088 * mass.decayScale,
+        gain: 0.145,
+        filterFreq: 2100 * feverLift,
+        filterQ: 1.5,
+        pan,
       });
       this.playTone({
-        freq: 392,
-        endFreq: 356,
+        freq: ceramicMid * 2.41,
+        detune: -detune * 0.5,
+        type: 'sine',
+        startTime: now + 0.002,
+        attack: 0.001,
+        duration: 0.044 * mass.decayScale,
+        gain: 0.056 / Math.sqrt(mass.bodyGainScale),
+        filterFreq: 3200,
+        pan,
+      });
+
+      // 3. Clear Crystal subtle tactile edge spark
+      this.playTone({
+        freq: crystalAir,
+        detune,
+        type: 'sine',
+        startTime: now + 0.002,
+        attack: 0.001,
+        duration: 0.032,
+        gain: 0.038,
+        filterFreq: 3800,
+        pan,
+      });
+
+      // 4. Crisp ceramic-on-wood contact transient noise
+      this.playFilteredNoise({
+        startTime: now,
+        duration: 0.017,
+        filterType: 'bandpass',
+        startFreq: 1450 * mass.pitchScale,
+        endFreq: 840 * mass.pitchScale,
+        q: 2.8,
+        gain: 0.072,
+        pan,
+      });
+    } else if (pack === 'artisan_wood') {
+      // Woodoku-inspired resonant hollow rosewood block knock with mass & spatial pan
+      this.playTone({
+        freq: 178 * mass.pitchScale,
+        endFreq: 128 * mass.pitchScale,
+        detune,
+        type: 'triangle',
+        startTime: now,
+        attack: 0.002,
+        duration: 0.095 * mass.decayScale,
+        gain: 0.28 * mass.bodyGainScale,
+        filterFreq: 560 * feverLift,
+        filterQ: 2.1,
+        pan,
+      });
+      this.playTone({
+        freq: 392 * mass.pitchScale,
+        endFreq: 356 * mass.pitchScale,
+        detune: detune * 0.7,
         type: 'triangle',
         startTime: now + 0.002,
         attack: 0.002,
-        duration: 0.082,
+        duration: 0.082 * mass.decayScale,
         gain: 0.155,
         filterFreq: 1350 * feverLift,
         filterQ: 2.2,
+        pan,
       });
       this.playTone({
         freq: 1560,
+        detune,
         type: 'sine',
         startTime: now,
         attack: 0.001,
         duration: 0.032,
         gain: 0.05,
         filterFreq: 2200,
+        pan,
       });
       this.playFilteredNoise({
         startTime: now,
@@ -591,36 +989,41 @@ export class SoundEngine {
         endFreq: 540,
         q: 2.9,
         gain: 0.085,
+        pan,
       });
-    } else if (this.soundPack === 'celestial_synth') {
+    } else if (pack === 'celestial_synth') {
       // Tetris Effect-inspired velvety warm synth-marimba pulse
       this.playTone({
-        freq: 210,
-        endFreq: 152,
+        freq: 210 * mass.pitchScale,
+        endFreq: 152 * mass.pitchScale,
+        detune: detune * 0.5,
         type: 'sine',
         startTime: now,
         attack: 0.004,
-        duration: 0.145,
-        gain: 0.24,
+        duration: 0.145 * mass.decayScale,
+        gain: 0.24 * mass.bodyGainScale,
+        pan,
       });
       this.playTone({
         freq: 523.25,
-        detune: -7,
+        detune: -7 + detune * 0.4,
         type: 'triangle',
         startTime: now + 0.002,
         attack: 0.008,
         duration: 0.175,
         gain: 0.11,
         filterFreq: 2200 * feverLift,
+        pan,
       });
       this.playTone({
         freq: 523.25,
-        detune: 7,
+        detune: 7 + detune * 0.4,
         type: 'sine',
         startTime: now + 0.002,
         attack: 0.008,
         duration: 0.19,
         gain: 0.1,
+        pan,
       });
       this.playTone({
         freq: 783.99,
@@ -630,49 +1033,58 @@ export class SoundEngine {
         duration: 0.15,
         gain: 0.045,
         filterFreq: 3200,
+        pan,
       });
     } else {
-      // Classic AURELIA crystal harp: warm 190Hz woody thump + 540Hz glassy overtone
+      // Classic AURELIA crystal harp: warm woody thump + glassy overtone + subtle spatial pan
       this.playTone({
-        freq: 215,
-        endFreq: 160,
+        freq: 215 * mass.pitchScale,
+        endFreq: 160 * mass.pitchScale,
+        detune,
         type: 'triangle',
         startTime: now,
         attack: 0.003,
-        duration: 0.11,
-        gain: 0.24,
+        duration: 0.11 * mass.decayScale,
+        gain: 0.24 * mass.bodyGainScale,
         filterFreq: 640 * feverLift,
         filterQ: 0.9,
+        pan,
       });
 
       this.playTone({
-        freq: 190,
-        endFreq: 142,
+        freq: 190 * mass.pitchScale,
+        endFreq: 142 * mass.pitchScale,
+        detune: detune * 0.6,
         type: 'sine',
         startTime: now,
         attack: 0.003,
-        duration: 0.125,
-        gain: 0.22,
+        duration: 0.125 * mass.decayScale,
+        gain: 0.22 * mass.bodyGainScale,
+        pan,
       });
 
       this.playTone({
-        freq: 540,
+        freq: 540 * Math.min(1.12, mass.pitchScale),
         endFreq: 534,
+        detune: detune * 0.7,
         type: 'sine',
         startTime: now + 0.002,
         attack: 0.003,
         duration: 0.115,
         gain: 0.14,
         filterFreq: 2800 * feverLift,
+        pan,
       });
 
       this.playTone({
         freq: 1080,
+        detune,
         type: 'sine',
         startTime: now + 0.002,
         attack: 0.002,
         duration: 0.065,
         gain: 0.045,
+        pan,
       });
 
       this.playFilteredNoise({
@@ -683,20 +1095,23 @@ export class SoundEngine {
         endFreq: 900,
         q: 2.0,
         gain: 0.055,
+        pan,
       });
     }
 
     // Aurelia Fever golden harmonic lift on placement
     if (this.feverActive) {
-      this.playCrystalBell(1046.5, now + 0.006, 0.048, 0.18, 0.55);
+      this.playPackAccent(1046.5, now + 0.006, 0.048, 0.18, 0.55, pan);
       this.playTone({
         freq: 1567.98,
+        detune,
         type: 'sine',
         startTime: now + 0.014,
         attack: 0.006,
         duration: 0.15,
         gain: 0.032,
         filterFreq: 4800,
+        pan,
       });
     }
   }
@@ -820,10 +1235,27 @@ export class SoundEngine {
    * adding extra sparkling fifth/octave overtones for 2/3/4+ multi-clears and
    * warm pitch-ceiling filtering at towering 9x–12x streaks.
    */
-  public playLineClear(linesCleared: number, streak: number): void {
+  public playLineClear(
+    linesCleared: number,
+    streak: number,
+    options?: LineClearSoundOptions,
+  ): void {
     const ctx = this.prepareSfx();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    const pack = this.getEffectiveSoundPack();
+    const delaySec =
+      options?.delayMs !== undefined
+        ? Math.max(0, options.delayMs) / 1000
+        : pack === 'glazed_ceramic'
+          ? CHOREOGRAPHY_LINE_DELAY_MS / 1000
+          : 0;
+    const now = ctx.currentTime + delaySec;
+    const basePan =
+      options?.pan !== undefined
+        ? Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, options.pan))
+        : options?.colCenter !== undefined
+          ? computeSpatialPan(options.colCenter, options.boardSize ?? 8)
+          : 0;
 
     const clampedLines = Math.max(1, Math.floor(linesCleared || 1));
     const clampedStreak = Math.min(12, Math.max(1, Math.floor(streak || 1)));
@@ -847,11 +1279,26 @@ export class SoundEngine {
             : 8;
 
     const stepSec =
-      this.soundPack === 'artisan_wood'
+      pack === 'artisan_wood'
         ? 0.044
-        : clampedLines >= 3
-          ? 0.046
-          : 0.052;
+        : pack === 'glazed_ceramic'
+          ? 0.042
+          : clampedLines >= 3
+            ? 0.046
+            : 0.052;
+
+    // Punchy Block Blast sub-bass "THWUMP" impact right underneath the clear burst
+    this.playTone({
+      freq: 148 + Math.min(clampedLines, 4) * 14,
+      endFreq: 48,
+      type: 'sine',
+      startTime: now,
+      attack: 0.002,
+      duration: 0.125 + Math.min(clampedLines, 4) * 0.018,
+      gain: (pack === 'glazed_ceramic' ? 0.16 : 0.21) + Math.min(clampedLines - 1, 3) * 0.025,
+      filterFreq: 340,
+      pan: basePan * 0.35,
+    });
 
     // Warm resonant foundation for 2+ multi-line clears
     if (clampedLines >= 2) {
@@ -859,26 +1306,32 @@ export class SoundEngine {
       const foundationBoost = 1 + highStreakRatio * 0.12;
       this.playTone({
         freq: rootFreq,
+        detune: microDetuneCents(10),
         type: 'triangle',
         startTime: now,
         attack: 0.022,
         duration: 0.56 + Math.min(clampedLines, 4) * 0.11,
         gain: 0.115 * foundationBoost,
-        filterFreq: (this.soundPack === 'artisan_wood' ? 680 : 960) * warmCutoffScale,
+        filterFreq:
+          (pack === 'artisan_wood' || pack === 'glazed_ceramic' ? 680 : 960) *
+          warmCutoffScale,
+        pan: basePan * 0.5,
       });
 
       // Harmonic perfect fifth warmth
       this.playTone({
         freq: rootFreq * 1.4983,
+        detune: microDetuneCents(10),
         type: 'sine',
         startTime: now + 0.024,
         attack: 0.026,
         duration: 0.62 + Math.min(clampedLines, 4) * 0.11,
         gain: 0.088 * foundationBoost,
+        pan: basePan * 0.5,
       });
     }
 
-    // Climb smoothly along the 12-step major pentatonic ladder
+    // Climb smoothly along the 12-step major pentatonic ladder (E4 -> G6)
     const maxStartIdx = PENTATONIC_COMBO_LADDER.length - noteCount;
     const arpeggioStart = Math.min(comboStep, Math.max(0, maxStartIdx));
 
@@ -888,54 +1341,65 @@ export class SoundEngine {
       const t = now + i * stepSec;
       const noteDuration = 0.32 + i * 0.038 + Math.min(clampedLines, 4) * 0.045;
       const noteGain = 0.138 + Math.min(clampedLines - 1, 3) * 0.014;
+      // Gentle domino stereo sweep around the placement column
+      const sweep = noteCount > 1 ? ((i / (noteCount - 1)) - 0.5) * 0.32 : 0;
+      const notePan = Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, basePan * 0.65 + sweep));
 
       this.playPackNote({
         freq: baseFreq,
         startTime: t,
         duration: noteDuration,
         gain: noteGain,
+        pack,
         brightness: (0.35 + (comboStep / 11) * 0.35) * upperHarmonicScale,
         warmCutoffScale,
         harmonicGainScale: upperHarmonicScale,
+        pan: notePan,
       });
 
       // 2+ line clears: sparkling perfect fifth overtone
       if (clampedLines >= 2 && baseFreq * 1.4983 < 3600) {
         this.playTone({
           freq: baseFreq * 1.4983,
+          detune: microDetuneCents(12),
           type: 'sine',
           startTime: t + 0.008,
           attack: 0.005,
           duration: noteDuration * 0.78,
           gain: (0.044 + Math.min(clampedLines - 2, 2) * 0.012) * upperHarmonicScale,
-          filterFreq: (this.soundPack === 'artisan_wood' ? 2400 : 5400) * warmCutoffScale,
+          filterFreq:
+            (pack === 'artisan_wood' || pack === 'glazed_ceramic' ? 2400 : 5400) *
+            warmCutoffScale,
+          pan: notePan,
         });
       }
 
-      // 3+ line clears (or pinnacle notes): shimmering octave chime
+      // 3+ line clears (or pinnacle notes): pack-matched upper accent
       if ((clampedLines >= 3 || i >= noteCount - 1) && baseFreq * 2 < 4400) {
-        this.playCrystalBell(
+        this.playPackAccent(
           baseFreq * 2,
           t + 0.01,
           (0.042 + Math.min(clampedLines - 1, 3) * 0.014) * upperHarmonicScale,
           noteDuration * 0.8,
           (clampedLines >= 3 ? 0.58 : 0.35) * upperHarmonicScale,
+          notePan,
           ceilingFilterFreq,
           upperHarmonicScale,
         );
       }
     }
 
-    // Highlight the exact 12-step combo ladder pinnacle bell for unmistakable pitch-climb feedback
+    // Highlight the exact 12-step combo ladder pinnacle accent for unmistakable pitch-climb feedback
     if (comboStep >= 1) {
       const accentTime = now + (noteCount - 1) * stepSec + 0.02;
       const pinnacleFreq = Math.min(2637.02, anchorFreq * (comboStep >= 8 ? 1.5 : 2));
-      this.playCrystalBell(
+      this.playPackAccent(
         pinnacleFreq,
         accentTime,
         (0.068 + (comboStep / 11) * 0.032) * upperHarmonicScale,
         0.48,
         (0.45 + (comboStep / 11) * 0.3) * upperHarmonicScale,
+        basePan * 0.5,
         ceilingFilterFreq,
         upperHarmonicScale,
       );
@@ -945,21 +1409,23 @@ export class SoundEngine {
     if (clampedLines >= 4) {
       const crownTime = now + noteCount * stepSec;
       const crownFreq = Math.min(2093.0, anchorFreq * 2);
-      this.playCrystalBell(
+      this.playPackAccent(
         crownFreq,
         crownTime,
         0.105 * upperHarmonicScale,
         0.72,
         0.68 * upperHarmonicScale,
+        -0.25,
         ceilingFilterFreq,
         upperHarmonicScale,
       );
-      this.playCrystalBell(
+      this.playPackAccent(
         Math.min(2793.83, crownFreq * 1.4983),
         crownTime + 0.055,
         0.08 * upperHarmonicScale,
         0.78,
         0.65 * upperHarmonicScale,
+        0.25,
         ceilingFilterFreq,
         upperHarmonicScale,
       );
@@ -1196,8 +1662,8 @@ export class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    this.playCrystalBell(1174.66, now, 0.115, 0.38, 0.58);
-    this.playCrystalBell(1760.0, now + 0.056, 0.068, 0.34, 0.62);
+    this.playPackAccent(1174.66, now, 0.115, 0.38, 0.58, -0.15);
+    this.playPackAccent(1760.0, now + 0.056, 0.068, 0.34, 0.62, 0.15);
   }
 
   /**
@@ -1506,8 +1972,8 @@ export class SoundEngine {
     });
 
     if (starIndex === 1) {
-      this.playCrystalBell(783.99, now + 0.008, 0.15, 0.46, 0.5);   // G5
-      this.playCrystalBell(1174.66, now + 0.036, 0.09, 0.42, 0.55); // D6
+      this.playPackAccent(783.99, now + 0.008, 0.15, 0.46, 0.5, -0.2);   // G5
+      this.playPackAccent(1174.66, now + 0.036, 0.09, 0.42, 0.55, -0.1); // D6
     } else if (starIndex === 2) {
       this.playTone({
         freq: 493.88, // B4
@@ -1518,10 +1984,10 @@ export class SoundEngine {
         gain: 0.1,
         filterFreq: 1900,
       });
-      this.playCrystalBell(987.77, now + 0.008, 0.155, 0.52, 0.58);  // B5
-      this.playCrystalBell(1479.98, now + 0.038, 0.105, 0.48, 0.62); // F#6
+      this.playPackAccent(987.77, now + 0.008, 0.155, 0.52, 0.58, 0);    // B5
+      this.playPackAccent(1479.98, now + 0.038, 0.105, 0.48, 0.62, 0.1); // F#6
     } else {
-      // Star 3: Crowning radiant golden chord bell
+      // Star 3: Crowning radiant golden chord
       this.playTone({
         freq: 392.0, // G4
         type: 'triangle',
@@ -1533,7 +1999,15 @@ export class SoundEngine {
       });
       const crown = [1174.66, 1567.98, 1975.53, 2349.32] as const; // D6, G6, B6, D7
       crown.forEach((freq, idx) => {
-        this.playCrystalBell(freq, now + 0.01 + idx * 0.032, 0.14 - idx * 0.016, 0.72 + idx * 0.08, 0.7);
+        const starPan = (idx - 1.5) * 0.18;
+        this.playPackAccent(
+          freq,
+          now + 0.01 + idx * 0.032,
+          0.14 - idx * 0.016,
+          0.72 + idx * 0.08,
+          0.7,
+          starPan,
+        );
       });
     }
   }
@@ -1552,18 +2026,39 @@ export class SoundEngine {
    * ascending pentatonic shimmer +0,+2,+4,+7,+9,+12 semitones) so rich gem clears
    * sparkle like a chandelier without harsh audio stacking.
    */
-  public playGemCascade(gems: GemType[]): void {
+  public playGemCascade(gems: GemType[], options?: GemCascadeSoundOptions): void {
     if (!Array.isArray(gems) || gems.length === 0) return;
     const ctx = this.prepareSfx();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    const pack = this.getEffectiveSoundPack();
+    const delaySec =
+      options?.delayMs !== undefined
+        ? Math.max(0, options.delayMs) / 1000
+        : pack === 'glazed_ceramic'
+          ? CHOREOGRAPHY_GEM_DELAY_MS / 1000
+          : 0;
+    const now = ctx.currentTime + delaySec;
+    const basePan =
+      options?.pan !== undefined
+        ? Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, options.pan))
+        : options?.colCenter !== undefined
+          ? computeSpatialPan(options.colCenter, options.boardSize ?? 8)
+          : 0;
 
     const batch = gems.slice(0, GEM_CASCADE_MAX_VOICES);
     batch.forEach((gem, idx) => {
       const semitones = GEM_CASCADE_SEMITONES[idx] ?? 12;
       const pitchRatio = Math.pow(2, semitones / 12);
       const gainScale = Math.max(0.72, 1 - idx * 0.032);
-      this.scheduleGemVoice(gem, now + idx * GEM_CASCADE_STAGGER_SEC, pitchRatio, gainScale);
+      const spread = batch.length > 1 ? ((idx / (batch.length - 1)) - 0.5) * 0.28 : 0;
+      const voicePan = Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, basePan * 0.6 + spread));
+      this.scheduleGemVoice(
+        gem,
+        now + idx * GEM_CASCADE_STAGGER_SEC,
+        pitchRatio,
+        gainScale,
+        voicePan,
+      );
     });
   }
 
@@ -2030,7 +2525,8 @@ export class SoundEngine {
     const arpeggio = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51] as const;
     arpeggio.forEach((freq, idx) => {
       const t = now + idx * 0.082;
-      this.playCrystalBell(freq, t, 0.135, 0.52, 0.52);
+      const arpPan = ((idx / (arpeggio.length - 1)) - 0.5) * 0.55;
+      this.playPackAccent(freq, t, 0.135, 0.52, 0.52, arpPan);
       this.playTone({
         freq: freq * 0.5,
         type: 'triangle',
@@ -2039,6 +2535,7 @@ export class SoundEngine {
         duration: 0.42,
         gain: 0.075,
         filterFreq: 1800,
+        pan: arpPan * 0.5,
       });
     });
 
@@ -2059,9 +2556,9 @@ export class SoundEngine {
     });
 
     // Delicate golden sparkle crest
-    this.playCrystalBell(1567.98, chordStart + 0.06, 0.075, 0.95, 0.65);
-    this.playCrystalBell(1975.53, chordStart + 0.14, 0.06, 1.0, 0.65);
-    this.playCrystalBell(2349.32, chordStart + 0.22, 0.05, 1.05, 0.6);
+    this.playPackAccent(1567.98, chordStart + 0.06, 0.075, 0.95, 0.65, -0.22);
+    this.playPackAccent(1975.53, chordStart + 0.14, 0.06, 1.0, 0.65, 0);
+    this.playPackAccent(2349.32, chordStart + 0.22, 0.05, 1.05, 0.6, 0.22);
   }
 
   /**
@@ -2119,11 +2616,40 @@ export class SoundEngine {
     const ctx = this.prepareSfx();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const pack = this.getEffectiveSoundPack();
+    const detune = microDetuneCents(12);
 
-    if (this.soundPack === 'artisan_wood') {
+    if (pack === 'glazed_ceramic') {
+      this.playTone({
+        freq: 760,
+        endFreq: 560,
+        detune,
+        type: 'triangle',
+        startTime: now,
+        attack: 0.001,
+        duration: 0.024,
+        gain: 0.088,
+        filterFreq: 1950,
+        filterQ: 1.8,
+      });
+      this.playTone({
+        freq: 1780,
+        detune: -detune * 0.5,
+        type: 'sine',
+        startTime: now,
+        attack: 0.001,
+        duration: 0.015,
+        gain: 0.032,
+        filterFreq: 2900,
+      });
+      return;
+    }
+
+    if (pack === 'artisan_wood') {
       this.playTone({
         freq: 640,
         endFreq: 460,
+        detune,
         type: 'triangle',
         startTime: now,
         attack: 0.001,
@@ -2138,6 +2664,7 @@ export class SoundEngine {
     this.playTone({
       freq: 920,
       endFreq: 620,
+      detune,
       type: 'sine',
       startTime: now,
       attack: 0.002,
@@ -2148,6 +2675,7 @@ export class SoundEngine {
 
     this.playTone({
       freq: 2150,
+      detune: detune * 0.5,
       type: 'sine',
       startTime: now,
       attack: 0.001,
@@ -2186,12 +2714,19 @@ export class SoundEngine {
     // Gleaming 4-note ascending chime (G5, B5, D6, G6)
     const chime = [783.99, 987.77, 1174.66, 1567.98] as const;
     chime.forEach((freq, idx) => {
-      this.playCrystalBell(freq, now + idx * 0.068, 0.13 - idx * 0.01, 0.56 + idx * 0.08, 0.6);
+      this.playPackAccent(
+        freq,
+        now + idx * 0.068,
+        0.13 - idx * 0.01,
+        0.56 + idx * 0.08,
+        0.6,
+        (idx - 1.5) * 0.18,
+      );
     });
   }
 
   /**
-   * Sparkling ascending crystalline chimes ("şıkır şıkır") as run points tally upward.
+   * Sparkling ascending chimes ("şıkır şıkır") as run points tally upward.
    */
   public playScoreRollup(steps = 7): void {
     const ctx = this.prepareSfx();
@@ -2203,12 +2738,14 @@ export class SoundEngine {
     for (let i = 0; i < count; i += 1) {
       const freq = notes[i];
       const isFinal = i === count - 1;
-      this.playCrystalBell(
+      const pan = count > 1 ? ((i / (count - 1)) - 0.5) * 0.42 : 0;
+      this.playPackAccent(
         freq,
         now + i * 0.095,
         isFinal ? 0.11 : 0.072,
         isFinal ? 0.42 : 0.22,
         isFinal ? 0.68 : 0.48,
+        pan,
       );
     }
   }
@@ -2294,9 +2831,38 @@ export class SoundEngine {
         sfxMasterGain.gain.value = this.sfxEnabled ? perceptualVolume(this.sfxVolume) : 0;
         sfxMasterGain.connect(compressor);
 
+        // Enhancement 7.2 — Warm 38ms courtyard early reflection bus (parallel to dry path)
+        let courtyardDelay: DelayNode | null = null;
+        let courtyardFilter: BiquadFilterNode | null = null;
+        let courtyardWetGain: GainNode | null = null;
+        try {
+          if (typeof ctx.createDelay === 'function') {
+            courtyardDelay = ctx.createDelay(0.12);
+            courtyardDelay.delayTime.value = COURTYARD_REFLECTION_DELAY_SEC;
+
+            courtyardFilter = ctx.createBiquadFilter();
+            courtyardFilter.type = 'lowpass';
+            courtyardFilter.frequency.value = 1850;
+            courtyardFilter.Q.value = 0.7;
+
+            courtyardWetGain = ctx.createGain();
+            courtyardWetGain.gain.value =
+              this.getEffectiveSoundPack() === 'glazed_ceramic' ? 0.24 : 0.08;
+
+            sfxMasterGain.connect(courtyardDelay);
+            courtyardDelay.connect(courtyardFilter);
+            courtyardFilter.connect(courtyardWetGain);
+            courtyardWetGain.connect(compressor);
+          }
+        } catch {
+          courtyardDelay = null;
+          courtyardFilter = null;
+          courtyardWetGain = null;
+        }
+
         const musicMasterGain = ctx.createGain();
         musicMasterGain.gain.value = this.musicEnabled
-          ? perceptualVolume(this.musicVolume) * 0.24
+          ? perceptualVolume(this.musicVolume) * BGM_MASTER_GAIN_SCALE
           : 0;
         musicMasterGain.connect(compressor);
 
@@ -2304,6 +2870,9 @@ export class SoundEngine {
         this.compressor = compressor;
         this.sfxMasterGain = sfxMasterGain;
         this.musicMasterGain = musicMasterGain;
+        this.courtyardDelay = courtyardDelay;
+        this.courtyardFilter = courtyardFilter;
+        this.courtyardWetGain = courtyardWetGain;
 
         try {
           ctx.onstatechange = () => {
@@ -2336,7 +2905,9 @@ export class SoundEngine {
         this.sfxMasterGain.gain.setTargetAtTime(targetSfx, now, 0.02);
       }
       if (this.musicMasterGain) {
-        const targetMusic = this.musicEnabled ? perceptualVolume(this.musicVolume) * 0.24 : 0;
+        const targetMusic = this.musicEnabled
+          ? perceptualVolume(this.musicVolume) * BGM_MASTER_GAIN_SCALE
+          : 0;
         this.musicMasterGain.gain.cancelScheduledValues(now);
         this.musicMasterGain.gain.setTargetAtTime(targetMusic, now, 0.08);
       }
@@ -2352,13 +2923,47 @@ export class SoundEngine {
     return this.ensureContext(true);
   }
 
+  private syncCourtyardReflection(): void {
+    if (!this.ctx || !this.courtyardWetGain) return;
+    try {
+      const targetWet = this.getEffectiveSoundPack() === 'glazed_ceramic' ? 0.24 : 0.08;
+      this.courtyardWetGain.gain.setTargetAtTime(targetWet, this.ctx.currentTime, 0.08);
+    } catch {
+      // Ignore scheduling errors
+    }
+  }
+
   private scheduleGemVoice(
     gem: GemType,
     startTime: number,
     pitchRatio: number,
     gainScale: number,
+    pan = 0,
   ): void {
     const scaleFreq = (hz: number): number => Math.min(7200, hz * pitchRatio);
+    const pack = this.getEffectiveSoundPack();
+
+    // Universal tactile porcelain/wood voices when Glazed Ceramic or Artisan Wood is active
+    if (pack === 'glazed_ceramic' || pack === 'artisan_wood') {
+      const gemRoots: Record<GemType, readonly [number, number]> = {
+        diamond: [1046.5, 1567.98],
+        gold: [880.0, 1318.51],
+        ruby: [659.25, 987.77],
+        emerald: [783.99, 1174.66],
+        sapphire: [987.77, 1479.98],
+      };
+      const [rootHz, fifthHz] = gemRoots[gem];
+      this.playPackAccent(scaleFreq(rootHz), startTime, 0.13 * gainScale, 0.34, 0.48, pan);
+      this.playPackAccent(
+        scaleFreq(fifthHz),
+        startTime + 0.028,
+        0.105 * gainScale,
+        0.38,
+        0.54,
+        pan,
+      );
+      return;
+    }
 
     switch (gem) {
       case 'diamond': {
@@ -2371,6 +2976,9 @@ export class SoundEngine {
             (0.115 - idx * 0.015) * gainScale,
             0.48 + idx * 0.08,
             0.7,
+            undefined,
+            1.0,
+            pan,
           );
         });
         break;
@@ -2384,6 +2992,7 @@ export class SoundEngine {
           attack: 0.003,
           duration: 0.34,
           gain: 0.16 * gainScale,
+          pan,
         });
         this.playTone({
           freq: scaleFreq(1480),
@@ -2392,6 +3001,7 @@ export class SoundEngine {
           attack: 0.003,
           duration: 0.42,
           gain: 0.145 * gainScale,
+          pan,
         });
         // Subtle warm metallic coin partial
         this.playTone({
@@ -2402,6 +3012,7 @@ export class SoundEngine {
           duration: 0.14,
           gain: 0.045 * gainScale,
           filterFreq: 4200,
+          pan,
         });
         break;
       }
@@ -2415,6 +3026,7 @@ export class SoundEngine {
           duration: 0.38,
           gain: 0.15 * gainScale,
           filterFreq: 2400,
+          pan,
         });
         this.playTone({
           freq: scaleFreq(784),
@@ -2423,6 +3035,7 @@ export class SoundEngine {
           attack: 0.006,
           duration: 0.42,
           gain: 0.13 * gainScale,
+          pan,
         });
         this.playTone({
           freq: scaleFreq(1175),
@@ -2432,19 +3045,20 @@ export class SoundEngine {
           duration: 0.44,
           gain: 0.125 * gainScale,
           filterFreq: 3000,
+          pan,
         });
         break;
       }
       case 'emerald': {
         // Crisp jade chime (880Hz + 1318Hz)
-        this.playCrystalBell(scaleFreq(880), startTime, 0.14 * gainScale, 0.36, 0.42);
-        this.playCrystalBell(scaleFreq(1318), startTime + 0.03, 0.125 * gainScale, 0.42, 0.5);
+        this.playCrystalBell(scaleFreq(880), startTime, 0.14 * gainScale, 0.36, 0.42, undefined, 1.0, pan);
+        this.playCrystalBell(scaleFreq(1318), startTime + 0.03, 0.125 * gainScale, 0.42, 0.5, undefined, 1.0, pan);
         break;
       }
       case 'sapphire': {
         // Glassy azure bell (1046Hz + 1568Hz)
-        this.playCrystalBell(scaleFreq(1046), startTime, 0.13 * gainScale, 0.44, 0.55);
-        this.playCrystalBell(scaleFreq(1568), startTime + 0.028, 0.115 * gainScale, 0.5, 0.62);
+        this.playCrystalBell(scaleFreq(1046), startTime, 0.13 * gainScale, 0.44, 0.55, undefined, 1.0, pan);
+        this.playCrystalBell(scaleFreq(1568), startTime + 0.028, 0.115 * gainScale, 0.5, 0.62, undefined, 1.0, pan);
         // Subtle detuned glassy aura
         this.playTone({
           freq: scaleFreq(1568),
@@ -2454,6 +3068,7 @@ export class SoundEngine {
           attack: 0.012,
           duration: 0.46,
           gain: 0.055 * gainScale,
+          pan,
         });
         break;
       }
@@ -2461,8 +3076,8 @@ export class SoundEngine {
   }
 
   /**
-   * Renders a pitched musical voice styled to the selected Sound Pack
-   * (crystal_harp, artisan_wood, or celestial_synth) + subtle Fever brilliance.
+   * Renders a pitched voice styled to the effective Sound Pack
+   * (crystal_harp, glazed_ceramic, artisan_wood, or celestial_synth) + spatial pan & ±18¢ micro-pitch.
    */
   private playPackNote(options: {
     freq: number;
@@ -2473,19 +3088,37 @@ export class SoundEngine {
     brightness?: number;
     warmCutoffScale?: number;
     harmonicGainScale?: number;
+    pan?: number;
   }): void {
-    const pack = options.pack ?? this.soundPack;
+    const pack = options.pack ?? this.getEffectiveSoundPack();
     const profile = SOUND_PACK_PROFILES[pack];
     const feverBright = this.feverActive ? 1.18 : 1.0;
     const cutoffScale = options.warmCutoffScale ?? 1.0;
     const harmonicScale = options.harmonicGainScale ?? 1.0;
     const dur = options.duration * profile.decayScale;
     const brightness = options.brightness ?? 0.45;
+    const pan = options.pan;
+    const detune = microDetuneCents(MICRO_PITCH_VARIATION_CENTS);
+
+    if (pack === 'glazed_ceramic') {
+      this.playGlazedCeramicStrike(
+        options.freq,
+        options.startTime,
+        options.gain,
+        dur,
+        brightness,
+        pan,
+        Math.min(3400, profile.filterCutoff * feverBright * cutoffScale),
+        harmonicScale,
+      );
+      return;
+    }
 
     if (pack === 'artisan_wood') {
       // Hollow resonant marimba / rosewood bar
       this.playTone({
         freq: options.freq,
+        detune,
         type: 'triangle',
         startTime: options.startTime,
         attack: 0.003,
@@ -2493,25 +3126,30 @@ export class SoundEngine {
         gain: options.gain * 0.92,
         filterFreq: Math.min(2600, profile.filterCutoff * feverBright * cutoffScale),
         filterQ: profile.filterQ,
+        pan,
       });
       this.playTone({
         freq: options.freq,
+        detune: detune * 0.6,
         type: 'sine',
         startTime: options.startTime,
         attack: 0.002,
         duration: dur * 0.85,
         gain: options.gain * 0.72,
+        pan,
       });
       // Classic wooden marimba 4x partial ping
       if (options.freq * 3.98 < 6800) {
         this.playTone({
           freq: options.freq * 3.98,
+          detune,
           type: 'sine',
           startTime: options.startTime,
           attack: 0.002,
           duration: Math.min(0.065, dur * 0.25),
           gain: options.gain * 0.16 * harmonicScale,
           filterFreq: 3400 * cutoffScale,
+          pan,
         });
       }
       return;
@@ -2521,7 +3159,7 @@ export class SoundEngine {
       // Lush detuned warm triangle-pad chime (Tetris Effect inspired)
       this.playTone({
         freq: options.freq,
-        detune: -7,
+        detune: -7 + detune * 0.35,
         type: 'triangle',
         startTime: options.startTime,
         attack: 0.015,
@@ -2529,10 +3167,11 @@ export class SoundEngine {
         gain: options.gain * 0.64,
         filterFreq: Math.min(4600, profile.filterCutoff * feverBright * cutoffScale),
         filterQ: profile.filterQ,
+        pan,
       });
       this.playTone({
         freq: options.freq,
-        detune: 7,
+        detune: 7 + detune * 0.35,
         type: 'triangle',
         startTime: options.startTime,
         attack: 0.015,
@@ -2540,6 +3179,7 @@ export class SoundEngine {
         gain: options.gain * 0.6,
         filterFreq: Math.min(4600, profile.filterCutoff * feverBright * cutoffScale),
         filterQ: profile.filterQ,
+        pan,
       });
       if (options.freq * 2 < 5200) {
         this.playTone({
@@ -2550,6 +3190,7 @@ export class SoundEngine {
           duration: dur * 0.82,
           gain: options.gain * (0.2 + brightness * 0.16) * harmonicScale,
           filterFreq: 5200 * cutoffScale,
+          pan,
         });
       }
       return;
@@ -2558,6 +3199,7 @@ export class SoundEngine {
     // Default: crystal_harp — silky harp body + shimmering bell overtone
     this.playTone({
       freq: options.freq,
+      detune: detune * 0.6,
       type: 'triangle',
       startTime: options.startTime,
       attack: 0.005,
@@ -2565,27 +3207,158 @@ export class SoundEngine {
       gain: options.gain * 0.72,
       filterFreq: Math.min(5400, profile.filterCutoff * feverBright * cutoffScale),
       filterQ: profile.filterQ,
+      pan,
     });
     this.playTone({
       freq: options.freq,
+      detune: detune * 0.6,
       type: 'sine',
       startTime: options.startTime,
       attack: 0.004,
       duration: dur * 1.12,
       gain: options.gain * 0.85,
       filterFreq: cutoffScale < 1 ? 5200 * cutoffScale : undefined,
+      pan,
     });
     if (options.freq * 2 < 6000) {
       this.playTone({
         freq: options.freq * 2,
+        detune: detune * 0.5,
         type: 'sine',
         startTime: options.startTime + 0.004,
         attack: 0.004,
         duration: dur * 0.65,
         gain: options.gain * (0.22 + brightness * 0.18) * harmonicScale,
         filterFreq: 6400 * cutoffScale,
+        pan,
       });
     }
+  }
+
+  /**
+   * Enhancement 7.2 — Universal pack accent router: eliminates hardcoded crystal bells
+   * on glazed_ceramic and artisan_wood so every event honors the active acoustic craft.
+   */
+  private playPackAccent(
+    freq: number,
+    startTime: number,
+    gain: number,
+    duration: number,
+    brightness = 0.5,
+    pan?: number,
+    maxFilterFreq?: number,
+    harmonicGainScale = 1.0,
+  ): void {
+    const pack = this.getEffectiveSoundPack();
+    if (pack === 'glazed_ceramic') {
+      this.playGlazedCeramicStrike(
+        freq,
+        startTime,
+        gain,
+        duration * 0.82,
+        brightness,
+        pan,
+        maxFilterFreq,
+        harmonicGainScale,
+      );
+      return;
+    }
+    if (pack === 'artisan_wood') {
+      this.playPackNote({
+        freq,
+        startTime,
+        duration: duration * 0.76,
+        gain,
+        pack: 'artisan_wood',
+        brightness,
+        harmonicGainScale,
+        pan,
+      });
+      return;
+    }
+    this.playCrystalBell(
+      freq,
+      startTime,
+      gain,
+      duration,
+      brightness,
+      maxFilterFreq,
+      harmonicGainScale,
+      pan,
+    );
+  }
+
+  /**
+   * Pure instrument-free Carved Rosewood + Glazed Ceramic + Clear Crystal tactile resonance.
+   */
+  private playGlazedCeramicStrike(
+    freq: number,
+    startTime: number,
+    gain: number,
+    duration: number,
+    brightness = 0.5,
+    pan?: number,
+    maxFilterFreq?: number,
+    harmonicGainScale = 1.0,
+  ): void {
+    const detune = microDetuneCents(MICRO_PITCH_VARIATION_CENTS);
+    const warmCutoff = maxFilterFreq ? Math.min(2600, maxFilterFreq) : 2400;
+
+    // 1. Warm glazed porcelain fundamental
+    this.playTone({
+      freq,
+      detune,
+      type: 'sine',
+      startTime,
+      attack: 0.002,
+      duration: duration * 0.92,
+      gain: gain * 0.9,
+      filterFreq: warmCutoff,
+      pan,
+    });
+
+    // 2. Carved Rosewood woody lower warmth
+    if (freq * 0.5 >= 110) {
+      this.playTone({
+        freq: freq * 0.5,
+        detune: detune * 0.5,
+        type: 'triangle',
+        startTime,
+        attack: 0.002,
+        duration: duration * 0.45,
+        gain: gain * 0.46,
+        filterFreq: Math.min(1350, warmCutoff),
+        filterQ: 1.7,
+        pan,
+      });
+    }
+
+    // 3. Glazed ceramic resonant overtone (2.41× porcelain mode, short & velvety)
+    if (freq * 2.41 < 7600) {
+      this.playTone({
+        freq: freq * 2.41,
+        detune: -detune * 0.6,
+        type: 'sine',
+        startTime: startTime + 0.001,
+        attack: 0.0015,
+        duration: duration * 0.32,
+        gain: gain * (0.14 + brightness * 0.14) * harmonicGainScale,
+        filterFreq: maxFilterFreq ? Math.min(4800, maxFilterFreq) : 4600,
+        pan,
+      });
+    }
+
+    // 4. Delicate 10ms porcelain-wood tactile contact tap
+    this.playFilteredNoise({
+      startTime,
+      duration: 0.011,
+      filterType: 'bandpass',
+      startFreq: Math.min(3200, Math.max(950, freq * 1.9)),
+      endFreq: Math.min(2100, Math.max(680, freq * 1.2)),
+      q: 3.1,
+      gain: Math.min(0.055, gain * 0.3),
+      pan,
+    });
   }
 
   private playTone(options: ToneOptions): void {
@@ -2633,7 +3406,23 @@ export class SoundEngine {
         osc.connect(gainNode);
       }
 
-      gainNode.connect(targetNode);
+      let panner: StereoPannerNode | null = null;
+      if (
+        options.pan !== undefined &&
+        Number.isFinite(options.pan) &&
+        Math.abs(options.pan) > 0.001 &&
+        typeof ctx.createStereoPanner === 'function'
+      ) {
+        panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(
+          Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, options.pan)),
+          options.startTime,
+        );
+        gainNode.connect(panner);
+        panner.connect(targetNode);
+      } else {
+        gainNode.connect(targetNode);
+      }
       osc.start(options.startTime);
       osc.stop(stopTime + 0.02);
 
@@ -2642,6 +3431,7 @@ export class SoundEngine {
           osc.disconnect();
           if (filter) filter.disconnect();
           gainNode.disconnect();
+          if (panner) panner.disconnect();
         } catch {
           // Ignore disconnect errors
         }
@@ -2659,6 +3449,7 @@ export class SoundEngine {
     brightness = 0.5,
     maxFilterFreq?: number,
     harmonicGainScale = 1.0,
+    pan?: number,
   ): void {
     // Pure crystal fundamental
     this.playTone({
@@ -2669,6 +3460,7 @@ export class SoundEngine {
       duration,
       gain,
       filterFreq: maxFilterFreq,
+      pan,
     });
 
     // Octave bell shimmer
@@ -2681,6 +3473,7 @@ export class SoundEngine {
         duration: duration * 0.62,
         gain: gain * (0.28 + brightness * 0.2) * harmonicGainScale,
         filterFreq: maxFilterFreq ? Math.min(6800, maxFilterFreq) : 6800,
+        pan,
       });
     }
 
@@ -2694,6 +3487,7 @@ export class SoundEngine {
         duration: duration * 0.26,
         gain: gain * (0.08 + brightness * 0.1) * harmonicGainScale,
         filterFreq: maxFilterFreq ? Math.min(8000, maxFilterFreq) : 8000,
+        pan,
       });
     }
   }
@@ -2724,6 +3518,7 @@ export class SoundEngine {
     endFreq: number;
     q: number;
     gain: number;
+    pan?: number;
   }): void {
     const ctx = this.ctx;
     const target = this.sfxMasterGain;
@@ -2758,7 +3553,24 @@ export class SoundEngine {
 
       src.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(target);
+
+      let panner: StereoPannerNode | null = null;
+      if (
+        options.pan !== undefined &&
+        Number.isFinite(options.pan) &&
+        Math.abs(options.pan) > 0.001 &&
+        typeof ctx.createStereoPanner === 'function'
+      ) {
+        panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(
+          Math.max(-MAX_STEREO_PAN, Math.min(MAX_STEREO_PAN, options.pan)),
+          options.startTime,
+        );
+        gainNode.connect(panner);
+        panner.connect(target);
+      } else {
+        gainNode.connect(target);
+      }
 
       src.start(options.startTime);
       src.stop(options.startTime + options.duration + 0.02);
@@ -2768,6 +3580,7 @@ export class SoundEngine {
           src.disconnect();
           filter.disconnect();
           gainNode.disconnect();
+          if (panner) panner.disconnect();
         } catch {
           // Ignore disconnect errors
         }
@@ -2778,13 +3591,85 @@ export class SoundEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Subtle evolving warm low-passed pentatonic ambient pad (with Fever lift)
+  // Sweet Background Music Engine ("Sweet Fruit Garden" gapless Web Audio loop
+  // with seamless melodic procedural kalimba/celesta fallback)
   // ---------------------------------------------------------------------------
 
+  private selectPreferredBgmUrls(): readonly string[] {
+    if (typeof Audio !== 'undefined') {
+      try {
+        const probe = new Audio();
+        const oggSupport = probe.canPlayType('audio/ogg; codecs="vorbis"');
+        if (oggSupport === 'probably' || oggSupport === 'maybe') {
+          return BGM_AUDIO_SOURCES;
+        }
+      } catch {
+        // Fallback to universal MP3-first order
+      }
+    }
+    return [BGM_AUDIO_SOURCES[1], BGM_AUDIO_SOURCES[0]];
+  }
+
+  private async loadBgmBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
+    if (this.bgmBuffer) {
+      return this.bgmBuffer;
+    }
+    if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') {
+      return null;
+    }
+    if (this.bgmLoadPromise) {
+      return this.bgmLoadPromise;
+    }
+
+    const candidates = this.selectPreferredBgmUrls();
+    const loadTask = (async (): Promise<AudioBuffer | null> => {
+      for (const url of candidates) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) continue;
+          const arrayBuffer = await response.arrayBuffer();
+          if (!this.ctx || this.ctx !== ctx) return null;
+          const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+          if (decoded && decoded.duration > 0) {
+            this.bgmBuffer = decoded;
+            return decoded;
+          }
+        } catch {
+          // Try next candidate format cleanly
+        }
+      }
+      return null;
+    })();
+
+    this.bgmLoadPromise = loadTask;
+    try {
+      return await loadTask;
+    } finally {
+      if (this.bgmLoadPromise === loadTask) {
+        this.bgmLoadPromise = null;
+      }
+    }
+  }
+
   private syncAmbientCharacter(): void {
-    if (!this.ambientNodes || !this.ctx) return;
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const profile = SOUND_PACK_PROFILES[this.soundPack];
+    const profile = SOUND_PACK_PROFILES[this.getEffectiveSoundPack()];
+
+    if (this.bgmTrackNodes) {
+      const targetCutoff = this.feverActive
+        ? Math.min(18000, profile.bgmTrackFilterCutoff + 4800)
+        : profile.bgmTrackFilterCutoff;
+      const targetFeverLift = this.feverActive ? 1.16 : 1.0;
+      try {
+        this.bgmTrackNodes.filter.frequency.setTargetAtTime(targetCutoff, now, 0.35);
+        this.bgmTrackNodes.feverLiftGain.gain.setTargetAtTime(targetFeverLift, now, 0.35);
+      } catch {
+        // Ignore BGM track modulation errors
+      }
+    }
+
+    if (!this.ambientNodes) return;
     const targetCutoff = profile.ambientFilterCutoff + (this.feverActive ? 260 : 0);
     const targetLfoDepth = profile.ambientLfoDepth + (this.feverActive ? 65 : 0);
     const targetFeverGain = this.feverActive ? 0.14 : GAIN_FLOOR;
@@ -2793,7 +3678,7 @@ export class SoundEngine {
       this.ambientNodes.filter.frequency.setTargetAtTime(targetCutoff, now, 0.35);
       this.ambientNodes.lfoFilterGain.gain.setTargetAtTime(targetLfoDepth, now, 0.35);
       this.ambientNodes.feverGain.gain.setTargetAtTime(targetFeverGain, now, 0.3);
-      this.ambientNodes.breathGain.gain.setTargetAtTime(this.feverActive ? 0.92 : 0.86, now, 0.35);
+      this.ambientNodes.breathGain.gain.setTargetAtTime(this.feverActive ? 0.44 : 0.38, now, 0.35);
       this.ambientNodes.oscillators.forEach((osc, idx) => {
         const detune = (idx % 2 === 0 ? -1 : 1) * profile.ambientDetuneCents;
         osc.detune.setTargetAtTime(detune, now, 0.3);
@@ -2804,6 +3689,219 @@ export class SoundEngine {
   }
 
   private startAmbientPad(): void {
+    if (
+      !this.musicEnabled ||
+      this.bgmTrackNodes ||
+      this.ambientNodes ||
+      this.bgmMode === 'loading' ||
+      !this.ctx ||
+      !this.musicMasterGain ||
+      this.isDocumentHidden()
+    ) {
+      return;
+    }
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const ctx = this.ctx;
+    if (this.bgmBuffer) {
+      this.startBgmTrack(this.bgmBuffer);
+      return;
+    }
+
+    if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') {
+      this.startProceduralSweetBgm();
+      return;
+    }
+
+    const sessionToken = ++this.bgmSessionToken;
+    this.bgmMode = 'loading';
+
+    void this.loadBgmBuffer(ctx).then((buffer) => {
+      if (
+        sessionToken !== this.bgmSessionToken ||
+        !this.musicEnabled ||
+        this.isDocumentHidden() ||
+        !this.ctx ||
+        this.ctx !== ctx ||
+        this.ctx.state !== 'running'
+      ) {
+        if (this.bgmMode === 'loading') {
+          this.bgmMode = 'stopped';
+        }
+        return;
+      }
+
+      if (buffer) {
+        this.startBgmTrack(buffer);
+      } else {
+        this.startProceduralSweetBgm();
+      }
+    });
+  }
+
+  private startBgmTrack(buffer: AudioBuffer): void {
+    if (
+      !this.musicEnabled ||
+      this.bgmTrackNodes ||
+      !this.ctx ||
+      !this.musicMasterGain ||
+      this.isDocumentHidden()
+    ) {
+      return;
+    }
+
+    this.stopProceduralBgm(true);
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const profile = SOUND_PACK_PROFILES[this.getEffectiveSoundPack()];
+
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      // Sample-accurate gapless loop bounds (also compensates if an MP3 decoder kept padding)
+      let loopStart = 0;
+      let loopEnd = buffer.duration;
+      if (buffer.duration > BGM_LOOP_DURATION_SEC + 0.015) {
+        const extra = buffer.duration - BGM_LOOP_DURATION_SEC;
+        loopStart = Math.max(0, extra * 0.5);
+        loopEnd = Math.min(buffer.duration, loopStart + BGM_LOOP_DURATION_SEC);
+      }
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd;
+
+      const loopDuration = Math.max(0.1, loopEnd - loopStart);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(
+        this.feverActive
+          ? Math.min(18000, profile.bgmTrackFilterCutoff + 4800)
+          : profile.bgmTrackFilterCutoff,
+        now,
+      );
+      filter.Q.setValueAtTime(0.65, now);
+
+      const feverLiftGain = ctx.createGain();
+      feverLiftGain.gain.setValueAtTime(this.feverActive ? 1.16 : 1.0, now);
+
+      const fadeGain = ctx.createGain();
+      fadeGain.gain.setValueAtTime(GAIN_FLOOR, now);
+      fadeGain.gain.linearRampToValueAtTime(1.0, now + 1.15);
+
+      source.connect(filter);
+      filter.connect(feverLiftGain);
+      feverLiftGain.connect(fadeGain);
+      fadeGain.connect(this.musicMasterGain);
+
+      const resumeOffset = ((this.bgmPausedOffsetSec % loopDuration) + loopDuration) % loopDuration;
+      source.start(now, loopStart + resumeOffset);
+
+      this.bgmStartedAtCtxTime = now;
+      this.bgmTrackNodes = {
+        source,
+        filter,
+        feverLiftGain,
+        fadeGain,
+        loopStart,
+        loopDuration,
+      };
+      this.bgmMode = 'track';
+    } catch {
+      this.stopBgmTrack(true);
+      this.startProceduralSweetBgm();
+    }
+  }
+
+  private stopBgmTrack(immediate = false): void {
+    const nodes = this.bgmTrackNodes;
+    this.bgmTrackNodes = null;
+    if (!nodes) return;
+
+    const ctx = this.ctx;
+    if (ctx && Number.isFinite(ctx.currentTime)) {
+      const elapsed = Math.max(0, ctx.currentTime - this.bgmStartedAtCtxTime);
+      this.bgmPausedOffsetSec =
+        (this.bgmPausedOffsetSec + elapsed) % Math.max(0.1, nodes.loopDuration);
+    }
+
+    const cleanupTrack = (): void => {
+      try {
+        try {
+          nodes.source.stop();
+        } catch {
+          // Already stopped
+        }
+        nodes.source.disconnect();
+        nodes.filter.disconnect();
+        nodes.feverLiftGain.disconnect();
+        nodes.fadeGain.disconnect();
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+
+    if (immediate || !ctx || typeof window === 'undefined') {
+      cleanupTrack();
+      return;
+    }
+
+    try {
+      const now = ctx.currentTime;
+      nodes.fadeGain.gain.cancelScheduledValues(now);
+      nodes.fadeGain.gain.setValueAtTime(Math.max(GAIN_FLOOR, nodes.fadeGain.gain.value), now);
+      nodes.fadeGain.gain.exponentialRampToValueAtTime(GAIN_FLOOR, now + 0.42);
+      const timerId = window.setTimeout(() => {
+        this.cleanupTimers.delete(timerId);
+        cleanupTrack();
+      }, 480);
+      this.cleanupTimers.add(timerId);
+    } catch {
+      cleanupTrack();
+    }
+  }
+
+  private playProceduralSweetStep(): void {
+    if (!this.ambientNodes || !this.ctx || !this.musicMasterGain || !this.musicEnabled) {
+      return;
+    }
+    const freq = SWEET_FALLBACK_MELODY_STEPS[this.melodyStepIndex % SWEET_FALLBACK_MELODY_STEPS.length];
+    this.melodyStepIndex = (this.melodyStepIndex + 1) % SWEET_FALLBACK_MELODY_STEPS.length;
+    if (!freq) return;
+
+    const now = this.ctx.currentTime + 0.015;
+    const pan = (this.melodyStepIndex % 2 === 0 ? -1 : 1) * 0.16;
+
+    // Cute soft marimba/kalimba pluck routed to musicMasterGain
+    this.playTone({
+      freq,
+      type: 'sine',
+      startTime: now,
+      attack: 0.004,
+      duration: 0.34,
+      gain: 0.14,
+      filterFreq: this.feverActive ? 4200 : 2800,
+      pan,
+      destination: this.musicMasterGain,
+    });
+    this.playTone({
+      freq: freq * 2,
+      type: 'sine',
+      startTime: now + 0.002,
+      attack: 0.003,
+      duration: 0.15,
+      gain: this.feverActive ? 0.048 : 0.032,
+      filterFreq: 5200,
+      pan: -pan,
+      destination: this.musicMasterGain,
+    });
+  }
+
+  private startProceduralSweetBgm(): void {
     if (
       !this.musicEnabled ||
       this.ambientNodes ||
@@ -2819,7 +3917,7 @@ export class SoundEngine {
 
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const profile = SOUND_PACK_PROFILES[this.soundPack];
+    const profile = SOUND_PACK_PROFILES[this.getEffectiveSoundPack()];
 
     try {
       const filter = ctx.createBiquadFilter();
@@ -2832,11 +3930,11 @@ export class SoundEngine {
 
       // Dedicated breathing gain stage so fade-in/out never interacts with LFO phase
       const breathGain = ctx.createGain();
-      breathGain.gain.setValueAtTime(this.feverActive ? 0.92 : 0.86, now);
+      breathGain.gain.setValueAtTime(this.feverActive ? 0.44 : 0.38, now);
 
       const padGain = ctx.createGain();
       padGain.gain.setValueAtTime(GAIN_FLOOR, now);
-      padGain.gain.linearRampToValueAtTime(1.0, now + 1.8);
+      padGain.gain.linearRampToValueAtTime(1.0, now + 1.4);
 
       // Slow breathing LFO gently pulsing filter warmth & soft volume
       const lfo = ctx.createOscillator();
@@ -2852,7 +3950,7 @@ export class SoundEngine {
       lfoFilterGain.connect(filter.frequency);
 
       const lfoAmpGain = ctx.createGain();
-      lfoAmpGain.gain.setValueAtTime(0.12, now);
+      lfoAmpGain.gain.setValueAtTime(0.06, now);
       lfo.connect(lfoAmpGain);
       lfoAmpGain.connect(breathGain.gain);
 
@@ -2905,12 +4003,17 @@ export class SoundEngine {
         lfoFilterGain,
         lfoAmpGain,
       };
+      this.bgmMode = 'procedural';
 
       this.ambientTimerId = window.setInterval(() => {
         this.evolveAmbientChord();
       }, AMBIENT_CHORD_INTERVAL_MS);
+
+      this.melodyTimerId = window.setInterval(() => {
+        this.playProceduralSweetStep();
+      }, PROCEDURAL_BGM_STEP_MS);
     } catch {
-      this.stopAmbientPad(true);
+      this.stopProceduralBgm(true);
     }
   }
 
@@ -2927,7 +4030,7 @@ export class SoundEngine {
         const targetFreq = nextChord[idx] ?? nextChord[0];
         osc.frequency.cancelScheduledValues(now);
         osc.frequency.setValueAtTime(Math.max(40, osc.frequency.value), now);
-        osc.frequency.exponentialRampToValueAtTime(targetFreq, now + 2.8);
+        osc.frequency.exponentialRampToValueAtTime(targetFreq, now + 1.8);
       });
       this.ambientNodes.feverOsc.frequency.cancelScheduledValues(now);
       this.ambientNodes.feverOsc.frequency.setValueAtTime(
@@ -2936,17 +4039,21 @@ export class SoundEngine {
       );
       this.ambientNodes.feverOsc.frequency.exponentialRampToValueAtTime(
         nextChord[3] * 2,
-        now + 2.8,
+        now + 1.8,
       );
     } catch {
       // Ignore chord glide errors
     }
   }
 
-  private stopAmbientPad(immediate = false): void {
+  private stopProceduralBgm(immediate = false): void {
     if (this.ambientTimerId !== null && typeof window !== 'undefined') {
       window.clearInterval(this.ambientTimerId);
       this.ambientTimerId = null;
+    }
+    if (this.melodyTimerId !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.melodyTimerId);
+      this.melodyTimerId = null;
     }
 
     const nodes = this.ambientNodes;
@@ -3007,6 +4114,13 @@ export class SoundEngine {
     } catch {
       cleanupNodes();
     }
+  }
+
+  private stopAmbientPad(immediate = false): void {
+    this.bgmSessionToken += 1;
+    this.stopBgmTrack(immediate);
+    this.stopProceduralBgm(immediate);
+    this.bgmMode = 'stopped';
   }
 }
 

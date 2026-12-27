@@ -63,7 +63,7 @@ export const PiecePreview: React.FC<PiecePreviewProps> = React.memo(function Pie
             special={cell.special ?? null}
             preserveColorFace={preserveColorFace}
             colorblindMode={colorblindMode}
-            phaseDelaySec={-(((idx * 5 + cell.dr * 3 + cell.dc * 7) % 11) * 0.37)}
+            phaseDelaySec={-(((idx * 5 + cell.dr * 3 + cell.dc * 7) % 7) * 0.25)}
             size={cellSize}
           />
         </div>

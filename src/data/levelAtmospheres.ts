@@ -1,4 +1,7 @@
 import type { GameMode } from '../types/game';
+import { getWorldForLevel, LEVELS_PER_WORLD } from './worldCatalog';
+
+export type BoardCraftStyle = 'standard' | 'wood_ceramic';
 
 export interface LevelAtmosphere {
   id: string;
@@ -673,6 +676,151 @@ const WORLD_ATMOSPHERE_TRACKS: ReadonlyArray<{ startIndex: number; stride: numbe
   { startIndex: 2, stride: 11 },
 ];
 
+export const WOOD_CERAMIC_ATMOSPHERE: LevelAtmosphere = buildMatteAtmosphere({
+  id: 'craft_wood_ceramic_walnut',
+  nameTr: 'Oyma Ceviz & Seramik',
+  nameEn: 'Carved Walnut & Ceramic',
+  stops: ['#8e6a50', '#795740', '#634532'],
+  ambientTop: 'rgba(255, 232, 198, 0.14)',
+  ambientBottom: 'rgba(42, 22, 12, 0.18)',
+  ambientAccent: 'rgba(242, 206, 138, 0.1)',
+  boardFrame: '#6a4833',
+  boardWell: '#462c1d',
+  cellEmpty: '#583926',
+  cellEmptyAlt: '#5e3d29',
+  cellBoxAlt: '#68452f',
+  glassRgb: '56, 36, 24',
+  accentSecondary: '#ebd0a2',
+  gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+});
+
+export const WOOD_CERAMIC_ATMOSPHERES: readonly LevelAtmosphere[] = [
+  WOOD_CERAMIC_ATMOSPHERE,
+  buildMatteAtmosphere({
+    id: 'craft_wood_ceramic_rosewood',
+    nameTr: 'Gül Ağacı & Sırlı Porselen',
+    nameEn: 'Rosewood & Glazed Porcelain',
+    stops: ['#865c4c', '#714c3e', '#5c3c30'],
+    ambientTop: 'rgba(255, 224, 202, 0.13)',
+    ambientBottom: 'rgba(44, 20, 14, 0.18)',
+    ambientAccent: 'rgba(242, 206, 138, 0.1)',
+    boardFrame: '#654033',
+    boardWell: '#42261d',
+    cellEmpty: '#543328',
+    cellEmptyAlt: '#5b382c',
+    cellBoxAlt: '#654033',
+    glassRgb: '54, 32, 25',
+    accentSecondary: '#eec7a6',
+    gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+  }),
+  buildMatteAtmosphere({
+    id: 'craft_wood_ceramic_cedar',
+    nameTr: 'Bal Sedir & Seramik Avlu',
+    nameEn: 'Honey Cedar & Ceramic Court',
+    stops: ['#947252', '#7e5f43', '#694d34'],
+    ambientTop: 'rgba(255, 236, 204, 0.14)',
+    ambientBottom: 'rgba(46, 28, 12, 0.17)',
+    ambientAccent: 'rgba(242, 206, 138, 0.1)',
+    boardFrame: '#6f5136',
+    boardWell: '#4a331f',
+    cellEmpty: '#5c4129',
+    cellEmptyAlt: '#63462d',
+    cellBoxAlt: '#6e4f33',
+    glassRgb: '60, 42, 25',
+    accentSecondary: '#f0d5a3',
+    gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+  }),
+  buildMatteAtmosphere({
+    id: 'craft_wood_ceramic_kiln',
+    nameTr: 'Terakota Fırın & Meşe',
+    nameEn: 'Terracotta Kiln & Oak',
+    stops: ['#93634d', '#7d523e', '#674231'],
+    ambientTop: 'rgba(255, 226, 204, 0.13)',
+    ambientBottom: 'rgba(48, 22, 12, 0.18)',
+    ambientAccent: 'rgba(242, 206, 138, 0.1)',
+    boardFrame: '#6d4432',
+    boardWell: '#47281c',
+    cellEmpty: '#5a3526',
+    cellEmptyAlt: '#623b2b',
+    cellBoxAlt: '#6d4332',
+    glassRgb: '58, 34, 24',
+    accentSecondary: '#f0c4a2',
+    gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+  }),
+  buildMatteAtmosphere({
+    id: 'craft_wood_ceramic_espresso',
+    nameTr: 'Kavruk Meşe & Fildişi',
+    nameEn: 'Roasted Oak & Ivory Glaze',
+    stops: ['#7f614d', '#6b503e', '#573f30'],
+    ambientTop: 'rgba(248, 228, 206, 0.13)',
+    ambientBottom: 'rgba(34, 20, 12, 0.18)',
+    ambientAccent: 'rgba(242, 206, 138, 0.1)',
+    boardFrame: '#5e4434',
+    boardWell: '#3c281c',
+    cellEmpty: '#4e3526',
+    cellEmptyAlt: '#553a2a',
+    cellBoxAlt: '#604331',
+    glassRgb: '48, 33, 24',
+    accentSecondary: '#e6c9a5',
+    gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+  }),
+  buildMatteAtmosphere({
+    id: 'craft_wood_ceramic_sandstone',
+    nameTr: 'Sıcak Kumtaşı & Ahşap',
+    nameEn: 'Warm Sandstone & Timber',
+    stops: ['#92745a', '#7c614a', '#664f3b'],
+    ambientTop: 'rgba(255, 238, 214, 0.14)',
+    ambientBottom: 'rgba(42, 28, 16, 0.17)',
+    ambientAccent: 'rgba(242, 206, 138, 0.1)',
+    boardFrame: '#6c533e',
+    boardWell: '#483424',
+    cellEmpty: '#5a4330',
+    cellEmptyAlt: '#614834',
+    cellBoxAlt: '#6c513b',
+    glassRgb: '58, 44, 31',
+    accentSecondary: '#f0d8b2',
+    gold: ['#e8bd70', '#fce2ad', '#b4802c'],
+  }),
+];
+
+/**
+ * Determines whether a level plays in Spatial Wood-Ceramic Craft Mode
+ * (Enhancement 7.2: Carved Rosewood, Glazed Ceramic & Clear Crystal visual +
+ * spatial acoustic synthesis) vs the standard vibrant matte craft style.
+ *
+ * - 100% of levels inside every "Wood & Ceramic Atelier" structure world (e.g. World 7 & recurring ateliers)
+ * - Every 4th level starting at Level 3 inside other worlds (L3, L7, L11, L15, L19, L23, L27...)
+ *   so players seamlessly enjoy both classic vibrant boards and warm wood-ceramic acoustic boards.
+ */
+export function isWoodCeramicLevel(levelId: number | null | undefined): boolean {
+  if (!levelId || !Number.isFinite(levelId) || levelId < 1) {
+    return false;
+  }
+  const safeLevel = Math.floor(levelId);
+  const world = getWorldForLevel(safeLevel);
+  if (world.archetype === 'ceramic_atelier') {
+    return true;
+  }
+  const localIndex = (safeLevel - 1) % LEVELS_PER_WORLD;
+  return localIndex % 4 === 2;
+}
+
+export function getBoardCraftForLevel(levelId: number | null | undefined): BoardCraftStyle {
+  return isWoodCeramicLevel(levelId) ? 'wood_ceramic' : 'standard';
+}
+
+export function applyBoardCraftToDocument(craft: BoardCraftStyle): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const root = document.documentElement;
+  if (craft === 'wood_ceramic') {
+    root.dataset.boardCraft = 'wood_ceramic';
+  } else {
+    delete root.dataset.boardCraft;
+  }
+}
+
 export function getAtmosphereForGame(
   mode: GameMode,
   levelId: number | null,
@@ -680,6 +828,9 @@ export function getAtmosphereForGame(
 ): LevelAtmosphere {
   if (mode === 'level') {
     const safeLevel = levelId && levelId > 0 ? Math.floor(levelId) : 1;
+    if (isWoodCeramicLevel(safeLevel)) {
+      return WOOD_CERAMIC_ATMOSPHERES[(safeLevel - 1) % WOOD_CERAMIC_ATMOSPHERES.length];
+    }
     const count = LEVEL_ATMOSPHERES.length;
     const zeroBased = safeLevel - 1;
     const worldIndex = Math.floor(zeroBased / count);

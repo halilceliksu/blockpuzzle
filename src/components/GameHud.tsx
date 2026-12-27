@@ -32,6 +32,8 @@ export interface GameHudProps {
   moves?: number;
   parMoves?: number;
   streak: number;
+  comboChain?: number;
+  comboGraceMoves?: number;
   feverMeter?: number;
   feverTurnsLeft?: number;
   blitzSecondsLeft?: number;
@@ -201,12 +203,36 @@ const ZEN_HUD_STYLES = `
 .zen-hud__streak {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 212, 74, 0.28) 0%, rgba(212, 132, 16, 0.34) 100%);
+  border: 1.5px solid rgba(255, 232, 148, 0.82);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #fff8d6;
+  text-shadow: 0 1px 6px rgba(18, 12, 28, 0.72);
+  box-shadow: 0 3px 12px rgba(242, 190, 62, 0.36);
+}
+
+.zen-hud__combo-pips {
+  display: inline-flex;
+  align-items: center;
   gap: 3px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--gold-bright);
-  text-shadow: 0 0 10px rgba(242, 201, 107, 0.55);
+  margin-left: 2px;
+}
+
+.zen-hud__combo-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.zen-hud__combo-pip--lit {
+  background: #ffe875;
+  box-shadow: 0 0 6px rgba(255, 232, 117, 0.9);
 }
 
 .zen-hud__fever-badge {
@@ -416,6 +442,8 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
   score,
   bestScore,
   streak,
+  comboChain = 0,
+  comboGraceMoves = 0,
   feverMeter = 0,
   feverTurnsLeft = 0,
   blitzSecondsLeft,
@@ -445,6 +473,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
 
   const clampedFever = Math.max(0, Math.min(100, Math.round(feverMeter)));
   const isFeverActive = feverTurnsLeft > 0;
+  const activeCombo = Math.max(streak, comboChain);
   const showBlitzTimer = mode === 'blitz' && typeof blitzSecondsLeft === 'number';
   const blitzSecs = blitzSecondsLeft ?? 0;
   const blitzStateClass =
@@ -485,17 +514,28 @@ export const GameHud: React.FC<GameHudProps> = React.memo(function GameHud({
               <Zap size={14} strokeWidth={2.5} />
               <span>2× · {feverTurnsLeft}</span>
             </span>
-          ) : streak >= 2 ? (
+          ) : activeCombo >= 2 ? (
             <span
               className="zen-hud__streak"
-              aria-label={t(language, 'callout_streak', { count: streak })}
+              data-testid="aurelia-combo-hud"
+              aria-label={t(language, 'callout_streak', { count: activeCombo })}
             >
-              {streak >= 4 ? (
-                <Crown size={14} strokeWidth={2.4} />
+              {activeCombo >= 4 ? (
+                <Crown size={14} strokeWidth={2.5} />
               ) : (
-                <Sparkles size={14} strokeWidth={2.4} />
+                <Sparkles size={14} strokeWidth={2.5} />
               )}
-              <span>×{streak}</span>
+              <span>×{activeCombo}</span>
+              {comboGraceMoves > 0 && (
+                <span className="zen-hud__combo-pips" aria-hidden="true">
+                  {[1, 2, 3].map((pip) => (
+                    <span
+                      key={pip}
+                      className={`zen-hud__combo-pip${pip <= comboGraceMoves ? ' zen-hud__combo-pip--lit' : ''}`}
+                    />
+                  ))}
+                </span>
+              )}
             </span>
           ) : mode === 'level' && level ? (
             <span className="zen-hud__level-tag">

@@ -1,5 +1,7 @@
 import type {
   BlockColor,
+  BoardGrid,
+  BoosterType,
   ClearedCellEvent,
   ClearedGemEvent,
   GameState,
@@ -7,6 +9,7 @@ import type {
   GemType,
   TrayPiece,
 } from '../types/game';
+import { canPieceMeaningfullyRotate, rotateOffsetsCW } from './pieceLibrary';
 import {
   canPieceFitAnywhere,
   checkGoalsCompleted,
@@ -429,4 +432,194 @@ export function applyRotateBooster(
   pieceUid: string,
 ): { nextState: GameState; rotated: boolean } {
   return rotateTrayPiece(state, pieceUid);
+}
+
+export type DockBoosterType = 'rotate' | 'hammer' | 'shuffle';
+
+export interface RescueBoosterAdvice {
+  /** Which of the 3 bottom dock buttons should gently pulse to draw attention */
+  recommended: DockBoosterType | null;
+  /** True when zero tray moves remain right now */
+  noMovesLeft: boolean;
+  /** True when the player owns at least 1 charge of a booster that can rescue a zero-move board */
+  canRescueWithOwnedBooster: boolean;
+  /** Diagnostic reason for tests & UI clarity */
+  reason: 'none' | 'rotate_fits' | 'hammer_opens' | 'shuffle_refreshes' | 'critical_squeeze';
+}
+
+function canRotateMakeAnyPieceFit(grid: BoardGrid, pieces: readonly TrayPiece[]): boolean {
+  for (const piece of pieces) {
+    if (piece.placed || !canPieceMeaningfullyRotate(piece)) continue;
+    let currentCells = piece.cells;
+    for (let step = 0; step < 3; step += 1) {
+      const rotated = rotateOffsetsCW(currentCells);
+      currentCells = rotated.cells;
+      const candidate: TrayPiece = {
+        ...piece,
+        cells: rotated.cells,
+        width: rotated.width,
+        height: rotated.height,
+      };
+      if (canPieceFitAnywhere(grid, candidate)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function canSingleHammerMakeAnyPieceFit(grid: BoardGrid, pieces: readonly TrayPiece[]): boolean {
+  const targets = pieces.filter((p) => !p.placed);
+  if (targets.length === 0) return false;
+
+  const working = cloneGrid(grid);
+  for (let r = 0; r < working.length; r += 1) {
+    const row = working[r];
+    for (let c = 0; c < row.length; c += 1) {
+      const cell = row[c];
+      if (cell.blocked || !cell.filled) continue;
+      const saved = { ...cell };
+      row[c] = createEmptyCell();
+      let unlocked = false;
+      for (const piece of targets) {
+        if (canPieceFitAnywhere(working, piece)) {
+          unlocked = true;
+          break;
+        }
+      }
+      row[c] = saved;
+      if (unlocked) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function hasAnyFilledBreakableCell(grid: BoardGrid): boolean {
+  for (let r = 0; r < grid.length; r += 1) {
+    const row = grid[r];
+    for (let c = 0; c < row.length; c += 1) {
+      const cell = row[c];
+      if (!cell.blocked && cell.filled) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Intelligently recommends which of the 3 bottom dock buttons (Rotate / Hammer / Shuffle)
+ * the player needs when no moves remain or a tray piece cannot fit, so ONLY the most
+ * helpful button gently grows & shrinks to draw attention.
+ */
+export function recommendRescueBooster(
+  grid: BoardGrid,
+  tray: readonly TrayPiece[],
+  boosters: Partial<Record<BoosterType, number>>,
+  totalValidPlacements?: number,
+): RescueBoosterAdvice {
+  const unplaced = tray.filter((p) => !p.placed);
+  if (unplaced.length === 0) {
+    return {
+      recommended: null,
+      noMovesLeft: false,
+      canRescueWithOwnedBooster: false,
+      reason: 'none',
+    };
+  }
+
+  const placeable = unplaced.filter((p) => p.canFit);
+  const unplaceable = unplaced.filter((p) => !p.canFit);
+  const noMovesLeft = placeable.length === 0;
+  const isTightSqueeze =
+    unplaceable.length > 0 ||
+    (totalValidPlacements !== undefined && totalValidPlacements <= 2);
+
+  if (!noMovesLeft && !isTightSqueeze) {
+    return {
+      recommended: null,
+      noMovesLeft: false,
+      canRescueWithOwnedBooster: false,
+      reason: 'none',
+    };
+  }
+
+  const hasRotate = (boosters.rotate ?? 0) > 0;
+  const hasHammer = (boosters.hammer ?? 0) > 0;
+  const hasShuffle = (boosters.shuffle ?? 0) > 0;
+  const hasFilledCell = hasAnyFilledBreakableCell(grid);
+
+  const checkPool = unplaceable.length > 0 ? unplaceable : unplaced;
+  const rotateCanFix = canRotateMakeAnyPieceFit(grid, checkPool);
+  const hammerCanFix = hasFilledCell && canSingleHammerMakeAnyPieceFit(grid, checkPool);
+
+  const canRescueWithOwnedBooster =
+    hasShuffle ||
+    (hasRotate && rotateCanFix) ||
+    (hasHammer && hasFilledCell);
+
+  // 1. Prefer an owned booster that directly solves the stuck shape
+  if (rotateCanFix && hasRotate) {
+    return {
+      recommended: 'rotate',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: 'rotate_fits',
+    };
+  }
+
+  if (hammerCanFix && hasHammer) {
+    return {
+      recommended: 'hammer',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: 'hammer_opens',
+    };
+  }
+
+  if (hasShuffle) {
+    return {
+      recommended: 'shuffle',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: noMovesLeft ? 'shuffle_refreshes' : 'critical_squeeze',
+    };
+  }
+
+  if (hasHammer && hasFilledCell) {
+    return {
+      recommended: 'hammer',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: 'hammer_opens',
+    };
+  }
+
+  // 2. No owned booster directly available -> still highlight the best rescue tool (opens shop)
+  if (rotateCanFix) {
+    return {
+      recommended: 'rotate',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: 'rotate_fits',
+    };
+  }
+
+  if (hammerCanFix) {
+    return {
+      recommended: 'hammer',
+      noMovesLeft,
+      canRescueWithOwnedBooster,
+      reason: 'hammer_opens',
+    };
+  }
+
+  return {
+    recommended: 'shuffle',
+    noMovesLeft,
+    canRescueWithOwnedBooster,
+    reason: 'shuffle_refreshes',
+  };
 }

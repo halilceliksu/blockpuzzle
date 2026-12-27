@@ -45,7 +45,15 @@ const ZEN_TRAY_STYLES = `
 @keyframes aureliaTrayDealIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.84);
+    transform: translateY(18px) scale(0.58);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.08);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -134,7 +142,7 @@ const ZEN_TRAY_STYLES = `
 }
 
 .zen-tray__piece-wrap--dealing {
-  animation: aureliaTrayDealIn 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: aureliaTrayDealIn 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .zen-tray__piece-wrap--dragging {
@@ -431,7 +439,7 @@ export const PieceTray: React.FC<PieceTrayProps> = React.memo(function PieceTray
                     .join(' ')}
                   style={
                     !reducedMotion
-                      ? { animationDelay: `${slotIdx * 45}ms` }
+                      ? { animationDelay: `${slotIdx * 60}ms` }
                       : undefined
                   }
                 >

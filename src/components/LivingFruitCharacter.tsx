@@ -44,22 +44,24 @@ export const FRUIT_FACE_OFFSET_Y: Record<GemType, string> = {
 };
 
 function makeLeftHandSvg(fill: string, stroke: string): string {
+  /* Calm, tucked resting left hand (no wild outward flapping!) */
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<path d="M12.5 28.5 C6.5 29.0 2.2 24.8 -0.6 19.8" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
-<path d="M12.5 28.5 C6.5 29.0 2.2 24.8 -0.6 19.8" stroke="${fill}" stroke-width="2.3" stroke-linecap="round"/>
-<circle cx="-1.6" cy="17.8" r="4.0" fill="#fff8ee" stroke="${stroke}" stroke-width="1.45"/>
-<circle cx="1.7" cy="16.0" r="1.7" fill="#fff8ee" stroke="${stroke}" stroke-width="1.15"/>
-<circle cx="-2.9" cy="16.5" r="1.1" fill="#ffffff"/>
+<path d="M12.8 31.2 C8.4 33.4 5.2 31.6 4.4 28.0" stroke="${stroke}" stroke-width="4.0" stroke-linecap="round"/>
+<path d="M12.8 31.2 C8.4 33.4 5.2 31.6 4.4 28.0" stroke="${fill}" stroke-width="2.1" stroke-linecap="round"/>
+<circle cx="4.0" cy="26.4" r="3.45" fill="#fff8ee" stroke="${stroke}" stroke-width="1.35"/>
+<circle cx="6.8" cy="25.2" r="1.45" fill="#fff8ee" stroke="${stroke}" stroke-width="1.05"/>
+<circle cx="2.9" cy="25.3" r="0.95" fill="#ffffff"/>
 </svg>`;
 }
 
 function makeRightHandSvg(fill: string, stroke: string): string {
+  /* Calm thoughtful right hand gently resting near cheek/chin */
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<path d="M35.5 28.5 C41.5 29.0 45.8 24.8 48.6 19.8" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
-<path d="M35.5 28.5 C41.5 29.0 45.8 24.8 48.6 19.8" stroke="${fill}" stroke-width="2.3" stroke-linecap="round"/>
-<circle cx="49.6" cy="17.8" r="4.0" fill="#fff8ee" stroke="${stroke}" stroke-width="1.45"/>
-<circle cx="46.3" cy="16.0" r="1.7" fill="#fff8ee" stroke="${stroke}" stroke-width="1.15"/>
-<circle cx="50.7" cy="16.5" r="1.1" fill="#ffffff"/>
+<path d="M35.2 31.4 C39.6 32.8 42.6 29.8 41.6 25.8" stroke="${stroke}" stroke-width="4.0" stroke-linecap="round"/>
+<path d="M35.2 31.4 C39.6 32.8 42.6 29.8 41.6 25.8" stroke="${fill}" stroke-width="2.1" stroke-linecap="round"/>
+<circle cx="41.0" cy="24.2" r="3.45" fill="#fff8ee" stroke="${stroke}" stroke-width="1.35"/>
+<circle cx="38.2" cy="23.2" r="1.45" fill="#fff8ee" stroke="${stroke}" stroke-width="1.05"/>
+<circle cx="42.1" cy="23.1" r="0.95" fill="#ffffff"/>
 </svg>`;
 }
 
@@ -178,7 +180,7 @@ ${GRAPE_BERRIES_OUTER}
 <ellipse cx="24" cy="27.2" rx="11.6" ry="10.8" fill="url(#gbc)"/>
 </svg>`;
 
-/* Shared Face Parts (Eyes, Pupils, Brows, Cheeks, 3 Cycling Mouth Expressions) */
+/* Shared Face Parts: Soft Cheeks + Eyes + Pupils + Thoughtful -> Gentle Smile Expressions */
 const FACE_EYES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
 <ellipse cx="18.5" cy="25.0" rx="4.25" ry="4.95" fill="#ffffff" stroke="#240812" stroke-width="1.55"/>
 <ellipse cx="29.5" cy="25.0" rx="4.25" ry="4.95" fill="#ffffff" stroke="#240812" stroke-width="1.55"/>
@@ -192,27 +194,35 @@ const FACE_PUPILS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -1
 </svg>`;
 
 const FACE_BROWS_CHEEKS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<ellipse cx="13.2" cy="29.9" rx="2.65" ry="1.45" fill="#ff96b4" fill-opacity="0.72"/>
-<ellipse cx="34.8" cy="29.9" rx="2.65" ry="1.45" fill="#ff96b4" fill-opacity="0.72"/>
-<path d="M14.2 19.6 Q18.0 17.8 21.8 20.0" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
-<path d="M33.8 19.6 Q30.0 17.8 26.2 20.0" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<ellipse cx="13.2" cy="30.0" rx="2.55" ry="1.35" fill="#ff96b4" fill-opacity="0.58"/>
+<ellipse cx="34.8" cy="30.0" rx="2.55" ry="1.35" fill="#ff96b4" fill-opacity="0.58"/>
 </svg>`;
 
+/* Expression 1 (~4.6s): Thoughtful / Düşünceli — calm curious brow arch + serene pensive "hmm" mouth */
 const FACE_MOUTH_1_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<path d="M16.2 31.4 Q24 38.6 31.8 31.4 Q24 33.4 16.2 31.4 Z" fill="#4a0912" stroke="#240812" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M17.5 31.9 Q24 34.0 30.5 31.9 Q24 33.0 17.5 31.9 Z" fill="#ffffff"/>
-<ellipse cx="24" cy="35.0" rx="3.4" ry="1.5" fill="#ff7388"/>
+<path d="M14.4 20.0 Q18.0 19.3 21.4 20.4" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M26.6 18.8 Q30.2 16.5 33.8 18.6" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M21.2 33.1 Q24.5 33.4 27.6 32.2" stroke="#240812" stroke-width="1.95" stroke-linecap="round" fill="none"/>
 </svg>`;
 
+/* Expression 2 (~4.6s..6.7s): Gentle Warm Smile — lifted relaxed brows + sweet closed smile */
 const FACE_MOUTH_2_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<ellipse cx="24" cy="33.8" rx="3.3" ry="3.85" fill="#4a0912" stroke="#240812" stroke-width="1.35"/>
-<ellipse cx="24" cy="35.6" rx="1.95" ry="1.2" fill="#ff7a8e"/>
-<circle cx="22.8" cy="32.2" r="0.82" fill="#ffffff" fill-opacity="0.72"/>
+<ellipse cx="13.2" cy="30.0" rx="2.8" ry="1.5" fill="#ff89ab" fill-opacity="0.45"/>
+<ellipse cx="34.8" cy="30.0" rx="2.8" ry="1.5" fill="#ff89ab" fill-opacity="0.45"/>
+<path d="M14.4 18.8 Q18.0 17.0 21.6 19.0" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M33.6 18.8 Q30.0 17.0 26.4 19.0" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M17.8 31.8 Q24 36.8 30.2 31.8" stroke="#240812" stroke-width="2.05" stroke-linecap="round" fill="none"/>
 </svg>`;
 
+/* Expression 3 (brief warm smile peak): Soft Cheerful Open Smile */
 const FACE_MOUTH_3_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
-<path d="M16.8 32.0 Q24 36.8 31.2 31.6" stroke="#240812" stroke-width="2.0" stroke-linecap="round" fill="none"/>
-<path d="M22.2 34.3 Q25.0 39.0 27.7 33.7 Z" fill="#ff7388" stroke="#240812" stroke-width="1.15" stroke-linejoin="round"/>
+<ellipse cx="13.2" cy="30.0" rx="2.9" ry="1.6" fill="#ff85a8" fill-opacity="0.52"/>
+<ellipse cx="34.8" cy="30.0" rx="2.9" ry="1.6" fill="#ff85a8" fill-opacity="0.52"/>
+<path d="M14.4 18.6 Q18.0 16.8 21.6 18.8" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M33.6 18.6 Q30.0 16.8 26.4 18.8" stroke="#240812" stroke-width="1.65" stroke-linecap="round"/>
+<path d="M17.6 31.6 Q24 37.6 30.4 31.6 Q24 33.4 17.6 31.6 Z" fill="#4a0912" stroke="#240812" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M18.8 32.1 Q24 33.9 29.2 32.1 Q24 33.0 18.8 32.1 Z" fill="#ffffff"/>
+<ellipse cx="24" cy="35.0" rx="3.0" ry="1.35" fill="#ff7388"/>
 </svg>`;
 
 const FRUIT_BODY_URI: Record<GemType, string> = {

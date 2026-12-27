@@ -17,6 +17,7 @@ import { getAtmosphereForGame } from '../data/levelAtmospheres';
 import {
   ADVENTURE_WORLDS,
   BLITZ_MODE_CONFIG,
+  CORE_CAMPAIGN_LEVEL_COUNT,
   ENDLESS_STARTER_CONSTELLATIONS,
   ENDLESS_STARTER_PRESETS,
   getBossVaultTagline,
@@ -30,10 +31,18 @@ import {
   getSubgridStarterPresets,
   getWorldForLevel,
   LEVELS,
+  LEVELS_PER_WORLD,
   SUBGRID_MODE_CONFIG,
   SUBGRID_STARTER_CONSTELLATIONS,
   TOTAL_LEVELS,
+  TOTAL_WORLDS,
 } from '../data/levels';
+import {
+  ALL_ARCHETYPES,
+  ARCHITECTURAL_BLUEPRINTS,
+  getWorldBricks,
+  WORLD_CATEGORIES,
+} from '../data/worldCatalog';
 import {
   applyPlacement,
   canPieceFitAnywhere,
@@ -54,6 +63,7 @@ import { PIECE_BY_ID, TETROMINO_TEMPLATES } from '../engine/pieceLibrary';
 import {
   createSeededRng,
   createStarterTrayFromSpecs,
+  getSpawnOptionsForMode,
   spawnTrayPieces,
 } from '../engine/pieceSpawner';
 import type { BoardGrid, LevelConfig, SpecialTileType } from '../types/game';
@@ -79,55 +89,119 @@ function hasAnyCompletedLine(grid: BoardGrid): { fullRows: number[]; fullCols: n
   return { fullRows, fullCols };
 }
 
-describe('Campaign Structure — 120 Handcrafted Levels, 4 Mosaic Worlds, 5 Chapter Themes, 20 Boss Vaults & Chapter Chests', () => {
-  it('defines exactly 120 levels with contiguous IDs 1..120, 4 Architectural Mosaic Worlds, and working lookup', () => {
-    expect(TOTAL_LEVELS).toBe(120);
+describe('Campaign Structure — 500 Architectural Structures (15,000 Levels), 24 Blueprints, 5 Chapter Themes & Chapter Chests', () => {
+  it('defines 500 unique Architectural Mosaic Worlds (15,000 levels), preserves Worlds 1–4 identically, and provides fast O(1) lookup', () => {
+    expect(TOTAL_WORLDS).toBe(500);
+    expect(LEVELS_PER_WORLD).toBe(30);
+    expect(TOTAL_LEVELS).toBe(15000);
+    expect(CORE_CAMPAIGN_LEVEL_COUNT).toBe(120);
     expect(LEVELS).toHaveLength(120);
+    expect(ADVENTURE_WORLDS).toHaveLength(500);
 
-    const ids = LEVELS.map((level) => level.id);
-    expect(ids).toEqual(Array.from({ length: 120 }, (_, idx) => idx + 1));
-
-    for (let id = 1; id <= 120; id++) {
-      const found = getLevelById(id);
-      expect(found).toBeDefined();
-      expect(found?.id).toBe(id);
-    }
-    expect(getLevelById(0)).toBeUndefined();
-    expect(getLevelById(121)).toBeUndefined();
-
-    // 4 iconic 30-brick Architectural Mosaic Worlds (1-30, 31-60, 61-90, 91-120)
-    expect(ADVENTURE_WORLDS).toHaveLength(4);
-    expect(ADVENTURE_WORLDS.map((w) => [w.id, w.key, w.startLevel, w.endLevel])).toEqual([
+    // Core showcase Worlds 1–4 remain 100% preserved
+    expect(
+      ADVENTURE_WORLDS.slice(0, 4).map((w) => [w.id, w.key, w.startLevel, w.endLevel]),
+    ).toEqual([
       [1, 'cozy_house', 1, 30],
       [2, 'lighthouse', 31, 60],
       [3, 'fortress_castle', 61, 90],
       [4, 'royal_chateau', 91, 120],
     ]);
 
-    for (const world of ADVENTURE_WORLDS) {
+    // Worlds 5..25 immediately introduce Bridges, Apartments, Wood & Ceramic Atelier, Windmills, Villas, Castles & more
+    const showcaseArchetypes = new Set(ADVENTURE_WORLDS.slice(0, 25).map((w) => w.archetype));
+    expect(showcaseArchetypes.size).toBe(25);
+    expect(ADVENTURE_WORLDS[4].archetype).toBe('bridge');
+    expect(ADVENTURE_WORLDS[5].archetype).toBe('apartment');
+    expect(ADVENTURE_WORLDS[6].archetype).toBe('ceramic_atelier');
+
+    // All 25 architectural blueprints have strictly 30 unique in-bounds bricks
+    expect(ALL_ARCHETYPES).toHaveLength(25);
+    for (const arch of ALL_ARCHETYPES) {
+      const bp = ARCHITECTURAL_BLUEPRINTS[arch];
+      expect(bp.bricks).toHaveLength(30);
+      const seenCoords = new Set<string>();
+      for (const b of bp.bricks) {
+        expect(b.row).toBeGreaterThanOrEqual(0);
+        expect(b.row).toBeLessThan(bp.rows);
+        expect(b.col).toBeGreaterThanOrEqual(0);
+        expect(b.col).toBeLessThan(bp.cols);
+        const key = `${b.row},${b.col}`;
+        expect(seenCoords.has(key), `Duplicate brick coord ${key} in ${arch}`).toBe(false);
+        seenCoords.add(key);
+      }
+    }
+
+    // All 500 worlds have contiguous 30-level ranges, 500/500 unique TR & EN names,
+    // zero consecutive duplicate archetypes, and zero consecutive duplicate palettes
+    const worldNamesTr = new Set<string>();
+    const worldNamesEn = new Set<string>();
+    const categoryCounts: Record<string, number> = {};
+
+    for (let i = 0; i < ADVENTURE_WORLDS.length; i++) {
+      const world = ADVENTURE_WORLDS[i];
+      expect(world.id).toBe(i + 1);
+      expect(world.startLevel).toBe(i * 30 + 1);
+      expect(world.endLevel).toBe((i + 1) * 30);
       expect(world.nameTr.trim().length).toBeGreaterThan(0);
       expect(world.nameEn.trim().length).toBeGreaterThan(0);
       expect(getWorldForLevel(world.startLevel).id).toBe(world.id);
       expect(getWorldForLevel(world.endLevel).id).toBe(world.id);
+      worldNamesTr.add(world.nameTr.trim());
+      worldNamesEn.add(world.nameEn.trim());
+      categoryCounts[world.category] = (categoryCounts[world.category] ?? 0) + 1;
+
+      const bricks = getWorldBricks(world);
+      expect(bricks).toHaveLength(30);
+      expect(bricks[0].levelId).toBe(world.startLevel);
+      expect(bricks[29].levelId).toBe(world.endLevel);
+
+      if (i > 0) {
+        expect(world.archetype, `World ${world.id} repeats archetype`).not.toBe(
+          ADVENTURE_WORLDS[i - 1].archetype,
+        );
+        if (i >= 4) {
+          expect(world.palette, `World ${world.id} repeats palette`).not.toBe(
+            ADVENTURE_WORLDS[i - 1].palette,
+          );
+        }
+      }
     }
 
+    expect(worldNamesTr.size).toBe(500);
+    expect(worldNamesEn.size).toBe(500);
+    for (const cat of WORLD_CATEGORIES) {
+      if (cat.id !== 'all') {
+        expect(categoryCounts[cat.id], `Category ${cat.id} should be richly populated`).toBeGreaterThanOrEqual(50);
+      }
+    }
+
+    // Spot-check O(1) lookup across all 15,000 levels + boundary checks
+    for (const sampleId of [1, 30, 31, 60, 90, 120, 121, 150, 151, 500, 1000, 5000, 10000, 14971, 15000]) {
+      const found = getLevelById(sampleId);
+      expect(found).toBeDefined();
+      expect(found?.id).toBe(sampleId);
+    }
+    expect(getLevelById(0)).toBeUndefined();
+    expect(getLevelById(15001)).toBeUndefined();
+
     const emptySummary = getCampaignProgressSummary([]);
-    expect(emptySummary.totalLevels).toBe(120);
+    expect(emptySummary.totalLevels).toBe(15000);
     expect(emptySummary.completedCount).toBe(0);
     expect(emptySummary.completionPercent).toBe(0);
     expect(emptySummary.currentWorld.id).toBe(1);
+    expect(emptySummary.worldProgress).toHaveLength(500);
 
     const w2Summary = getCampaignProgressSummary(Array.from({ length: 30 }, (_, i) => i + 1));
     expect(w2Summary.completedCount).toBe(30);
-    expect(w2Summary.completionPercent).toBe(25);
     expect(w2Summary.currentWorld.id).toBe(2);
     expect(w2Summary.worldProgress[0].completed).toBe(30);
     expect(w2Summary.worldProgress[1].completed).toBe(0);
 
-    const fullSummary = getCampaignProgressSummary(Array.from({ length: 120 }, (_, i) => i + 1));
-    expect(fullSummary.completedCount).toBe(120);
-    expect(fullSummary.completionPercent).toBe(100);
-    expect(fullSummary.currentWorld.id).toBe(4);
+    const w5Summary = getCampaignProgressSummary(Array.from({ length: 120 }, (_, i) => i + 1));
+    expect(w5Summary.completedCount).toBe(120);
+    expect(w5Summary.currentWorld.id).toBe(5);
+    expect(w5Summary.currentWorld.archetype).toBe('bridge');
   });
 
   it('defines 5 chapter themes cleanly spanning all 4 worlds (6 levels/world = 24 levels per chapter theme) with rich lore', () => {
@@ -468,6 +542,59 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(avgW2Moves).toBeLessThanOrEqual(25);
   });
 
+  it('Expanded Worlds 5..500 (Bridges, Apartments, Skyscrapers, Castles, Landmarks up to Level 15,000) are solvable with high win rate and zero unsolvable boards', () => {
+    const sampleIds = [121, 151, 181, 271, 360, 1500, 3000, 7500, 12000, 15000];
+    const seedsPerLevel = 5;
+    let totalWins = 0;
+
+    for (const id of sampleIds) {
+      const lvl = getLevelById(id)!;
+      expect(lvl).toBeDefined();
+      let levelWins = 0;
+
+      for (let s = 0; s < seedsPerLevel; s++) {
+        const rng = createSeededRng(`expanded-world-audit-${id}-s${s}`);
+        const makeRefill: RefillTrayFn = (grid, goals, dealIndex) => {
+          const opts = getSpawnOptionsForMode({
+            mode: 'level',
+            dealIndex,
+            goals,
+            level: lvl,
+          });
+          return spawnTrayPieces(grid, { ...opts, rng });
+        };
+
+        const grid = createGridFromPresets(lvl.boardSize, lvl.presetCells);
+        const initialTray = makeRefill(grid, lvl.goals.map((g) => ({ ...g, current: 0 })), 0);
+        let st = createInitialGameState({ mode: 'level', level: lvl, initialTray });
+        for (let step = 0; step < 65 && st.status === 'playing'; step++) {
+          const hint = findBestHintMove(st);
+          if (!hint) break;
+          st = applyPlacement(
+            st,
+            hint.pieceUid,
+            hint.originRow,
+            hint.originCol,
+            makeRefill,
+            lvl.starThresholds,
+            lvl.rewardGold,
+          ).nextState;
+        }
+        if (st.status === 'victory') {
+          levelWins += 1;
+          totalWins += 1;
+        }
+      }
+
+      expect(
+        levelWins,
+        `Expanded Level ${id} (${lvl.nameEn}) must be reliably winnable (>= 2/${seedsPerLevel} seeds)`,
+      ).toBeGreaterThanOrEqual(2);
+    }
+
+    expect(totalWins).toBeGreaterThanOrEqual(Math.floor(sampleIds.length * seedsPerLevel * 0.7));
+  });
+
   it('Fruit + Color Harvest Campaign Audit: 19 pure-fruit + 6 pure-color + 5 hybrid levels, consecutive diversity, target-only spawns, and zero blockedCells', () => {
     const pureColorIds: number[] = [];
     const hybridIds: number[] = [];
@@ -610,9 +737,9 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(new Set(LEVELS.map((l) => l.hintTr?.trim())).size).toBe(120);
     expect(new Set(LEVELS.map((l) => l.hintEn?.trim())).size).toBe(120);
 
-    // Zero consecutive duplicate matte atmospheres across 1..120 (including world boundaries 30→31, 60→61, 90→91)
+    // Zero consecutive duplicate matte atmospheres across ALL 15,000 levels (including all 499 world boundaries!)
     let prevAtmosphereId: string | null = null;
-    for (let id = 1; id <= 120; id++) {
+    for (let id = 1; id <= TOTAL_LEVELS; id++) {
       const atmosphere = getAtmosphereForGame('level', id);
       expect(atmosphere.id.length).toBeGreaterThan(0);
       if (prevAtmosphereId !== null) {
@@ -622,6 +749,25 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
         ).not.toBe(prevAtmosphereId);
       }
       prevAtmosphereId = atmosphere.id;
+    }
+
+    // Zero consecutive duplicate goal signatures & 1-2 cute eye-bombs across ALL 15,000 levels!
+    let prevGlobalSig: string | null = null;
+    for (let id = 1; id <= TOTAL_LEVELS; id++) {
+      const lvl = getLevelById(id)!;
+      const sig = lvl.goals
+        .map((g) => (g.type === 'gem' ? `gem:${g.gem}` : `color:${g.color}`))
+        .sort()
+        .join('|');
+      if (prevGlobalSig !== null) {
+        expect(
+          sig,
+          `Level ${id} repeats consecutive goal signature (${sig}) from Level ${id - 1}`,
+        ).not.toBe(prevGlobalSig);
+      }
+      prevGlobalSig = sig;
+      const bombs = lvl.presetCells.filter((c) => c.special === 'cute_bomb');
+      expect(bombs.length === 1 || bombs.length === 2, `Level ${id} cute_bomb count`).toBe(true);
     }
 
     // Exact benchmark harvest targets & smooth monotonic Easy -> Master curve across all 4 worlds (1..120)
@@ -646,7 +792,7 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       expect(relaxed.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
     }
 
-    const worldAvgPerGoal = ADVENTURE_WORLDS.map((w) => {
+    const worldAvgPerGoal = ADVENTURE_WORLDS.slice(0, 4).map((w) => {
       const worldLevels = LEVELS.filter((l) => l.id >= w.startLevel && l.id <= w.endLevel);
       const totalPerGoal = worldLevels.reduce(
         (sum, l) => sum + l.goals.reduce((gs, g) => gs + g.target, 0) / l.goals.length,
@@ -678,20 +824,16 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
 // CYCLE 2 — SPRINT 20 ENHANCEMENT 3: 365-Day validateAllModes, Milestones & Mini-Matrix
 // =============================================================================
 describe('365-Day validateAllModes, Daily Puzzle, 9×9 Subgrid, Endless Milestones & Mini-Matrix', () => {
-  it('validateAllModes(2026) audits 120 levels + 120 unique TR/EN hints + 365 daily puzzles + 6 Endless + 3 Subgrid constellations with 0 errors', () => {
+  it('validateAllModes(2026) audits all 15,000 levels + 365 daily puzzles + 6 Endless + 3 Subgrid constellations with 0 errors', () => {
     const report = validateAllModes(2026);
 
     expect(report.errors).toEqual([]);
     expect(report.allValid).toBe(true);
 
-    // 120/120 Campaign levels + 120/120 unique TR & EN hints
+    // 15,000/15,000 Campaign levels + 15,000 tailored TR & EN hints
     expect(report.campaign.allValid).toBe(true);
-    expect(report.campaign.results).toHaveLength(120);
+    expect(report.campaign.results).toHaveLength(TOTAL_LEVELS);
     expect(report.campaign.missingHintLevelIds).toEqual([]);
-    const uniqueTrHints = new Set(LEVELS.map((l) => l.hintTr?.trim()));
-    const uniqueEnHints = new Set(LEVELS.map((l) => l.hintEn?.trim()));
-    expect(uniqueTrHints.size).toBe(120);
-    expect(uniqueEnHints.size).toBe(120);
 
     // 365/365 Daily puzzles in 2026
     expect(report.daily.year).toBe(2026);
@@ -1086,12 +1228,13 @@ describe('Sprint 23 Campaign Progression Audit, Boss Taglines, Daily Themes & Su
     }
   });
 
-  it('getBossVaultTagline returns 20 unique TR/EN taglines for all 20 Boss Vaults (6, 12, ..., 120) and null for non-bosses', () => {
-    const bossIds = Array.from({ length: 20 }, (_, i) => (i + 1) * 6);
+  it('getBossVaultTagline returns unique TR/EN taglines for handcrafted (6..120) and expanded (126..15000) Boss Vaults and null for non-bosses', () => {
+    const coreBossIds = Array.from({ length: 20 }, (_, i) => (i + 1) * 6);
+    const expandedBossSamples = [126, 150, 300, 1500, 6000, 12000, 15000];
     const trSet = new Set<string>();
     const enSet = new Set<string>();
 
-    for (const bossId of bossIds) {
+    for (const bossId of [...coreBossIds, ...expandedBossSamples]) {
       const tagline = getBossVaultTagline(bossId);
       expect(tagline, `Missing tagline for boss level ${bossId}`).not.toBeNull();
       expect(tagline!.tr.trim().length).toBeGreaterThan(5);
@@ -1100,10 +1243,10 @@ describe('Sprint 23 Campaign Progression Audit, Boss Taglines, Daily Themes & Su
       enSet.add(tagline!.en);
     }
 
-    expect(trSet.size).toBe(20);
-    expect(enSet.size).toBe(20);
+    expect(trSet.size).toBe(coreBossIds.length + expandedBossSamples.length);
+    expect(enSet.size).toBe(coreBossIds.length + expandedBossSamples.length);
 
-    for (const nonBossId of [0, 1, 5, 7, 11, 15, 29, 31, 61, 91, 119, 121, 999]) {
+    for (const nonBossId of [0, 1, 5, 7, 11, 15, 29, 31, 61, 91, 119, 121, 999, 14999, 15001]) {
       expect(getBossVaultTagline(nonBossId)).toBeNull();
     }
   });

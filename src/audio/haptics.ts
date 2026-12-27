@@ -5,6 +5,7 @@ export interface HapticsController {
   isEnabled(): boolean;
   isSupported(): boolean;
   pickup(): void;
+  hoverSnap(willClear?: boolean): void;
   place(): void;
   invalid(): void;
   lineClear(linesCleared: number): void;
@@ -63,6 +64,10 @@ export const haptics: HapticsController = {
 
   pickup(): void {
     pulse(8);
+  },
+
+  hoverSnap(willClear = false): void {
+    pulse(willClear ? 6 : 3);
   },
 
   place(): void {

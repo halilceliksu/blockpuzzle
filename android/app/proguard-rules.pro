@@ -12,10 +12,8 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep custom Capacitor AppUpdate plugin and its @PluginMethod bridge intact under R8
+-keep class com.blockboom.puzzle.AppUpdatePlugin { *; }
+-keepclassmembers class com.blockboom.puzzle.AppUpdatePlugin {
+    @com.getcapacitor.PluginMethod <methods>;
+}

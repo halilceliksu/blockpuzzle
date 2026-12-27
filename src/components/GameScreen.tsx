@@ -3,8 +3,6 @@ import {
   AlertTriangle,
   BookOpen,
   Hammer,
-  Inbox,
-  Lock,
   Map as MapIcon,
   Play,
   Plus,
@@ -14,12 +12,12 @@ import {
   Shuffle,
   Sparkles,
   Sun,
-  Undo2,
   X,
 } from 'lucide-react';
 import { haptics } from '../audio/haptics';
 import { soundEngine } from '../audio/soundEngine';
 import { formatNumber, t } from '../data/i18n';
+import { isWoodCeramicLevel } from '../data/levelAtmospheres';
 import {
   BLITZ_MODE_CONFIG,
   getDailyPuzzleConfig,
@@ -37,6 +35,7 @@ import {
   createGridFromPresets,
   createInitialGameState,
   findBestHintMove,
+  hasAnyValidMove,
   holdOrSwapPiece,
   predictNextMoveDanger,
   type RefillTrayFn,
@@ -48,6 +47,8 @@ import {
   applyRotateBooster,
   applyShuffleBooster,
   applyUndoBooster,
+  recommendRescueBooster,
+  type DockBoosterType,
 } from '../engine/boosters';
 import {
   createStarterTrayFromSpecs,
@@ -639,6 +640,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [confirmRestartArmed, setConfirmRestartArmed] = useState(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [showDefeatModal, setShowDefeatModal] = useState(false);
+  const [noMovesRescue, setNoMovesRescue] = useState(false);
   const [isBlitzTimeout, setIsBlitzTimeout] = useState(false);
   const [callout, setCallout] = useState<ComboCalloutData | null>(null);
   const [inlineToast, setInlineToast] = useState<InlineToastState | null>(null);
@@ -832,6 +834,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     setConfirmRestartArmed(false);
     setShowVictoryModal(false);
     setShowDefeatModal(false);
+    setNoMovesRescue(false);
     setIsBlitzTimeout(false);
     setCallout(null);
     setInlineToast(null);
@@ -919,8 +922,32 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     return cells;
   }, [gameState.grid, gameState.tray, gameState.status, nextMoveDanger.criticalScarcity]);
 
+  const rescueAdvice = useMemo(
+    () =>
+      gameState.status === 'playing'
+        ? recommendRescueBooster(
+            gameState.grid,
+            gameState.tray,
+            profile.boosters,
+            nextMoveDanger.totalValidPlacements,
+          )
+        : {
+            recommended: null,
+            noMovesLeft: false,
+            canRescueWithOwnedBooster: false,
+            reason: 'none' as const,
+          },
+    [
+      gameState.grid,
+      gameState.tray,
+      gameState.status,
+      profile.boosters,
+      nextMoveDanger.totalValidPlacements,
+    ],
+  );
+
   const isBoardCritical =
-    boardMetrics.tension === 'critical' || nextMoveDanger.criticalScarcity;
+    boardMetrics.tension === 'critical' || nextMoveDanger.criticalScarcity || noMovesRescue;
   const prevCriticalRef = useRef<boolean>(isBoardCritical);
 
   useEffect(() => {
@@ -1034,7 +1061,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     (collectedGems: ClearedGemEvent[]) => {
       if (collectedGems.length === 0) return;
       haptics.gemCollect();
-      soundEngine.playGemCascade(collectedGems.map((g) => g.gem));
+      const avgCol =
+        collectedGems.reduce((acc, g) => acc + g.col, 0) / collectedGems.length;
+      soundEngine.playGemCascade(
+        collectedGems.map((g) => g.gem),
+        {
+          colCenter: avgCol,
+          boardSize: gameStateRef.current?.boardSize ?? 8,
+        },
+      );
 
       collectedGems.forEach((gemEvent) => {
         const goalKey = `gem:${gemEvent.gem}`;
@@ -1161,6 +1196,29 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           setShowVictoryModal(true);
         }, 550);
       } else if (nextState.status === 'defeat' && !recordedOutcomeRef.current) {
+        if (!timedOut) {
+          const rescue = recommendRescueBooster(
+            nextState.grid,
+            nextState.tray,
+            profile.boosters,
+            0,
+          );
+          if (rescue.canRescueWithOwnedBooster) {
+            const rescueLiveState: GameState = {
+              ...nextState,
+              status: 'playing',
+              activeBooster: null,
+            };
+            gameStateRef.current = rescueLiveState;
+            setGameState(rescueLiveState);
+            setNoMovesRescue(true);
+            soundEngine.playTensionCue();
+            haptics.softDeny();
+            return;
+          }
+        }
+
+        setNoMovesRescue(false);
         recordedOutcomeRef.current = true;
         persistSession(nextState);
         soundEngine.playDefeat();
@@ -1200,10 +1258,46 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       onRecordRunEnded,
       onRecordVictory,
       persistSession,
+      profile.boosters,
       resolvedDailyDateKey,
       scheduleTimeout,
     ],
   );
+
+  const handleGiveUpFromRescue = useCallback(() => {
+    const current = gameStateRef.current;
+    if (!current || recordedOutcomeRef.current) return;
+    setNoMovesRescue(false);
+    const defeatState: GameState = {
+      ...current,
+      status: 'defeat',
+      activeBooster: null,
+    };
+    gameStateRef.current = defeatState;
+    setGameState(defeatState);
+    recordedOutcomeRef.current = true;
+    persistSession(defeatState);
+    soundEngine.playDefeat();
+    haptics.defeat();
+
+    onRecordRunEnded({
+      mode: defeatState.mode,
+      levelId: defeatState.levelId,
+      score: defeatState.score,
+      collectedGems: defeatState.collectedGems,
+      linesCleared: defeatState.totalLinesCleared,
+      blocksPlaced: blocksPlacedRef.current,
+      maxStreak: defeatState.maxStreak,
+      maxMultiClear: maxMultiClearRef.current,
+      subgridClears: defeatState.subgridClearsThisRun ?? 0,
+      feverActivations: defeatState.feverActivationsThisRun ?? 0,
+      clutchSaves: defeatState.clutchSavesThisRun ?? 0,
+    });
+
+    scheduleTimeout(() => {
+      setShowDefeatModal(true);
+    }, 300);
+  }, [onRecordRunEnded, persistSession, scheduleTimeout]);
 
   // 2-Minute Blitz Countdown Timer
   const blitzRunning =
@@ -1322,8 +1416,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       setActiveHint(null);
       persistSession(nextState);
 
-      // Placement tactile audio, haptic, pop animation & ripple VFX
-      soundEngine.playPlace();
+      // Placement tactile audio (Enhancement 7.2 spatial column pan + piece mass), haptic & ripple VFX
+      const placedColCenter =
+        result.placedCells.length > 0
+          ? result.placedCells.reduce((sum, cell) => sum + cell.col, 0) /
+            result.placedCells.length
+          : (nextState.boardSize - 1) / 2;
+      soundEngine.playPlace({
+        cellCount: result.placedCells.length,
+        colCenter: placedColCenter,
+        boardSize: nextState.boardSize,
+      });
       haptics.place();
 
       const clearedCoordKeys = new Set(
@@ -1344,7 +1447,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         .filter((pt): pt is { x: number; y: number } => pt !== null);
 
       const placedColor = result.placedCells[0]?.color ?? 'amber';
-      const rippleColor = BLOCK_COLOR_PALETTE[placedColor]?.primary ?? '#f2c96b';
+      const rippleColor = isWoodCeramicLevel(levelId)
+        ? '#f2d9aa'
+        : (BLOCK_COLOR_PALETTE[placedColor]?.primary ?? '#f2c96b');
       if (placedPoints.length > 0) {
         vfxEngine.emitPlacementRipple(placedPoints, rippleColor);
       }
@@ -1353,14 +1458,25 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       const specialTriggers = result.specialTriggers ?? [];
       const isClutchSave = Boolean(result.clutchSave);
       const isHarmonyBonus = Boolean(result.harmonyBonus);
+      const activeCombo = Math.max(result.streakCount, result.comboChain ?? 0);
+
+      // Bouncy 3-piece Block Blast deal chime whenever a fresh tray pops in
+      if (result.trayRefilled && nextState.status === 'playing') {
+        scheduleTimeout(() => {
+          soundEngine.playTrayDeal();
+        }, 70);
+      }
 
       // Line clear beams, 3x3 subgrid bursts, special blasts, clutch/harmony & floating points
       if (result.linesCleared > 0 || specialTriggers.length > 0) {
         if (result.linesCleared > 0) {
-          soundEngine.playLineClear(result.linesCleared, result.streakCount);
+          soundEngine.playLineClear(result.linesCleared, activeCombo, {
+            colCenter: placedColCenter,
+            boardSize: nextState.boardSize,
+          });
           haptics.lineClear(result.linesCleared);
-          if (result.streakCount >= 2) {
-            haptics.combo(result.streakCount);
+          if (activeCombo >= 2) {
+            haptics.combo(activeCombo);
           }
         }
 
@@ -1415,6 +1531,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           }
         }
 
+        const impactRow =
+          result.placedCells.length > 0
+            ? result.placedCells.reduce((sum, cell) => sum + cell.row, 0) /
+              result.placedCells.length
+            : (current.boardSize - 1) / 2;
+        const impactCol =
+          result.placedCells.length > 0
+            ? result.placedCells.reduce((sum, cell) => sum + cell.col, 0) /
+              result.placedCells.length
+            : (current.boardSize - 1) / 2;
+
         const clearedPoints: Array<{ x: number; y: number }> = [];
         for (const clearedCell of result.clearedCells) {
           const center = getBoardCellCenter(
@@ -1424,10 +1551,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           );
           if (center) {
             clearedPoints.push(center);
+            const manhattanDist =
+              Math.abs(clearedCell.row - impactRow) +
+              Math.abs(clearedCell.col - impactCol);
+            const dominoDelaySec = Math.min(0.22, manhattanDist * 0.022);
             vfxEngine.emitCellShatter(
               center,
               clearedCell.color,
               clearedCell.gem !== null,
+              dominoDelaySec,
             );
           }
         }
@@ -1510,6 +1642,28 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         const scoreAnchor =
           computeCentroid(clearedPoints) ?? computeCentroid(placedPoints);
 
+        // Clean Block Blast Callout Decision:
+        // - Big clears (2+ lines, All Clear, or Combo ×3+): show glossy floating ComboBanner ONLY (zero duplicate text!)
+        // - Standard 1-line / Combo ×2 clears: show crisp floating +SCORE (and KOMBO ×2) right at impact centroid!
+        const shouldShowBanner =
+          result.allClearBonus || result.linesCleared >= 2 || activeCombo >= 3;
+
+        if (!shouldShowBanner && scoreAnchor && result.linesCleared > 0 && result.pointsEarned > 0) {
+          const comboSubtext =
+            activeCombo >= 2
+              ? language === 'tr'
+                ? `KOMBO ×${activeCombo}`
+                : `COMBO ×${activeCombo}`
+              : undefined;
+          vfxEngine.emitFloatingText({
+            pos: scoreAnchor,
+            text: `+${formatNumber(language, result.pointsEarned)}`,
+            subtext: comboSubtext,
+            color: activeCombo >= 2 ? '#ffe875' : '#ffffff',
+            scale: Math.min(1.28, 1.0 + (activeCombo >= 2 ? 0.14 : 0)),
+          });
+        }
+
         // Clutch Save audio + haptics
         if (isClutchSave) {
           soundEngine.playClutchSave();
@@ -1554,11 +1708,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           result.feverTriggered ||
           result.linesCleared >= 4 ||
           clearedSubgrids.length >= 2 ||
+          activeCombo >= 5 ||
           isClutchSave
             ? 3
             : result.linesCleared >= 2 ||
                 clearedSubgrids.length === 1 ||
-                result.streakCount >= 3 ||
+                activeCombo >= 3 ||
                 isHarmonyBonus
               ? 2
               : 1;
@@ -1569,32 +1724,41 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         }
         pulseGoalPill('clear_lines');
 
-        // Clean Callout Banner: ONLY show celebratory text when clearing 2+ rows/cols at once (or All Clear)
-        // Normal 1-line clears stay clutter-free with pure particles, sound & flying fruit/color VFX!
-        const shouldShowBanner = result.allClearBonus || result.linesCleared >= 2;
-
+        // Block Blast Floating Glossy Callout (triggered for 2+ lines, All Clear, or Combo ×3+)
         if (shouldShowBanner) {
           calloutSeqRef.current += 1;
           let title = '';
+          let subtitle: string | undefined;
           let tier: ComboCalloutData['tier'] = 'great';
 
           if (result.allClearBonus) {
-            title = t(language, 'callout_allclear');
+            title = language === 'tr' ? 'Tertemiz!' : 'All Clear!';
             tier = 'allclear';
-          } else if (result.linesCleared >= 4) {
-            title = t(language, 'callout_quad');
+          } else if (result.linesCleared >= 4 || activeCombo >= 6) {
+            title = language === 'tr' ? 'Efsane!' : 'Unbelievable!';
             tier = 'legendary';
-          } else if (result.linesCleared === 3) {
-            title = t(language, 'callout_triple');
+          } else if (result.linesCleared === 3 || activeCombo >= 4) {
+            title = language === 'tr' ? 'Muhteşem!' : 'Amazing!';
             tier = 'epic';
-          } else {
-            title = t(language, 'callout_double');
+          } else if (result.linesCleared === 2) {
+            title = language === 'tr' ? 'Harika!' : 'Great!';
             tier = 'great';
+          } else {
+            title = language === 'tr' ? 'Süper!' : 'Good!';
+            tier = 'good';
+          }
+
+          if (activeCombo >= 2) {
+            subtitle =
+              language === 'tr'
+                ? `KOMBO ×${activeCombo}`
+                : `COMBO ×${activeCombo}`;
           }
 
           setCallout({
             id: calloutSeqRef.current,
             title,
+            subtitle,
             pointsText: `+${formatNumber(language, result.pointsEarned)}`,
             tier,
           });
@@ -1775,6 +1939,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     [executeHoldSwap],
   );
 
+  const handleHoverSnap = useCallback(
+    (_origin: { row: number; col: number }, willClear: boolean) => {
+      soundEngine.playHoverTick(willClear);
+      haptics.hoverSnap(willClear);
+    },
+    [],
+  );
+
   const drag = useDragController({
     grid: gameState.grid,
     tray: gameState.tray,
@@ -1787,6 +1959,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     onPlacePiece: handlePlacePiece,
     onDropOnHoldVault: handleDropOnHoldVault,
     onPickup: handlePickup,
+    onHoverSnap: handleHoverSnap,
     onInvalidDrop: handleInvalidDrop,
     onSelectPiece: handleSelectPiece,
   });
@@ -1958,10 +2131,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           y: targetRect.top + targetRect.height * 0.5,
         });
       }
+
+      if (hasAnyValidMove(outcome.nextState.grid, outcome.nextState.tray)) {
+        setNoMovesRescue(false);
+      } else if (noMovesRescue) {
+        handleOutcomeTransition({ ...outcome.nextState, status: 'defeat' });
+      }
     },
     [
+      handleOutcomeTransition,
       isPaused,
       language,
+      noMovesRescue,
       onConsumeBooster,
       onOpenShop,
       persistSession,
@@ -2082,13 +2263,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           }
         }
 
-        const hasRotatable = current.tray.some((item) =>
-          canPieceMeaningfullyRotate(item),
+        const rotatableUnplaced = current.tray.filter(
+          (item) => !item.placed && canPieceMeaningfullyRotate(item),
         );
-        if (!hasRotatable) {
+        if (rotatableUnplaced.length === 0) {
           soundEngine.playSoftDeny();
           haptics.softDeny();
           showInlineToast(t(language, 'symmetricNoRotate'), 'info', 2100);
+          return;
+        }
+
+        // Single-tap ergonomic rotate when only 1 rotatable piece remains in tray
+        if (rotatableUnplaced.length === 1) {
+          const onlyPiece = rotatableUnplaced[0];
+          const slotEl =
+            trayRef.current?.querySelector<HTMLElement>(
+              `[data-piece-uid="${onlyPiece.uid}"]`,
+            ) ?? null;
+          executeRotatePiece(onlyPiece, slotEl, true);
           return;
         }
 
@@ -2131,6 +2323,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             'shuffle',
           );
         }
+
+        if (preview.nextState.status === 'playing') {
+          setNoMovesRescue(false);
+        } else {
+          handleOutcomeTransition(preview.nextState);
+        }
         return;
       }
 
@@ -2145,6 +2343,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       drag,
       executeRotatePiece,
       executeUndo,
+      handleOutcomeTransition,
       isPaused,
       language,
       onConsumeBooster,
@@ -2217,6 +2416,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         }
         launchCollectedColorsVfx([outcome.cleared], current.goals);
 
+        if (outcome.nextState.status === 'playing') {
+          setNoMovesRescue(false);
+        }
         handleOutcomeTransition(outcome.nextState);
         return;
       }
@@ -2623,36 +2825,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const undoCount = profile.boosters.undo ?? 0;
 
   const boosterItems: Array<{
-    type: BoosterType;
+    type: DockBoosterType;
     label: string;
     icon: React.ReactNode;
-    extraDisabled?: boolean;
   }> = [
-    {
-      type: 'undo',
-      label: t(language, 'boosterUndo'),
-      icon: <Undo2 size={15} strokeWidth={2.2} />,
-      extraDisabled: !canUndoMove,
-    },
     {
       type: 'rotate',
       label: t(language, 'boosterRotate'),
-      icon: <RotateCw size={15} strokeWidth={2.2} />,
+      icon: <RotateCw size={23} strokeWidth={2.5} />,
     },
     {
       type: 'hammer',
       label: t(language, 'boosterHammer'),
-      icon: <Hammer size={15} strokeWidth={2.2} />,
+      icon: <Hammer size={23} strokeWidth={2.4} />,
     },
     {
       type: 'shuffle',
       label: t(language, 'boosterShuffle'),
-      icon: <Shuffle size={15} strokeWidth={2.2} />,
-    },
-    {
-      type: 'bomb',
-      label: t(language, 'boosterBomb'),
-      icon: <Sun size={15} strokeWidth={2.2} />,
+      icon: <Shuffle size={23} strokeWidth={2.4} />,
     },
   ];
 
@@ -2749,6 +2939,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         moves={gameState.moves}
         parMoves={gameState.parMoves ?? level?.parMoves}
         streak={gameState.streak}
+        comboChain={gameState.comboChain ?? 0}
+        comboGraceMoves={gameState.comboGraceMoves ?? 0}
         feverMeter={gameState.feverMeter ?? 0}
         feverTurnsLeft={gameState.feverTurnsLeft ?? 0}
         blitzSecondsLeft={gameState.blitzSecondsLeft}
@@ -2767,8 +2959,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         onRequestHint={handleRequestHint}
       />
 
-      {/* Contextual Active Booster Banner ONLY when an active targeting booster is armed */}
-      {activeBoosterPrompt && (
+      {/* Contextual Active Booster Banner OR Last-Chance Rescue Ribbon */}
+      {activeBoosterPrompt ? (
         <div
           className="game-screen-ribbon game-screen-ribbon--booster"
           role="status"
@@ -2793,7 +2985,30 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             <span>{t(language, 'boosterCancel')}</span>
           </button>
         </div>
-      )}
+      ) : noMovesRescue ? (
+        <div
+          className="game-screen-ribbon game-screen-ribbon--booster"
+          role="status"
+          aria-live="polite"
+          data-testid="aurelia-rescue-ribbon"
+        >
+          <span className="game-screen-ribbon__lead">
+            <AlertTriangle size={14} strokeWidth={2.4} />
+            <span>
+              {language === 'tr'
+                ? 'Hamle kalmadı! Alttaki güçlendiriciyi kullan'
+                : 'No moves left! Use the glowing booster'}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="game-screen-ribbon__cancel"
+            onClick={handleGiveUpFromRescue}
+          >
+            <span>{language === 'tr' ? 'Bitir' : 'End'}</span>
+          </button>
+        </div>
+      ) : null}
 
       {/* Central Luxury Jewel Board (8x8 Classic or 9x9 Subgrid Blockudoku) */}
       <GameBoard
@@ -2854,59 +3069,26 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         onPieceContextMenu={handlePieceRightClick}
       />
 
-      {/* Whisper-quiet containerless icon-only utility row (Boosters + compact Hold) */}
+      {/* Clean 3-Button Tactile Booster Dock (Rotate, Hammer, Shuffle) with Smart Attention Pulse */}
       <div
         className="zen-utility-bar"
         role="toolbar"
         aria-label={t(language, 'boostersTab')}
+        data-testid="aurelia-booster-dock"
       >
-        <button
-          ref={holdSlotRef}
-          type="button"
-          className={[
-            'zen-utility-btn',
-            drag.isHoveringHoldVault ? 'zen-utility-btn--active' : '',
-            gameState.holdUsedThisDeal ? 'zen-utility-btn--muted' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          disabled={isBoardInteractionLocked || gameState.activeBooster === 'rotate'}
-          onClick={() => handleHoldClick(drag.selectedPieceUid ?? undefined)}
-          data-testid="aurelia-hold-slot"
-          data-hold-vault="true"
-          data-hold-used={gameState.holdUsedThisDeal ? 'true' : 'false'}
-          aria-label={t(language, 'holdSlot')}
-          title={t(language, 'holdSlot')}
-        >
-          {gameState.heldPiece ? (
-            <PiecePreview
-              piece={gameState.heldPiece}
-              cellSize={7}
-              preserveColorFace={targetColorSet.has(gameState.heldPiece.color)}
-              colorblindMode={settings.colorblindMode}
-              dimmed={Boolean(gameState.holdUsedThisDeal)}
-            />
-          ) : (
-            <Inbox size={18} strokeWidth={2} />
-          )}
-          {gameState.holdUsedThisDeal && (
-            <span className="zen-utility-btn__count" aria-hidden="true">
-              <Lock size={8} strokeWidth={2.6} />
-            </span>
-          )}
-        </button>
-
-        {boosterItems.map(({ type, label, icon, extraDisabled }) => {
+        {boosterItems.map(({ type, label, icon }) => {
           const count = profile.boosters[type] ?? 0;
           const isActive = gameState.activeBooster === type;
+          const isRecommended =
+            rescueAdvice.recommended === type &&
+            gameState.activeBooster === null &&
+            gameState.status === 'playing' &&
+            !isPaused &&
+            !showOnboarding;
           const disabled =
-            gameState.status !== 'playing' ||
-            isPaused ||
-            showOnboarding ||
-            Boolean(extraDisabled);
+            gameState.status !== 'playing' || isPaused || showOnboarding;
 
-          const isToggleBooster =
-            type === 'hammer' || type === 'bomb' || type === 'rotate';
+          const isToggleBooster = type === 'hammer' || type === 'rotate';
 
           return (
             <button
@@ -2914,7 +3096,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               type="button"
               className={[
                 'zen-utility-btn',
+                `zen-utility-btn--${type}`,
                 isActive ? 'zen-utility-btn--active' : '',
+                isRecommended ? 'zen-utility-btn--pulse' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -2924,10 +3108,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               aria-pressed={isToggleBooster ? isActive : undefined}
               onClick={() => handleToggleBooster(type)}
               data-booster={type}
+              data-recommended={isRecommended ? 'true' : undefined}
             >
               {icon}
-              <span className="zen-utility-btn__count">
-                {count > 0 ? count : <Plus size={9} strokeWidth={3} />}
+              <span
+                className={`zen-utility-btn__count${count <= 0 ? ' zen-utility-btn__count--empty' : ''}`}
+              >
+                {count > 0 ? count : <Plus size={11} strokeWidth={3} />}
               </span>
             </button>
           );
@@ -2950,13 +3137,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             willChange: 'transform',
           }}
         >
-          <PiecePreview
-            piece={drag.draggingPiece}
-            cellSize={drag.boardCellSize}
-            preserveColorFace={targetColorSet.has(drag.draggingPiece.color)}
-            colorblindMode={settings.colorblindMode}
-            floating
-          />
+          <div
+            key={`float-pop-${drag.draggingPiece.uid}`}
+            className={settings.reducedMotion ? undefined : 'aurelia-floating-piece-pop'}
+          >
+            <PiecePreview
+              piece={drag.draggingPiece}
+              cellSize={drag.boardCellSize}
+              preserveColorFace={targetColorSet.has(drag.draggingPiece.color)}
+              colorblindMode={settings.colorblindMode}
+              floating
+            />
+          </div>
         </div>
       )}
 

@@ -48,6 +48,7 @@ const SOUND_PACK_OPTIONS: Array<{
   emoji: string;
 }> = [
   { id: 'crystal_harp', labelTr: 'Kristal Tını', labelEn: 'Crystal Chime', emoji: '✦' },
+  { id: 'glazed_ceramic', labelTr: 'Sırlı Seramik', labelEn: 'Glazed Ceramic', emoji: '◈' },
   { id: 'artisan_wood', labelTr: 'Ahşap Tını', labelEn: 'Warm Wood', emoji: '❖' },
   { id: 'celestial_synth', labelTr: 'Yumuşak Tını', labelEn: 'Soft Tone', emoji: '✧' },
 ];
@@ -321,7 +322,7 @@ const ZEN_SETTINGS_STYLES = `
 
 .settings-soundpack-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -529,6 +530,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleToggleMusic = () => {
     const next = !settings.musicEnabled;
+    soundEngine.unlock();
+    soundEngine.setMusicEnabled(next);
     soundEngine.playUiClick();
     onUpdateSettings({ musicEnabled: next });
   };

@@ -39,6 +39,7 @@ export interface UseDragControllerParams {
   onPlacePiece: (pieceUid: string, row: number, col: number) => boolean;
   onDropOnHoldVault?: (pieceUid: string, fromCenter: DragPoint) => boolean;
   onPickup?: (piece: TrayPiece) => void;
+  onHoverSnap?: (origin: GridCoord, willClear: boolean) => void;
   onInvalidDrop?: (pieceUid: string) => void;
   onSelectPiece?: (piece: TrayPiece | null) => void;
 }
@@ -70,16 +71,16 @@ export interface UseDragControllerResult {
 
 const TAP_MAX_DISTANCE_PX = 8;
 const TAP_MAX_DURATION_MS = 260;
-const DRAG_START_DISTANCE_PX = 5;
-const HOLD_TO_DRAG_MS = 140;
+const DRAG_START_DISTANCE_PX = 4;
+const HOLD_TO_DRAG_MS = 120;
 const INVALID_FLASH_MS = 420;
 const HOLD_VAULT_HIT_PAD_PX = 14;
-const MAGNETIC_MAX_AXIS_DELTA = 0.52;
-const MAGNETIC_MAX_EUCLIDEAN = 0.6;
+const MAGNETIC_MAX_AXIS_DELTA = 0.6;
+const MAGNETIC_MAX_EUCLIDEAN = 0.7;
 
 export function getDragLiftOffset(pointerType: DragPointerType): number {
-  if (pointerType === 'touch') return 78;
-  if (pointerType === 'pen') return 42;
+  if (pointerType === 'touch') return 86;
+  if (pointerType === 'pen') return 46;
   return 18;
 }
 
@@ -344,6 +345,7 @@ export function useDragController({
   onPlacePiece,
   onDropOnHoldVault,
   onPickup,
+  onHoverSnap,
   onInvalidDrop,
   onSelectPiece,
 }: UseDragControllerParams): UseDragControllerResult {
@@ -383,6 +385,9 @@ export function useDragController({
 
   const onPickupRef = useRef(onPickup);
   onPickupRef.current = onPickup;
+
+  const onHoverSnapRef = useRef(onHoverSnap);
+  onHoverSnapRef.current = onHoverSnap;
 
   const onInvalidDropRef = useRef(onInvalidDrop);
   onInvalidDropRef.current = onInvalidDrop;
@@ -499,15 +504,21 @@ export function useDragController({
       setHoveredOrigin(nextOrigin);
 
       if (nextOrigin) {
-        setClearPreview(
-          previewPlacement(
-            gridRef.current,
-            piece,
-            nextOrigin.row,
-            nextOrigin.col,
-            enableSubgridClearRef.current,
-          ),
+        const preview = previewPlacement(
+          gridRef.current,
+          piece,
+          nextOrigin.row,
+          nextOrigin.col,
+          enableSubgridClearRef.current,
         );
+        setClearPreview(preview);
+        if (preview.valid) {
+          const willClear =
+            preview.willClearRows.length > 0 ||
+            preview.willClearCols.length > 0 ||
+            (preview.willClearSubgrids?.length ?? 0) > 0;
+          onHoverSnapRef.current?.(nextOrigin, willClear);
+        }
       } else {
         setClearPreview(null);
       }

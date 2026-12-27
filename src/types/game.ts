@@ -253,6 +253,8 @@ export interface PlacementResult {
   pointsEarned: number;
   comboMultiplier: number;
   streakCount: number;
+  comboChain?: number;
+  comboGraceMoves?: number;
   allClearBonus: boolean;
   trayRefilled: boolean;
   nextStatus: GameStatus;
@@ -288,6 +290,9 @@ export interface UndoSnapshot {
   moves: number;
   streak: number;
   maxStreak: number;
+  comboChain?: number;
+  comboGraceMoves?: number;
+  maxComboChain?: number;
   totalLinesCleared: number;
   goals: LevelGoal[];
   collectedGems: Record<GemType, number>;
@@ -308,6 +313,9 @@ export interface GameState {
   moves: number;
   streak: number;
   maxStreak: number;
+  comboChain?: number;
+  comboGraceMoves?: number;
+  maxComboChain?: number;
   totalLinesCleared: number;
   goals: LevelGoal[];
   collectedGems: Record<GemType, number>;
@@ -342,7 +350,11 @@ export type ThemeId =
   | 'royal_amethyst'
   | 'warm_walnut';
 
-export type SoundPackId = 'crystal_harp' | 'artisan_wood' | 'celestial_synth';
+export type SoundPackId =
+  | 'crystal_harp'
+  | 'artisan_wood'
+  | 'celestial_synth'
+  | 'glazed_ceramic';
 
 export type Language = 'tr' | 'en';
 

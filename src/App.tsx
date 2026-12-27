@@ -1,22 +1,24 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Crown, Gift, ScrollText, Trophy, X } from 'lucide-react';
+import { Crown, Trophy, X } from 'lucide-react';
 import { haptics } from './audio/haptics';
 import { soundEngine } from './audio/soundEngine';
-import { HomeScreen, type DailyClaimOutcome } from './components/HomeScreen';
+import { HomeScreen } from './components/HomeScreen';
 import { VfxOverlay } from './components/VfxOverlay';
 import { ACHIEVEMENTS } from './data/achievements';
 import { t } from './data/i18n';
 import { TOTAL_LEVELS } from './data/levels';
 import {
   applyAtmosphereToDocument,
+  applyBoardCraftToDocument,
   getAtmosphereForGame,
+  getBoardCraftForLevel,
+  isWoodCeramicLevel,
 } from './data/levelAtmospheres';
 import { applyThemeToDocument } from './data/themes';
-import {
-  getTodayDateKey,
-  type DailyPuzzleVictoryParams,
-  type LevelVictoryParams,
-  type RunEndedParams,
+import { useAppUpdate } from './hooks/useAppUpdate';
+import type {
+  LevelVictoryParams,
+  RunEndedParams,
 } from './store/storage';
 import { useAppStore } from './store/useAppStore';
 import './styles/screens.css';
@@ -24,7 +26,6 @@ import type {
   AppScreen,
   BoardTension,
   BoosterType,
-  GameMode,
   SavedGameSession,
 } from './types/game';
 
@@ -33,22 +34,18 @@ const LevelMapScreen = lazy(() => import('./components/LevelMapScreen'));
 const ShopModal = lazy(() => import('./components/ShopModal'));
 const AchievementsModal = lazy(() => import('./components/AchievementsModal'));
 const SettingsModal = lazy(() => import('./components/SettingsModal'));
-const DailyCalendarModal = lazy(() => import('./components/DailyCalendarModal'));
-const HallOfFameModal = lazy(() => import('./components/HallOfFameModal'));
 const HowToPlayModal = lazy(() => import('./components/HowToPlayModal'));
 
 type GlobalModal =
   | 'shop'
   | 'achievements'
   | 'settings'
-  | 'dailyCalendar'
-  | 'hallOfFame'
   | 'howToPlay'
   | null;
 
 interface ToastItem {
   id: number;
-  kind: 'achievement' | 'daily' | 'quest' | 'chest';
+  kind: 'achievement' | 'chest';
   title: string;
   description: string;
 }
@@ -62,26 +59,15 @@ export interface MapRevealInfo {
 export function App(): React.ReactElement {
   const {
     profile,
-    crownRank,
-    mastery,
-    headlineStats,
     lowStockBoosters,
-    storageAvailable,
-    winStreakBonus,
-    dailyQuests,
-    getHallOfFame,
     recordLevelVictory,
     recordRunEnded,
-    recordDailyPuzzleVictory,
     purchaseBooster,
     purchaseRoyalBundle,
     consumeBooster,
     purchaseOrEquipTheme,
     claimAchievementReward,
     claimChapterChest,
-    claimDailyChest,
-    claimDailyQuest,
-    rerollDailyQuest,
     saveActiveSession,
     clearActiveSession,
     exportBackup,
@@ -92,15 +78,8 @@ export function App(): React.ReactElement {
   } = useAppStore();
 
   const [screen, setScreen] = useState<AppScreen>('home');
-  const [activeMode, setActiveMode] = useState<GameMode>('level');
   const [activeLevelId, setActiveLevelId] = useState<number>(() =>
     Math.min(TOTAL_LEVELS, Math.max(1, profile.highestUnlockedLevel))
-  );
-  const [activeDailyDateKey, setActiveDailyDateKey] = useState<string | null>(
-    null
-  );
-  const [resumeSession, setResumeSession] = useState<SavedGameSession | null>(
-    null
   );
   const [feverActive, setFeverActive] = useState<boolean>(false);
   const [boardTension, setBoardTension] = useState<BoardTension>('safe');
@@ -110,9 +89,17 @@ export function App(): React.ReactElement {
   const [mapReveal, setMapReveal] = useState<MapRevealInfo | null>(null);
   const lastCompletedVictoryRef = React.useRef<MapRevealInfo | null>(null);
   const [toast, setToast] = useState<ToastItem | null>(null);
+  const { updateStatus, triggerUpdate, recheckUpdate } = useAppUpdate();
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+
+  // Re-verify update status whenever returning to the Home screen
+  useEffect(() => {
+    if (screen === 'home') {
+      void recheckUpdate();
+    }
+  }, [screen, recheckUpdate]);
 
   const lang = profile.settings.language;
 
@@ -152,21 +139,24 @@ export function App(): React.ReactElement {
     applyThemeToDocument(profile.settings.activeTheme);
   }, [profile.settings.activeTheme]);
 
-  // Morph into each level's unique soft sweet pastel atmosphere while playing,
-  // and cleanly restore the equipped theme on Home / Map screens.
+  // Morph into each level's atmosphere + Wood-Ceramic Acoustic Craft (Enhancement 7.2)
+  // on designated levels & Atelier structures, and cleanly restore standard theme on Home / Map.
   useEffect(() => {
     if (screen === 'game') {
-      const atmosphere = getAtmosphereForGame(
-        activeMode,
-        activeMode === 'level' ? activeLevelId : null,
-        activeDailyDateKey,
-      );
+      const atmosphere = getAtmosphereForGame('level', activeLevelId, null);
+      const craft = getBoardCraftForLevel(activeLevelId);
       applyAtmosphereToDocument(atmosphere);
+      applyBoardCraftToDocument(craft);
+      soundEngine.setLevelSoundPackOverride(
+        isWoodCeramicLevel(activeLevelId) ? 'glazed_ceramic' : null,
+      );
     } else {
+      applyBoardCraftToDocument('standard');
+      soundEngine.setLevelSoundPackOverride(null);
       applyThemeToDocument(profile.settings.activeTheme);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, activeMode, activeLevelId, activeDailyDateKey]);
+  }, [screen, activeLevelId]);
 
   // Configure procedural Web Audio engine (including Sound Pack)
   useEffect(() => {
@@ -257,95 +247,25 @@ export function App(): React.ReactElement {
     const clamped = Math.min(TOTAL_LEVELS, Math.max(1, levelId));
     setMapReveal(null);
     lastCompletedVictoryRef.current = null;
-    setResumeSession(null);
     setFeverActive(false);
     setBoardTension('safe');
-    setActiveMode('level');
     setActiveLevelId(clamped);
-    setActiveDailyDateKey(null);
     setRunKey((prev) => prev + 1);
     setScreen('game');
   }, []);
-
-  const launchDaily = useCallback((dateKey?: string) => {
-    const resolvedKey = dateKey ?? getTodayDateKey();
-    setResumeSession(null);
-    setFeverActive(false);
-    setBoardTension('safe');
-    setActiveMode('daily');
-    setActiveDailyDateKey(resolvedKey);
-    setActiveModal(null);
-    setRunKey((prev) => prev + 1);
-    setScreen('game');
-  }, []);
-
-  const launchSubgrid = useCallback(() => {
-    setResumeSession(null);
-    setFeverActive(false);
-    setBoardTension('safe');
-    setActiveMode('subgrid');
-    setActiveDailyDateKey(null);
-    setRunKey((prev) => prev + 1);
-    setScreen('game');
-  }, []);
-
-  const launchBlitz = useCallback(() => {
-    setResumeSession(null);
-    setFeverActive(false);
-    setBoardTension('safe');
-    setActiveMode('blitz');
-    setActiveDailyDateKey(null);
-    setRunKey((prev) => prev + 1);
-    setScreen('game');
-  }, []);
-
-  const launchEndless = useCallback(() => {
-    setResumeSession(null);
-    setFeverActive(false);
-    setBoardTension('safe');
-    setActiveMode('endless');
-    setActiveDailyDateKey(null);
-    setRunKey((prev) => prev + 1);
-    setScreen('game');
-  }, []);
-
-  const handleResumeSavedSession = useCallback(() => {
-    const saved = profile.savedSession;
-    if (!saved) return;
-    setFeverActive(Boolean((saved.state.feverTurnsLeft ?? 0) > 0));
-    setBoardTension('safe');
-    setActiveMode(saved.mode);
-    if (saved.mode === 'level' && saved.levelId !== null) {
-      setActiveLevelId(saved.levelId);
-    }
-    setActiveDailyDateKey(
-      saved.mode === 'daily'
-        ? (saved.state.dailyDateKey ?? getTodayDateKey())
-        : null
-    );
-    setResumeSession(saved);
-    setRunKey((prev) => prev + 1);
-    setScreen('game');
-  }, [profile.savedSession]);
-
-  const handleDiscardSavedSession = useCallback(() => {
-    clearActiveSession();
-    setResumeSession(null);
-  }, [clearActiveSession]);
 
   const handleNavigateBackFromGame = useCallback(() => {
     setFeverActive(false);
     setBoardTension('safe');
-    setResumeSession(null);
-    if (activeMode === 'level' && lastCompletedVictoryRef.current) {
+    if (lastCompletedVictoryRef.current) {
       setMapReveal(lastCompletedVictoryRef.current);
       if (lastCompletedVictoryRef.current.unlockedLevelId !== null) {
         setActiveLevelId(lastCompletedVictoryRef.current.unlockedLevelId);
       }
       lastCompletedVictoryRef.current = null;
     }
-    setScreen(activeMode === 'level' ? 'map' : 'home');
-  }, [activeMode]);
+    setScreen('map');
+  }, []);
 
   const handleNextLevel = useCallback((nextLevelId: number) => {
     const nextId = Math.min(TOTAL_LEVELS, Math.max(1, nextLevelId));
@@ -355,19 +275,15 @@ export function App(): React.ReactElement {
       wasNewlyUnlocked: true,
     };
     lastCompletedVictoryRef.current = null;
-    setResumeSession(null);
     setFeverActive(false);
     setBoardTension('safe');
-    setActiveMode('level');
     setActiveLevelId(nextId);
-    setActiveDailyDateKey(null);
     setMapReveal(reveal);
     setScreen('map');
   }, []);
 
   const handleReplay = useCallback(() => {
     lastCompletedVictoryRef.current = null;
-    setResumeSession(null);
     setFeverActive(false);
     setBoardTension('safe');
     setRunKey((prev) => prev + 1);
@@ -401,18 +317,6 @@ export function App(): React.ReactElement {
     [clearActiveSession, profile.highestUnlockedLevel, recordLevelVictory, showAchievementToast]
   );
 
-  const handleRecordDailyVictory = useCallback(
-    (params: DailyPuzzleVictoryParams) => {
-      clearActiveSession();
-      const result = recordDailyPuzzleVictory(params);
-      if (result.newlyUnlockedAchievements.length > 0) {
-        showAchievementToast(result.newlyUnlockedAchievements);
-      }
-      return result;
-    },
-    [clearActiveSession, recordDailyPuzzleVictory, showAchievementToast]
-  );
-
   const handleRecordRunEnded = useCallback(
     (params: RunEndedParams): string[] => {
       clearActiveSession();
@@ -435,61 +339,6 @@ export function App(): React.ReactElement {
   const handleMarkOnboardingSeen = useCallback(() => {
     markOnboardingSeen();
   }, [markOnboardingSeen]);
-
-  const handleClaimDaily = useCallback((): DailyClaimOutcome => {
-    const result = claimDailyChest();
-    if (result.claimed) {
-      const getBoosterLabel = (b: BoosterType): string => {
-        if (b === 'hammer') return t(lang, 'boosterHammer');
-        if (b === 'shuffle') return t(lang, 'boosterShuffle');
-        if (b === 'bomb') return t(lang, 'boosterBomb');
-        if (b === 'undo') return t(lang, 'boosterUndo');
-        return t(lang, 'boosterRotate');
-      };
-      const boosterText = result.booster
-        ? ` · +${result.boosterCount ?? 1} ${getBoosterLabel(result.booster)}`
-        : '';
-      setToast({
-        id: Date.now(),
-        kind: 'daily',
-        title: t(lang, 'dailyChestTitle'),
-        description: `${t(lang, 'dailyRewardGold', { amount: result.rewardGold })}${boosterText}`,
-      });
-    }
-    return {
-      claimed: result.claimed,
-      rewardGold: result.rewardGold,
-      booster: result.booster,
-      boosterCount: result.boosterCount,
-    };
-  }, [claimDailyChest, lang]);
-
-  const handleClaimDailyQuest = useCallback(
-    (questId: string) => {
-      const result = claimDailyQuest(questId);
-      if (result.rewardGold > 0) {
-        setToast({
-          id: Date.now(),
-          kind: 'quest',
-          title: t(lang, 'dailyQuests'),
-          description: `${t(lang, 'dailyRewardGold', { amount: result.rewardGold })} · ${t(lang, 'xpEarned', { xp: result.xpEarned })}`,
-        });
-      }
-      return {
-        rewardGold: result.rewardGold,
-        xpEarned: result.xpEarned,
-      };
-    },
-    [claimDailyQuest, lang]
-  );
-
-  const handleRerollDailyQuest = useCallback(
-    (questId: string) => {
-      const result = rerollDailyQuest(questId);
-      return { rerolled: result.rerolled };
-    },
-    [rerollDailyQuest]
-  );
 
   const handleClaimChapterChest = useCallback(
     (
@@ -530,20 +379,9 @@ export function App(): React.ReactElement {
     [importBackup, lang]
   );
 
-  const handleToggleLanguage = useCallback(() => {
-    updateSettings({ language: lang === 'tr' ? 'en' : 'tr' });
-  }, [lang, updateSettings]);
-
-  const handleToggleSound = useCallback(() => {
-    updateSettings({ sfxEnabled: !profile.settings.sfxEnabled });
-  }, [profile.settings.sfxEnabled, updateSettings]);
-
   const handleResetProgress = useCallback(() => {
     resetProfile();
     setActiveLevelId(1);
-    setActiveMode('level');
-    setActiveDailyDateKey(null);
-    setResumeSession(null);
     setFeverActive(false);
     setBoardTension('safe');
     setScreen('home');
@@ -593,9 +431,7 @@ export function App(): React.ReactElement {
             style={toast.kind === 'achievement' ? { cursor: 'pointer' } : undefined}
           >
             <span className="aurelia-toast__icon" aria-hidden="true">
-              {toast.kind === 'daily' && <Gift size={19} />}
               {toast.kind === 'achievement' && <Trophy size={19} />}
-              {toast.kind === 'quest' && <ScrollText size={19} />}
               {toast.kind === 'chest' && <Crown size={19} />}
             </span>
             <div className="aurelia-toast__body">
@@ -617,34 +453,14 @@ export function App(): React.ReactElement {
         </div>
       )}
 
-      {/* Active Screen */}
+      {/* Active Screen — Single Adventure Campaign Mode */}
       {screen === 'home' && (
         <HomeScreen
           profile={profile}
-          crownRank={crownRank}
-          headlineStats={headlineStats}
-          storageAvailable={storageAvailable}
-          winStreakBonus={winStreakBonus}
-          dailyQuests={dailyQuests}
-          onContinueLevel={launchLevel}
-          onResumeSavedSession={handleResumeSavedSession}
-          onDiscardSavedSession={handleDiscardSavedSession}
-          onOpenMap={() => setScreen('map')}
-          onPlayDaily={launchDaily}
-          onOpenDailyCalendar={() => openModal('dailyCalendar')}
-          onPlaySubgrid={launchSubgrid}
-          onPlayBlitz={launchBlitz}
-          onPlayEndless={launchEndless}
-          onClaimDaily={handleClaimDaily}
-          onClaimDailyQuest={handleClaimDailyQuest}
-          onRerollDailyQuest={handleRerollDailyQuest}
-          onOpenShop={() => openModal('shop')}
-          onOpenHallOfFame={() => openModal('hallOfFame')}
-          onOpenAchievements={() => openModal('achievements')}
-          onOpenHowToPlay={() => openModal('howToPlay')}
+          onPlay={() => setScreen('map')}
           onOpenSettings={() => openModal('settings')}
-          onToggleLanguage={handleToggleLanguage}
-          onToggleSound={handleToggleSound}
+          updateStatus={updateStatus}
+          onTriggerUpdate={triggerUpdate}
         />
       )}
 
@@ -666,10 +482,9 @@ export function App(): React.ReactElement {
 
         {screen === 'game' && (
           <GameScreen
-            mode={activeMode}
-            levelId={activeMode === 'level' ? activeLevelId : null}
-            dailyDateKey={activeMode === 'daily' ? activeDailyDateKey : null}
-            resumeSession={resumeSession}
+            mode="level"
+            levelId={activeLevelId}
+            dailyDateKey={null}
             profile={profile}
             runKey={runKey}
             onNavigateBack={handleNavigateBackFromGame}
@@ -682,7 +497,6 @@ export function App(): React.ReactElement {
             onFeverStateChange={setFeverActive}
             onTensionChange={setBoardTension}
             onRecordVictory={handleRecordVictory}
-            onRecordDailyVictory={handleRecordDailyVictory}
             onRecordRunEnded={handleRecordRunEnded}
             onConsumeBooster={handleConsumeBooster}
             onMarkOnboardingSeen={handleMarkOnboardingSeen}
@@ -690,17 +504,8 @@ export function App(): React.ReactElement {
         )}
       </Suspense>
 
-      {/* Code-Split Lazy Global Luxury Modals */}
+      {/* Code-Split Lazy Global Modals */}
       <Suspense fallback={null}>
-        {activeModal === 'dailyCalendar' && (
-          <DailyCalendarModal
-            completedDailyDates={profile.completedDailyDates ?? []}
-            language={lang}
-            onSelectDate={launchDaily}
-            onClose={closeModal}
-          />
-        )}
-
         {activeModal === 'shop' && (
           <ShopModal
             profile={profile}
@@ -710,16 +515,6 @@ export function App(): React.ReactElement {
             onBuyBooster={purchaseBooster}
             onBuyRoyalBundle={purchaseRoyalBundle}
             onBuyOrEquipTheme={purchaseOrEquipTheme}
-          />
-        )}
-
-        {activeModal === 'hallOfFame' && (
-          <HallOfFameModal
-            language={lang}
-            mastery={mastery}
-            subgridBestScore={profile.stats.subgridBestScore ?? 0}
-            getHallOfFame={getHallOfFame}
-            onClose={closeModal}
           />
         )}
 

@@ -83,7 +83,7 @@ const TR_TRANSLATIONS = {
   chapterLabel: 'Bölüm {index}',
   chapterProgress: '{completed}/{total} Tamamlandı',
   lockedLevel: 'Önceki bölümü tamamla',
-  allLevelsCompleted: 'Tüm 120 Bölüm Tamamlandı!',
+  allLevelsCompleted: 'Tüm 500 Yapı (15.000 Bölüm) Tamamlandı!',
   bossLevelBadge: 'Büyük Hazine',
   chapterChest: 'Diyar Hazine Sandığı',
   claimChapterChest: 'Hazineyi Aç',
@@ -326,13 +326,13 @@ const TR_TRANSLATIONS = {
   howToPlayTitle: 'Block Boom Rehberi',
   howToPlayBasicsTitle: 'Temel Kurallar',
   howToPlayBasicsBody:
-    'Tepsideki 3 parçayı ızgaraya yerleştir. Yatay, dikey veya 9×9 modda 3×3 bölgeleri doldurarak temizle.',
+    'Tepsideki 3 parçayı ızgaraya yerleştir. Yatay veya dikey satırları doldurarak meyveleri ve bölüm hedeflerini tamamla.',
   howToPlayFeverTitle: 'Seri & Altın Tempo',
   howToPlayFeverBody:
     'Üst üste temizlik yaparak Altın Tempo barını doldur. Altın Tempo aktifken 3 hamle boyunca 2× skor kazanırsın!',
-  howToPlayToolsTitle: 'Yedek Yuvası & Güçlendiriciler',
+  howToPlayToolsTitle: 'Güçlendiriciler',
   howToPlayToolsBody:
-    'Bir parçayı Yedek yuvasına saklayabilir; Çekiç, Karıştır, 3×3 Yıldız, Geri Al ve Döndür ile zor tahtaları aşabilirsin.',
+    'Sıkıştığında Döndür, Çekiç ve Karıştır butonlarıyla yol açıp bölüm hedeflerini tamamlayabilirsin.',
   howToPlaySpecialsTitle: 'Özel Taşlar',
   howToPlaySpecialsBody:
     '2× Çarpan, Satır/Sütun Işını ve Prizma taşlarını temizleyerek zincirleme temizlikler oluştur.',
@@ -346,6 +346,10 @@ const TR_TRANSLATIONS = {
   // Cycle 3 Polish, Offline & Gameplay Hints
   offlineReady: 'Çevrimdışı Hazır',
   offlineNotice: 'İnternet yok — ilerlemen cihazında güvenle saklanıyor.',
+  updateButton: 'Güncelle',
+  updatingButton: 'İndiriliyor...',
+  restartToUpdateButton: 'Yeniden Başlat',
+  updateAvailableAria: 'Yeni güncelleme mevcut, güncellemek için dokun',
   storageUnavailableNotice:
     'Tarayıcı depolaması kapalı — ilerleme bu oturumda bellekte tutuluyor.',
   criticalMovesLeft: 'Son {count} Hamle!',
@@ -440,7 +444,7 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   chapterLabel: 'Chapter {index}',
   chapterProgress: '{completed}/{total} Cleared',
   lockedLevel: 'Complete the previous level to unlock',
-  allLevelsCompleted: 'All 120 Levels Completed!',
+  allLevelsCompleted: 'All 500 Structures (15,000 Levels) Completed!',
   bossLevelBadge: 'Grand Vault',
   chapterChest: 'Chapter Vault Chest',
   claimChapterChest: 'Open Vault',
@@ -683,13 +687,13 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   howToPlayTitle: 'How to Play Block Boom',
   howToPlayBasicsTitle: 'Core Rules',
   howToPlayBasicsBody:
-    'Place pieces from your tray onto the grid. Fill full rows, columns, or 3×3 boxes in 9×9 mode to clear them.',
+    'Place pieces from your tray onto the grid. Fill full rows or columns to collect fruits and complete level goals.',
   howToPlayFeverTitle: 'Streaks & Golden Rush',
   howToPlayFeverBody:
     'Chain consecutive clears to fill the Golden Rush gauge. While active, earn 2× score for 3 turns!',
-  howToPlayToolsTitle: 'Hold Slot & Boosters',
+  howToPlayToolsTitle: 'Boosters',
   howToPlayToolsBody:
-    'Bank a piece in the Hold slot, and use Hammer, Shuffle, Star Clear, Undo, and Rotate to solve tricky boards.',
+    'When the board gets tight, use Rotate, Hammer, and Shuffle to open space and complete your level goals.',
   howToPlaySpecialsTitle: 'Special Tiles',
   howToPlaySpecialsBody:
     'Clear 2× Multipliers, Row/Column Beams, and Prism Stars to trigger sparkling chain clears.',
@@ -703,6 +707,10 @@ const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   // Cycle 3 Polish, Offline & Gameplay Hints
   offlineReady: 'Offline Ready',
   offlineNotice: 'You are offline — your progress is safely saved on this device.',
+  updateButton: 'Update',
+  updatingButton: 'Updating...',
+  restartToUpdateButton: 'Restart',
+  updateAvailableAria: 'New update available, tap to update',
   storageUnavailableNotice:
     'Browser storage is disabled — progress is kept in memory for this session.',
   criticalMovesLeft: '{count} Moves Left!',

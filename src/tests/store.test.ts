@@ -14,8 +14,10 @@ import { CHAPTER_CHEST_REWARDS } from '../data/chapters';
 import { formatNumber, formatShareCard, t, TRANSLATIONS } from '../data/i18n';
 import {
   getAtmosphereForGame,
+  isWoodCeramicLevel,
   LEVEL_ATMOSPHERES,
   MODE_ATMOSPHERES,
+  WOOD_CERAMIC_ATMOSPHERES,
 } from '../data/levelAtmospheres';
 import { TOTAL_LEVELS } from '../data/levels';
 import { THEMES, THEMES_BY_ID } from '../data/themes';
@@ -917,7 +919,12 @@ describe('Catalogs (6 Themes, 18 Achievements), 290+ i18n Parity, Share Cards & 
       if (idx > 0) {
         expect(mood.bgBase).not.toBe(LEVEL_ATMOSPHERES[idx - 1].bgBase);
       }
-      expect(getAtmosphereForGame('level', idx + 1).id).toBe(mood.id);
+      const resolved = getAtmosphereForGame('level', idx + 1);
+      if (isWoodCeramicLevel(idx + 1)) {
+        expect(WOOD_CERAMIC_ATMOSPHERES.some((a) => a.id === resolved.id)).toBe(true);
+      } else {
+        expect(resolved.id).toBe(mood.id);
+      }
     }
 
     expect(getAtmosphereForGame('endless', null).id).toBe(MODE_ATMOSPHERES.endless.id);

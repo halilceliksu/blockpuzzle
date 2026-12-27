@@ -186,7 +186,7 @@ interface BeamColorTheme {
   sparkSecondary: string;
 }
 
-type ParticleShape = 'dot' | 'diamond' | 'star' | 'spark' | 'ribbon';
+type ParticleShape = 'dot' | 'diamond' | 'star' | 'spark' | 'ribbon' | 'block';
 
 interface Particle {
   x: number;
@@ -2713,8 +2713,14 @@ export class VfxEngine {
     this.ensureLoopRunning();
   }
 
-  public emitCellShatter(center: Point2D, color: BlockColor, isGem = false): void {
+  public emitCellShatter(
+    center: Point2D,
+    color: BlockColor,
+    isGem = false,
+    delaySec = 0,
+  ): void {
     const palette = BLOCK_COLOR_PALETTE[color] ?? BLOCK_COLOR_PALETTE.amber;
+    const safeDelay = Math.max(0, Math.min(0.32, delaySec));
 
     if (this.reducedMotion) {
       this.pushRing({
@@ -2739,32 +2745,88 @@ export class VfxEngine {
       return;
     }
 
+    // Crisp Block Blast impact flash square right on the cell as the domino wave arrives
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 14,
+      radiusEnd: isGem ? 32 : 24,
+      lineWidthStart: isGem ? 4.2 : 3.2,
+      lineWidthEnd: 0.4,
+      color: '#ffffff',
+      glowColor: isGem ? GOLD_BRIGHT : palette.light,
+      alpha: 0.92,
+      age: 0,
+      life: 0.19,
+      delay: safeDelay,
+      shape: 'square',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+
     // Crisp crystalline burst ring
     this.pushRing({
       x: center.x,
       y: center.y,
       radiusStart: 6,
-      radiusEnd: isGem ? 44 : 30,
-      lineWidthStart: isGem ? 3.2 : 2.2,
+      radiusEnd: isGem ? 44 : 32,
+      lineWidthStart: isGem ? 3.2 : 2.4,
       lineWidthEnd: 0.3,
       color: isGem ? GOLD_WHITE : palette.light,
       glowColor: isGem ? GOLD_PRIMARY : palette.glow,
-      alpha: isGem ? 0.95 : 0.78,
+      alpha: isGem ? 0.95 : 0.82,
       age: 0,
-      life: isGem ? 0.34 : 0.25,
-      delay: 0,
+      life: isGem ? 0.34 : 0.26,
+      delay: safeDelay,
       shape: isGem ? 'starburst' : 'diamond',
       rotation: randRange(0, Math.PI / 4),
       vRot: isGem ? 1.8 : 0.6,
       additive: true,
     });
 
-    // Faceted jewel shards
-    const shardCount = isGem ? 11 : 7;
+    // Block Blast signature 3D beveled mini-cube shatter fragments tumbling outward!
+    const cubeCount = isGem ? 6 : 5;
+    for (let i = 0; i < cubeCount; i++) {
+      const baseAngle = (Math.PI * 2 * i) / cubeCount + randRange(-0.35, 0.35);
+      const speed = randRange(95, isGem ? 235 : 195);
+      const useLightFacet = i % 3 === 0;
+
+      this.pushParticle({
+        x: center.x + randRange(-6, 6),
+        y: center.y + randRange(-6, 6),
+        vx: Math.cos(baseAngle) * speed,
+        vy: Math.sin(baseAngle) * speed - randRange(45, 105),
+        ax: 0,
+        ay: 420,
+        drag: 0.95,
+        size: randRange(5.4, isGem ? 8.6 : 7.6),
+        sizeEnd: 1.6,
+        rotation: randRange(0, Math.PI * 2),
+        vRot: randRange(-12, 12),
+        color: useLightFacet ? palette.light : palette.primary,
+        secondaryColor: palette.dark,
+        alpha: 0.98,
+        age: 0,
+        life: randRange(0.38, 0.62),
+        delay: safeDelay,
+        shape: 'block',
+        additive: false,
+        twinkleFreq: 0,
+        twinklePhase: 0,
+        swayAmp: 0,
+        swayFreq: 0,
+        flipSpeed: 0,
+        flipPhase: 0,
+      });
+    }
+
+    // Faceted jewel shards (extra brilliance on gems)
+    const shardCount = isGem ? 6 : 2;
     for (let i = 0; i < shardCount; i++) {
       const baseAngle = (Math.PI * 2 * i) / shardCount + randRange(-0.28, 0.28);
-      const speed = randRange(85, isGem ? 245 : 195);
-      const useLightFacet = i % 3 === 0;
+      const speed = randRange(90, isGem ? 245 : 190);
+      const useLightFacet = i % 2 === 0;
 
       this.pushParticle({
         x: center.x + randRange(-5, 5),
@@ -2774,16 +2836,16 @@ export class VfxEngine {
         ax: 0,
         ay: 260,
         drag: 0.94,
-        size: randRange(4.2, isGem ? 8.2 : 6.8),
+        size: randRange(4.0, isGem ? 7.6 : 5.8),
         sizeEnd: 0.8,
         rotation: randRange(0, Math.PI * 2),
         vRot: randRange(-10, 10),
         color: useLightFacet ? palette.light : palette.primary,
         secondaryColor: palette.spark,
-        alpha: 0.96,
+        alpha: 0.95,
         age: 0,
-        life: randRange(0.42, 0.72),
-        delay: 0,
+        life: randRange(0.4, 0.66),
+        delay: safeDelay,
         shape: 'diamond',
         additive: false,
         twinkleFreq: 0,
@@ -2796,20 +2858,20 @@ export class VfxEngine {
     }
 
     // Golden sparks & radiant glints
-    const sparkCount = isGem ? 10 : 6;
+    const sparkCount = isGem ? 8 : 4;
     for (let i = 0; i < sparkCount; i++) {
       const angle = randRange(0, Math.PI * 2);
-      const speed = randRange(70, isGem ? 260 : 180);
+      const speed = randRange(75, isGem ? 260 : 185);
       const isStar = i % 2 === 0;
       this.pushParticle({
         x: center.x,
         y: center.y,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - randRange(10, 45),
+        vy: Math.sin(angle) * speed - randRange(12, 48),
         ax: 0,
-        ay: 110,
+        ay: 120,
         drag: 0.92,
-        size: isStar ? randRange(3.2, isGem ? 6.8 : 5.2) : randRange(2.2, 4.2),
+        size: isStar ? randRange(3.2, isGem ? 6.6 : 5.0) : randRange(2.2, 4.0),
         sizeEnd: 0.2,
         rotation: angle,
         vRot: isStar ? randRange(-5, 5) : 0,
@@ -2817,8 +2879,8 @@ export class VfxEngine {
         secondaryColor: GOLD_WHITE,
         alpha: 1,
         age: 0,
-        life: randRange(0.34, 0.62),
-        delay: 0,
+        life: randRange(0.32, 0.56),
+        delay: safeDelay,
         shape: isStar ? 'star' : 'spark',
         additive: true,
         twinkleFreq: randRange(12, 22),
@@ -5443,6 +5505,26 @@ export class VfxEngine {
         ctx.beginPath();
         ctx.arc(streakLen * 0.25, 0, size * 0.28, 0, Math.PI * 2);
         ctx.fill();
+      } else if (p.shape === 'block') {
+        // Block Blast tactile 3D beveled mini-cube tumbling outward
+        ctx.rotate(p.rotation);
+        const half = size * 0.78;
+        const full = half * 2;
+        const corner = Math.max(1.4, half * 0.28);
+
+        this.traceRoundedRect(ctx, -half, -half, full, full, corner);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+
+        // Crisp top-left highlight bevel
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.fillRect(-half + 1, -half + 1, full - 2, Math.max(1.6, full * 0.24));
+        ctx.fillRect(-half + 1, -half + 1, Math.max(1.5, full * 0.22), full - 2);
+
+        // Subtle bottom-right shadow bevel
+        ctx.fillStyle = p.secondaryColor || 'rgba(0, 0, 0, 0.34)';
+        ctx.globalAlpha = clamp(alpha * 0.42, 0, 1);
+        ctx.fillRect(-half + 1, half - Math.max(1.6, full * 0.26), full - 2, Math.max(1.6, full * 0.26));
       } else if (p.shape === 'diamond') {
         ctx.rotate(p.rotation);
         const flipScaleX =
@@ -5811,16 +5893,16 @@ export class VfxEngine {
       ctx.textBaseline = 'middle';
 
       ctx.font = ft.isNumeric
-        ? `800 ${mainFontSize}px "JetBrains Mono", "Plus Jakarta Sans", ui-monospace, monospace`
-        : `800 ${mainFontSize}px "Cinzel", "Plus Jakarta Sans", Georgia, serif`;
+        ? `900 ${mainFontSize}px "Plus Jakarta Sans", "JetBrains Mono", system-ui, sans-serif`
+        : `900 ${mainFontSize}px "Plus Jakarta Sans", "Cinzel", system-ui, sans-serif`;
 
-      // Crisp dark obsidian halo stroke for razor legibility on bright jewel cells
+      // Crisp thick cartoon dark-indigo stroke for punchy Block Blast pop
       ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(3.5, mainFontSize * 0.2);
-      ctx.strokeStyle = 'rgba(7, 9, 15, 0.92)';
+      ctx.lineWidth = Math.max(4.4, mainFontSize * 0.24);
+      ctx.strokeStyle = 'rgba(14, 18, 36, 0.94)';
       ctx.strokeText(ft.text, 0, 0);
 
-      // Luminous top-to-bottom metallic gradient fill
+      // Luminous glossy gradient fill
       const textGrad = ctx.createLinearGradient(0, -mainFontSize * 0.6, 0, mainFontSize * 0.6);
       textGrad.addColorStop(0, '#ffffff');
       textGrad.addColorStop(0.45, ft.color);
@@ -5828,15 +5910,15 @@ export class VfxEngine {
       ctx.fillStyle = textGrad;
       ctx.fillText(ft.text, 0, 0);
 
-      // Optional crisp subtext plaque line beneath primary popup
+      // Optional crisp Block Blast subtext (e.g. KOMBO ×3) beneath primary score pop
       if (ft.subtext) {
-        const subY = mainFontSize * 0.78;
-        ctx.font = `700 ${subFontSize}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-        ctx.lineWidth = Math.max(2.4, subFontSize * 0.24);
-        ctx.strokeStyle = 'rgba(7, 9, 15, 0.9)';
+        const subY = mainFontSize * 0.84;
+        ctx.font = `900 ${Math.round(subFontSize * 1.15)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+        ctx.lineWidth = Math.max(3.2, subFontSize * 0.3);
+        ctx.strokeStyle = 'rgba(14, 18, 36, 0.94)';
         ctx.strokeText(ft.subtext, 0, subY);
 
-        ctx.fillStyle = GOLD_WHITE;
+        ctx.fillStyle = '#ffe875';
         ctx.fillText(ft.subtext, 0, subY);
       }
 

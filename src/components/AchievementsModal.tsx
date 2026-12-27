@@ -163,26 +163,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
       value: `${profile.stats.totalStars} / ${maxStars}`,
     },
     {
-      label: t(lang, 'statDailyCompleted'),
-      value: (profile.stats.dailyCompleted ?? 0).toLocaleString(locale),
-    },
-    {
-      label: t(lang, 'statSubgridClears'),
-      value: (profile.stats.subgridClears ?? 0).toLocaleString(locale),
-    },
-    {
-      label: t(lang, 'statSubgridBest'),
-      value: (profile.stats.subgridBestScore ?? 0).toLocaleString(locale),
-    },
-    {
-      label: t(lang, 'statBlitzBest'),
-      value: (profile.stats.blitzBestScore ?? 0).toLocaleString(locale),
-    },
-    {
-      label: t(lang, 'statEndlessBest'),
-      value: profile.stats.endlessBestScore.toLocaleString(locale),
-    },
-    {
       label: t(lang, 'statTotalLines'),
       value: profile.stats.totalLinesCleared.toLocaleString(locale),
     },

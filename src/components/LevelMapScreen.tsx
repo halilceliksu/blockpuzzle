@@ -3,8 +3,10 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Crown,
   Gift,
+  LayoutGrid,
   Lock,
   Sparkles,
   Star,
@@ -14,7 +16,20 @@ import {
 import { soundEngine } from '../audio/soundEngine';
 import { CHAPTERS, CHAPTER_CHEST_REWARDS } from '../data/chapters';
 import { t } from '../data/i18n';
-import { LEVELS, TOTAL_LEVELS } from '../data/levels';
+import { getChapterIdForLevel } from '../data/levels';
+import {
+  ADVENTURE_WORLDS,
+  ARCHITECTURAL_BLUEPRINTS,
+  getWorldBricks,
+  getWorldIndexForLevel,
+  LEVELS_PER_WORLD,
+  TOTAL_LEVELS,
+  TOTAL_WORLDS,
+  WORLD_CATEGORIES,
+  type AdventureWorldMeta,
+  type BrickMaterial,
+  type WorldCategoryId,
+} from '../data/worldCatalog';
 import type { BoosterType, PlayerProfile } from '../types/game';
 import { vfxEngine } from '../vfx/vfxEngine';
 
@@ -38,294 +53,91 @@ export interface LevelMapScreenProps {
   ) => { claimed: boolean; rewardGold: number };
 }
 
-type WorldId = 'house' | 'lighthouse' | 'castle' | 'chateau';
+/** Preview tint for mini SVG silhouettes inside the 500 Structures Atlas */
+const MINI_MATERIAL_HEX: Readonly<Record<BrickMaterial, string>> = {
+  garden: '#2da65e',
+  stone: '#7972a6',
+  porch: '#e09a26',
+  wall: '#e6ba78',
+  door: '#bd632a',
+  window: '#3191db',
+  roof: '#d94a54',
+  peak: '#f2be3d',
+  ocean: '#2b78b8',
+  cliff: '#857263',
+  stripe_white: '#ebdfc8',
+  stripe_red: '#d9464f',
+  lighthouse_door: '#436285',
+  beam: '#f2c44d',
+  lantern: '#ffe68a',
+  lighthouse_peak: '#d9464f',
+  castle_stone: '#828799',
+  parapet: '#9b9fb0',
+  banner: '#d9424f',
+  banner_gold: '#e0a426',
+  marble: '#e8d8be',
+  chateau_door: '#c75a6b',
+  chateau_window: '#3b95de',
+  chateau_roof: '#6a54b8',
+  chateau_dome: '#3d76c9',
+  chateau_peak: '#f2be3d',
+  bridge_arch: '#cfa97a',
+  bridge_deck: '#707b90',
+  cable: '#d9574d',
+  tower_steel: '#6182ab',
+  balcony: '#d9884c',
+  glass: '#4aa8cc',
+  timber: '#b87242',
+  sail: '#edd69c',
+  chimney: '#c45648',
+};
 
-type BrickMaterial =
-  | 'garden'
-  | 'stone'
-  | 'porch'
-  | 'wall'
-  | 'door'
-  | 'window'
-  | 'roof'
-  | 'peak'
-  | 'ocean'
-  | 'cliff'
-  | 'stripe_white'
-  | 'stripe_red'
-  | 'lighthouse_door'
-  | 'beam'
-  | 'lantern'
-  | 'lighthouse_peak'
-  | 'castle_stone'
-  | 'parapet'
-  | 'banner'
-  | 'banner_gold'
-  | 'marble'
-  | 'chateau_door'
-  | 'chateau_window'
-  | 'chateau_roof'
-  | 'chateau_dome'
-  | 'chateau_peak';
+const ATLAS_PAGE_SIZE = 30;
 
-interface MosaicBrickSpec {
-  levelId: number;
-  row: number;
-  col: number;
-  material: BrickMaterial;
-}
+const WorldMiniSilhouette: React.FC<{
+  world: AdventureWorldMeta;
+  completedCount: number;
+  isUnlocked: boolean;
+}> = React.memo(({ world, completedCount, isUnlocked }) => {
+  const bp = ARCHITECTURAL_BLUEPRINTS[world.archetype];
+  const cell = 6;
+  const gap = 1.5;
+  const pad = 2;
+  const width = bp.cols * cell + (bp.cols - 1) * gap + pad * 2;
+  const height = bp.rows * cell + (bp.rows - 1) * gap + pad * 2;
 
-interface AdventureWorldSpec {
-  id: WorldId;
-  titleTr: string;
-  titleEn: string;
-  captionTr: string;
-  captionEn: string;
-  cols: number;
-  rows: number;
-  startLevel: number;
-  endLevel: number;
-  bricks: MosaicBrickSpec[];
-}
-
-/**
- * 4 Handcrafted Architectural 30-Brick Mosaic Worlds (120 Levels Total):
- * - World 1 (1–30):   Cozy House (6×7)
- * - World 2 (31–60):  Lighthouse (6×8)
- * - World 3 (61–90):  Fortress Castle (7×6)
- * - World 4 (91–120): Royal Chateau (7×6)
- */
-const ADVENTURE_WORLDS: AdventureWorldSpec[] = [
-  {
-    id: 'house',
-    titleTr: 'Şirin Ev',
-    titleEn: 'Cozy House',
-    captionTr: 'Evi tamamla ve kupayı kazan',
-    captionEn: 'Build the house and win the trophy',
-    cols: 6,
-    rows: 7,
-    startLevel: 1,
-    endLevel: 30,
-    bricks: [
-      // Row 0: Roof Crown Peak (2 bricks -> L29, L30)
-      { levelId: 29, row: 0, col: 2, material: 'peak' },
-      { levelId: 30, row: 0, col: 3, material: 'peak' },
-
-      // Row 1: Upper Roof (4 bricks -> L25..L28)
-      { levelId: 25, row: 1, col: 1, material: 'roof' },
-      { levelId: 26, row: 1, col: 2, material: 'roof' },
-      { levelId: 27, row: 1, col: 3, material: 'roof' },
-      { levelId: 28, row: 1, col: 4, material: 'roof' },
-
-      // Row 2: Wide Overhanging Roof Eaves (6 bricks -> L19..L24)
-      { levelId: 19, row: 2, col: 0, material: 'roof' },
-      { levelId: 20, row: 2, col: 1, material: 'roof' },
-      { levelId: 21, row: 2, col: 2, material: 'roof' },
-      { levelId: 22, row: 2, col: 3, material: 'roof' },
-      { levelId: 23, row: 2, col: 4, material: 'roof' },
-      { levelId: 24, row: 2, col: 5, material: 'roof' },
-
-      // Row 3: Upper Wall & Sunlit Sky Windows (4 bricks -> L15..L18)
-      { levelId: 15, row: 3, col: 1, material: 'wall' },
-      { levelId: 16, row: 3, col: 2, material: 'window' },
-      { levelId: 17, row: 3, col: 3, material: 'window' },
-      { levelId: 18, row: 3, col: 4, material: 'wall' },
-
-      // Row 4: Mid Wall & Cozy Door Arch (4 bricks -> L11..L14)
-      { levelId: 11, row: 4, col: 1, material: 'wall' },
-      { levelId: 12, row: 4, col: 2, material: 'door' },
-      { levelId: 13, row: 4, col: 3, material: 'door' },
-      { levelId: 14, row: 4, col: 4, material: 'wall' },
-
-      // Row 5: Ground Wall & Cozy Front Door (4 bricks -> L7..L10)
-      { levelId: 7, row: 5, col: 1, material: 'wall' },
-      { levelId: 8, row: 5, col: 2, material: 'door' },
-      { levelId: 9, row: 5, col: 3, material: 'door' },
-      { levelId: 10, row: 5, col: 4, material: 'wall' },
-
-      // Row 6: Lush Meadow Garden & Stone Porch Foundation (6 bricks -> L1..L6)
-      { levelId: 1, row: 6, col: 0, material: 'garden' },
-      { levelId: 2, row: 6, col: 1, material: 'stone' },
-      { levelId: 3, row: 6, col: 2, material: 'porch' },
-      { levelId: 4, row: 6, col: 3, material: 'porch' },
-      { levelId: 5, row: 6, col: 4, material: 'stone' },
-      { levelId: 6, row: 6, col: 5, material: 'garden' },
-    ],
-  },
-  {
-    id: 'lighthouse',
-    titleTr: 'Deniz Feneri',
-    titleEn: 'Lighthouse',
-    captionTr: 'Deniz fenerini tamamla ve kupayı kazan',
-    captionEn: 'Build the lighthouse and win the trophy',
-    cols: 6,
-    rows: 8,
-    startLevel: 31,
-    endLevel: 60,
-    bricks: [
-      // Row 0: Crimson-Gold Lantern Dome (2 bricks -> L59, L60)
-      { levelId: 59, row: 0, col: 2, material: 'lighthouse_peak' },
-      { levelId: 60, row: 0, col: 3, material: 'lighthouse_peak' },
-
-      // Row 1: Radiant Light Beams & Lantern Glass (4 bricks -> L55..L58)
-      { levelId: 55, row: 1, col: 1, material: 'beam' },
-      { levelId: 56, row: 1, col: 2, material: 'lantern' },
-      { levelId: 57, row: 1, col: 3, material: 'lantern' },
-      { levelId: 58, row: 1, col: 4, material: 'beam' },
-
-      // Row 2: Upper Red Stripe (2 bricks -> L53, L54)
-      { levelId: 53, row: 2, col: 2, material: 'stripe_red' },
-      { levelId: 54, row: 2, col: 3, material: 'stripe_red' },
-
-      // Row 3: Upper Ivory Stripe (2 bricks -> L51, L52)
-      { levelId: 51, row: 3, col: 2, material: 'stripe_white' },
-      { levelId: 52, row: 3, col: 3, material: 'stripe_white' },
-
-      // Row 4: Mid Red Tower Band (4 bricks -> L47..L50)
-      { levelId: 47, row: 4, col: 1, material: 'stripe_red' },
-      { levelId: 48, row: 4, col: 2, material: 'stripe_red' },
-      { levelId: 49, row: 4, col: 3, material: 'stripe_red' },
-      { levelId: 50, row: 4, col: 4, material: 'stripe_red' },
-
-      // Row 5: Ivory Base & Harbor Doors (4 bricks -> L43..L46)
-      { levelId: 43, row: 5, col: 1, material: 'stripe_white' },
-      { levelId: 44, row: 5, col: 2, material: 'lighthouse_door' },
-      { levelId: 45, row: 5, col: 3, material: 'lighthouse_door' },
-      { levelId: 46, row: 5, col: 4, material: 'stripe_white' },
-
-      // Row 6: Coastal Cliff & Meadow Grass (6 bricks -> L37..L42)
-      { levelId: 37, row: 6, col: 0, material: 'garden' },
-      { levelId: 38, row: 6, col: 1, material: 'cliff' },
-      { levelId: 39, row: 6, col: 2, material: 'cliff' },
-      { levelId: 40, row: 6, col: 3, material: 'cliff' },
-      { levelId: 41, row: 6, col: 4, material: 'cliff' },
-      { levelId: 42, row: 6, col: 5, material: 'garden' },
-
-      // Row 7: Deep Matte Ocean Waves (6 bricks -> L31..L36)
-      { levelId: 31, row: 7, col: 0, material: 'ocean' },
-      { levelId: 32, row: 7, col: 1, material: 'ocean' },
-      { levelId: 33, row: 7, col: 2, material: 'ocean' },
-      { levelId: 34, row: 7, col: 3, material: 'ocean' },
-      { levelId: 35, row: 7, col: 4, material: 'ocean' },
-      { levelId: 36, row: 7, col: 5, material: 'ocean' },
-    ],
-  },
-  {
-    id: 'castle',
-    titleTr: 'Kale',
-    titleEn: 'Fortress Castle',
-    captionTr: 'Kaleyi tamamla ve kupayı kazan',
-    captionEn: 'Build the castle and win the trophy',
-    cols: 7,
-    rows: 6,
-    startLevel: 61,
-    endLevel: 90,
-    bricks: [
-      // Row 0: Royal Crimson & Gold Turret Banners (3 bricks -> L88..L90)
-      { levelId: 88, row: 0, col: 0, material: 'banner' },
-      { levelId: 89, row: 0, col: 3, material: 'banner_gold' },
-      { levelId: 90, row: 0, col: 6, material: 'banner' },
-
-      // Row 1: Left Turret, Central Keep, Right Turret (5 bricks -> L83..L87)
-      { levelId: 83, row: 1, col: 0, material: 'castle_stone' },
-      { levelId: 84, row: 1, col: 1, material: 'castle_stone' },
-      { levelId: 85, row: 1, col: 3, material: 'castle_stone' },
-      { levelId: 86, row: 1, col: 5, material: 'castle_stone' },
-      { levelId: 87, row: 1, col: 6, material: 'castle_stone' },
-
-      // Row 2: Wide Sculpted Limestone Parapet (7 bricks -> L76..L82)
-      { levelId: 76, row: 2, col: 0, material: 'parapet' },
-      { levelId: 77, row: 2, col: 1, material: 'parapet' },
-      { levelId: 78, row: 2, col: 2, material: 'parapet' },
-      { levelId: 79, row: 2, col: 3, material: 'parapet' },
-      { levelId: 80, row: 2, col: 4, material: 'parapet' },
-      { levelId: 81, row: 2, col: 5, material: 'parapet' },
-      { levelId: 82, row: 2, col: 6, material: 'parapet' },
-
-      // Row 3: Upper Keep Wall & Glowing Window (5 bricks -> L71..L75)
-      { levelId: 71, row: 3, col: 1, material: 'castle_stone' },
-      { levelId: 72, row: 3, col: 2, material: 'castle_stone' },
-      { levelId: 73, row: 3, col: 3, material: 'window' },
-      { levelId: 74, row: 3, col: 4, material: 'castle_stone' },
-      { levelId: 75, row: 3, col: 5, material: 'castle_stone' },
-
-      // Row 4: Arched Iron-Oak Gate Top (5 bricks -> L66..L70)
-      { levelId: 66, row: 4, col: 1, material: 'castle_stone' },
-      { levelId: 67, row: 4, col: 2, material: 'castle_stone' },
-      { levelId: 68, row: 4, col: 3, material: 'door' },
-      { levelId: 69, row: 4, col: 4, material: 'castle_stone' },
-      { levelId: 70, row: 4, col: 5, material: 'castle_stone' },
-
-      // Row 5: Fortress Granite Base & Drawbridge Gate (5 bricks -> L61..L65)
-      { levelId: 61, row: 5, col: 1, material: 'castle_stone' },
-      { levelId: 62, row: 5, col: 2, material: 'castle_stone' },
-      { levelId: 63, row: 5, col: 3, material: 'door' },
-      { levelId: 64, row: 5, col: 4, material: 'castle_stone' },
-      { levelId: 65, row: 5, col: 5, material: 'castle_stone' },
-    ],
-  },
-  {
-    id: 'chateau',
-    titleTr: 'Kraliyet Şatosu',
-    titleEn: 'Royal Chateau',
-    captionTr: 'Şatoyu tamamla ve kupayı kazan',
-    captionEn: 'Build the chateau and win the trophy',
-    cols: 7,
-    rows: 6,
-    startLevel: 91,
-    endLevel: 120,
-    bricks: [
-      // Row 0: Sovereign Golden Spire Crown (1 brick -> L120)
-      { levelId: 120, row: 0, col: 3, material: 'chateau_peak' },
-
-      // Row 1: Royal Azure-Indigo Palace Dome (3 bricks -> L117..L119)
-      { levelId: 117, row: 1, col: 2, material: 'chateau_dome' },
-      { levelId: 118, row: 1, col: 3, material: 'chateau_dome' },
-      { levelId: 119, row: 1, col: 4, material: 'chateau_dome' },
-
-      // Row 2: Fairy-Tale Plum-Sapphire Spires & Roofline (5 bricks -> L112..L116)
-      { levelId: 112, row: 2, col: 0, material: 'chateau_roof' },
-      { levelId: 113, row: 2, col: 2, material: 'chateau_roof' },
-      { levelId: 114, row: 2, col: 3, material: 'chateau_roof' },
-      { levelId: 115, row: 2, col: 4, material: 'chateau_roof' },
-      { levelId: 116, row: 2, col: 6, material: 'chateau_roof' },
-
-      // Row 3: Palace Marble & Sunlit Palace Windows (7 bricks -> L105..L111)
-      { levelId: 105, row: 3, col: 0, material: 'marble' },
-      { levelId: 106, row: 3, col: 1, material: 'chateau_window' },
-      { levelId: 107, row: 3, col: 2, material: 'marble' },
-      { levelId: 108, row: 3, col: 3, material: 'chateau_window' },
-      { levelId: 109, row: 3, col: 4, material: 'marble' },
-      { levelId: 110, row: 3, col: 5, material: 'chateau_window' },
-      { levelId: 111, row: 3, col: 6, material: 'marble' },
-
-      // Row 4: Palace Marble & Rose-Gold Grand Portal (7 bricks -> L98..L104)
-      { levelId: 98, row: 4, col: 0, material: 'marble' },
-      { levelId: 99, row: 4, col: 1, material: 'marble' },
-      { levelId: 100, row: 4, col: 2, material: 'marble' },
-      { levelId: 101, row: 4, col: 3, material: 'chateau_door' },
-      { levelId: 102, row: 4, col: 4, material: 'marble' },
-      { levelId: 103, row: 4, col: 5, material: 'marble' },
-      { levelId: 104, row: 4, col: 6, material: 'marble' },
-
-      // Row 5: Royal Hedges, Marble Terrace & Golden Steps (7 bricks -> L91..L97)
-      { levelId: 91, row: 5, col: 0, material: 'garden' },
-      { levelId: 92, row: 5, col: 1, material: 'marble' },
-      { levelId: 93, row: 5, col: 2, material: 'marble' },
-      { levelId: 94, row: 5, col: 3, material: 'porch' },
-      { levelId: 95, row: 5, col: 4, material: 'marble' },
-      { levelId: 96, row: 5, col: 5, material: 'marble' },
-      { levelId: 97, row: 5, col: 6, material: 'garden' },
-    ],
-  },
-];
-
-function getWorldIndexForLevel(levelId: number): number {
-  return Math.min(
-    ADVENTURE_WORLDS.length - 1,
-    Math.max(0, Math.floor((levelId - 1) / 30))
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="atlas-card__svg"
+      aria-hidden="true"
+    >
+      {bp.bricks.map((b) => {
+        const isBuilt = completedCount >= b.localIndex + 1;
+        const fill = isBuilt
+          ? MINI_MATERIAL_HEX[b.material]
+          : isUnlocked
+            ? MINI_MATERIAL_HEX[b.material]
+            : '#8d95a6';
+        const opacity = isBuilt ? 1 : isUnlocked ? 0.58 : 0.42;
+        return (
+          <rect
+            key={b.localIndex}
+            x={pad + b.col * (cell + gap)}
+            y={pad + b.row * (cell + gap)}
+            width={cell}
+            height={cell}
+            rx={1.5}
+            fill={fill}
+            opacity={opacity}
+          />
+        );
+      })}
+    </svg>
   );
-}
+});
+
+WorldMiniSilhouette.displayName = 'WorldMiniSilhouette';
 
 const HOUSE_MAP_STYLES = `
 @keyframes aureliaHouseBrickPulse {
@@ -493,11 +305,13 @@ const HOUSE_MAP_STYLES = `
   justify-content: center;
   gap: 8px;
   margin-top: 4px;
+  max-width: 100%;
 }
 
 .house-map__world-arrow {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -527,22 +341,51 @@ const HOUSE_MAP_STYLES = `
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 152px;
-  padding: 4px 13px;
+  min-width: 176px;
+  max-width: 304px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(20, 16, 30, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(20, 16, 30, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: 0.79rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #fffaf2;
-  box-shadow: 0 4px 12px rgba(14, 10, 24, 0.2);
+  box-shadow: 0 4px 12px rgba(14, 10, 24, 0.22);
+  transition: transform 130ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.house-map__world-pill:hover {
+  background: rgba(20, 16, 30, 0.5);
+  border-color: rgba(255, 224, 138, 0.46);
+  transform: translateY(-1px);
+}
+
+.house-map__world-pill:active {
+  transform: scale(0.96);
+}
+
+.house-map__world-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.house-map__world-pill-idx {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.14);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #ffe399;
 }
 
 .house-map__caption {
   margin: 0;
-  max-width: 300px;
+  max-width: 320px;
   font-size: 0.82rem;
   font-weight: 700;
   line-height: 1.28;
@@ -573,6 +416,11 @@ const HOUSE_MAP_STYLES = `
   border-color: rgba(45, 35, 25, 0.15);
   color: var(--text-primary);
   box-shadow: 0 4px 10px rgba(45, 35, 25, 0.08);
+}
+
+:is([data-theme='ivory_marble'], [data-surface='light']) .house-map__world-pill-idx {
+  background: rgba(45, 35, 25, 0.08);
+  color: #9c620a;
 }
 
 :is([data-theme='ivory_marble'], [data-surface='light']) .house-map__title {
@@ -637,6 +485,12 @@ const HOUSE_MAP_STYLES = `
   animation: aureliaWorldFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.house-mosaic--6x6 {
+  --brick-size: clamp(38px, min(12.6vw, 6.2dvh), 50px);
+  grid-template-columns: repeat(6, var(--brick-size));
+  grid-template-rows: repeat(6, var(--brick-size));
+}
+
 .house-mosaic--6x7 {
   --brick-size: clamp(36px, min(12.2vw, 5.7dvh), 49px);
   grid-template-columns: repeat(6, var(--brick-size));
@@ -657,12 +511,19 @@ const HOUSE_MAP_STYLES = `
   gap: 4.5px;
 }
 
-/* 4 Crisp World Pagination Dots */
+.house-mosaic--7x7 {
+  --brick-size: clamp(32px, min(10.6vw, 5.4dvh), 43px);
+  grid-template-columns: repeat(7, var(--brick-size));
+  grid-template-rows: repeat(7, var(--brick-size));
+  gap: 4px;
+}
+
+/* Compact Windowed World Dots Row */
 .house-map__dots {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   padding: 2px 6px;
 }
 
@@ -673,7 +534,13 @@ const HOUSE_MAP_STYLES = `
   border-radius: 999px;
   background: rgba(255, 250, 242, 0.32);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  transition: width 180ms ease, background-color 180ms ease, transform 140ms ease;
+  transition: width 180ms ease, background-color 180ms ease, transform 140ms ease, opacity 140ms ease;
+}
+
+.house-map__dot--edge {
+  width: 6px;
+  height: 6px;
+  opacity: 0.65;
 }
 
 .house-map__dot:hover {
@@ -687,6 +554,7 @@ const HOUSE_MAP_STYLES = `
 
 .house-map__dot--active {
   width: 20px;
+  opacity: 1;
   background: #fffaf2;
   border-color: #ffffff;
   box-shadow: 0 0 10px rgba(255, 250, 242, 0.45);
@@ -773,16 +641,11 @@ const HOUSE_MAP_STYLES = `
 }
 
 .house-brick--uncompleted .house-brick__num {
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.64);
   text-shadow: 0 1px 2px rgba(14, 16, 22, 0.32);
-  font-size: 0.8rem;
 }
 
-.house-brick--uncompleted .house-brick__num--wide {
-  font-size: 0.7rem;
-}
-
-/* Active Next-To-Play Frontier Brick (silver-grey until completed, with emerald-white beacon!) */
+/* Active Next-To-Play Frontier Brick */
 .house-brick--frontier {
   z-index: 4;
   background: linear-gradient(155deg, #a1a8b5 0%, #808794 100%);
@@ -794,7 +657,9 @@ const HOUSE_MAP_STYLES = `
   animation: aureliaHouseBrickPulse 1.75s ease-in-out infinite;
 }
 
-/* Completed Bricks — World 1: Cozy House */
+/* =====================================================================
+   Completed Bricks — Classic Base Materials (Worlds 1–4 Exact + New)
+   ===================================================================== */
 .house-brick--built.house-brick--garden {
   background: linear-gradient(155deg, #2da65e 0%, #207d45 100%);
   box-shadow: 0 5px 12px rgba(16, 48, 30, 0.3);
@@ -835,7 +700,6 @@ const HOUSE_MAP_STYLES = `
   box-shadow: 0 5px 14px rgba(48, 28, 6, 0.34);
 }
 
-/* Completed Bricks — World 2: Lighthouse */
 .house-brick--built.house-brick--ocean {
   background: linear-gradient(155deg, #2b78b8 0%, #1d578c 100%);
   box-shadow: 0 5px 12px rgba(12, 32, 56, 0.34);
@@ -876,7 +740,6 @@ const HOUSE_MAP_STYLES = `
   box-shadow: 0 5px 14px rgba(48, 12, 18, 0.34);
 }
 
-/* Completed Bricks — World 3: Fortress Castle */
 .house-brick--built.house-brick--castle_stone {
   background: linear-gradient(155deg, #828799 0%, #5e6375 100%);
   box-shadow: 0 5px 12px rgba(20, 22, 34, 0.32);
@@ -899,7 +762,6 @@ const HOUSE_MAP_STYLES = `
     0 5px 14px rgba(48, 14, 18, 0.36);
 }
 
-/* Completed Bricks — World 4: Royal Chateau */
 .house-brick--built.house-brick--marble {
   background: linear-gradient(155deg, #e8d8be 0%, #c9b595 100%);
   box-shadow: 0 5px 12px rgba(42, 32, 18, 0.28);
@@ -932,6 +794,143 @@ const HOUSE_MAP_STYLES = `
     0 5px 14px rgba(48, 28, 6, 0.34);
 }
 
+/* New Architectural Materials (Bridges, Apartments, Skyscrapers, Windmills, Glasshouses) */
+.house-brick--built.house-brick--bridge_arch {
+  background: linear-gradient(155deg, #cfa97a 0%, #a37d50 100%);
+  box-shadow: 0 5px 12px rgba(44, 30, 14, 0.3);
+}
+
+.house-brick--built.house-brick--bridge_deck {
+  background: linear-gradient(155deg, #747e94 0%, #525c70 100%);
+  box-shadow: 0 5px 12px rgba(18, 22, 34, 0.32);
+}
+
+.house-brick--built.house-brick--cable {
+  background: linear-gradient(155deg, #df6252 0%, #b03f32 100%);
+  box-shadow: 0 5px 12px rgba(46, 16, 12, 0.32);
+}
+
+.house-brick--built.house-brick--tower_steel {
+  background: linear-gradient(155deg, #6384ad 0%, #426087 100%);
+  box-shadow: 0 5px 12px rgba(14, 26, 44, 0.32);
+}
+
+.house-brick--built.house-brick--balcony {
+  background: linear-gradient(155deg, #de8b4e 0%, #b0622b 100%);
+  box-shadow: 0 5px 12px rgba(44, 22, 10, 0.3);
+}
+
+.house-brick--built.house-brick--glass {
+  background: linear-gradient(155deg, #4db0d1 0%, #2c81a3 100%);
+  box-shadow: 0 5px 12px rgba(12, 36, 52, 0.3);
+}
+
+.house-brick--built.house-brick--timber {
+  background: linear-gradient(155deg, #b87344 0%, #8a4e26 100%);
+  box-shadow: 0 5px 12px rgba(42, 20, 8, 0.32);
+}
+
+.house-brick--built.house-brick--sail {
+  background: linear-gradient(155deg, #f0da9f 0%, #ccaf6b 100%);
+  box-shadow: 0 5px 12px rgba(48, 34, 12, 0.28);
+}
+
+.house-brick--built.house-brick--chimney {
+  background: linear-gradient(155deg, #c45849 0%, #94392e 100%);
+  box-shadow: 0 5px 12px rgba(44, 16, 14, 0.32);
+}
+
+/* =====================================================================
+   9 Harmonious Architectural Biome Palettes (Worlds 5–500 Variety!)
+   (data-world-palette="classic" leaves base colors 100% untouched)
+   ===================================================================== */
+[data-world-palette='aegean'] .house-brick--built.house-brick--roof,
+[data-world-palette='aegean'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #2b82c9 0%, #1c5c99 100%);
+}
+[data-world-palette='aegean'] .house-brick--built.house-brick--wall,
+[data-world-palette='aegean'] .house-brick--built.house-brick--marble {
+  background: linear-gradient(155deg, #ede8dc 0%, #cfc8b8 100%);
+}
+[data-world-palette='aegean'] .house-brick--built.house-brick--ocean {
+  background: linear-gradient(155deg, #2798b5 0%, #1a6d87 100%);
+}
+
+[data-world-palette='alpine'] .house-brick--built.house-brick--roof,
+[data-world-palette='alpine'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #4f789c 0%, #365775 100%);
+}
+[data-world-palette='alpine'] .house-brick--built.house-brick--garden {
+  background: linear-gradient(155deg, #2e7d63 0%, #1e5c47 100%);
+}
+[data-world-palette='alpine'] .house-brick--built.house-brick--tower_steel {
+  background: linear-gradient(155deg, #749cc2 0%, #50769c 100%);
+}
+
+[data-world-palette='autumn'] .house-brick--built.house-brick--roof,
+[data-world-palette='autumn'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #cc6235 0%, #9c421d 100%);
+}
+[data-world-palette='autumn'] .house-brick--built.house-brick--garden {
+  background: linear-gradient(155deg, #c9862c 0%, #9e6116 100%);
+}
+[data-world-palette='autumn'] .house-brick--built.house-brick--wall {
+  background: linear-gradient(155deg, #e8c492 0%, #c79a61 100%);
+}
+
+[data-world-palette='emerald'] .house-brick--built.house-brick--roof,
+[data-world-palette='emerald'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #2a946b 0%, #1b6b4c 100%);
+}
+[data-world-palette='emerald'] .house-brick--built.house-brick--chateau_dome {
+  background: linear-gradient(155deg, #2b8f84 0%, #1b665d 100%);
+}
+
+[data-world-palette='sandstone'] .house-brick--built.house-brick--castle_stone,
+[data-world-palette='sandstone'] .house-brick--built.house-brick--stone,
+[data-world-palette='sandstone'] .house-brick--built.house-brick--parapet {
+  background: linear-gradient(155deg, #cfa774 0%, #a67c49 100%);
+}
+[data-world-palette='sandstone'] .house-brick--built.house-brick--roof,
+[data-world-palette='sandstone'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #32949e 0%, #206b75 100%);
+}
+
+[data-world-palette='twilight'] .house-brick--built.house-brick--roof,
+[data-world-palette='twilight'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #5d56a8 0%, #3f3980 100%);
+}
+[data-world-palette='twilight'] .house-brick--built.house-brick--window,
+[data-world-palette='twilight'] .house-brick--built.house-brick--chateau_window {
+  background: linear-gradient(155deg, #f0be4a 0%, #c78d1c 100%);
+}
+
+[data-world-palette='blossom'] .house-brick--built.house-brick--roof,
+[data-world-palette='blossom'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #cf5d7d 0%, #9e3b58 100%);
+}
+[data-world-palette='blossom'] .house-brick--built.house-brick--garden {
+  background: linear-gradient(155deg, #4db378 0%, #338a56 100%);
+}
+
+[data-world-palette='copper'] .house-brick--built.house-brick--roof,
+[data-world-palette='copper'] .house-brick--built.house-brick--chateau_dome {
+  background: linear-gradient(155deg, #499c8c 0%, #2f7366 100%);
+}
+[data-world-palette='copper'] .house-brick--built.house-brick--wall,
+[data-world-palette='copper'] .house-brick--built.house-brick--bridge_arch {
+  background: linear-gradient(155deg, #cc7852 0%, #9e5232 100%);
+}
+
+[data-world-palette='imperial'] .house-brick--built.house-brick--roof,
+[data-world-palette='imperial'] .house-brick--built.house-brick--chateau_roof {
+  background: linear-gradient(155deg, #804ea8 0%, #5b3180 100%);
+}
+[data-world-palette='imperial'] .house-brick--built.house-brick--banner,
+[data-world-palette='imperial'] .house-brick--built.house-brick--cable {
+  background: linear-gradient(155deg, #e0a026 0%, #b37410 100%);
+}
+
 .house-brick__num {
   position: relative;
   z-index: 2;
@@ -948,13 +947,29 @@ const HOUSE_MAP_STYLES = `
   letter-spacing: -0.03em;
 }
 
+.house-brick__num--wider {
+  font-size: 0.67rem;
+  letter-spacing: -0.04em;
+}
+
+.house-brick__num--widest {
+  font-size: 0.57rem;
+  letter-spacing: -0.05em;
+}
+
 .house-brick--built.house-brick--wall .house-brick__num,
 .house-brick--built.house-brick--stripe_white .house-brick__num,
 .house-brick--built.house-brick--marble .house-brick__num,
 .house-brick--built.house-brick--lantern .house-brick__num,
-.house-brick--built.house-brick--beam .house-brick__num {
+.house-brick--built.house-brick--beam .house-brick__num,
+.house-brick--built.house-brick--sail .house-brick__num {
   color: #4a2f0e;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+[data-world-palette='copper'] .house-brick--built.house-brick--wall .house-brick__num {
+  color: #ffffff;
+  text-shadow: 0 1.5px 3px rgba(26, 14, 34, 0.45);
 }
 
 .house-brick__stars {
@@ -1015,6 +1030,199 @@ const HOUSE_MAP_STYLES = `
   transform: translateY(2px) scale(0.98);
 }
 
+/* =====================================================================
+   500 Structures Atlas Modal (Clean, Fast, Paginated)
+   ===================================================================== */
+.atlas-modal {
+  max-width: 440px;
+  width: 94vw;
+  max-height: 84dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.atlas-modal > .aurelia-modal-header {
+  flex-shrink: 0;
+}
+
+.atlas-cats {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  min-height: 34px;
+  scrollbar-width: none;
+}
+
+.atlas-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.atlas-cat-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  line-height: 1.1;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.atlas-cat-chip--active {
+  color: #1f1608;
+  background: linear-gradient(180deg, #ffe28a 0%, #e8b038 100%);
+  border-color: #fff2c2;
+}
+
+.atlas-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8ef5c4;
+  background: rgba(34, 184, 102, 0.18);
+  border: 1px solid rgba(114, 240, 175, 0.36);
+}
+
+.atlas-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atlas-page-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.atlas-page-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.atlas-page-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-width: 68px;
+  text-align: center;
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  flex: 1;
+  min-height: 220px;
+}
+
+.atlas-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 6px 7px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--text-primary);
+  text-align: center;
+  transition: transform 130ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.atlas-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.atlas-card:active {
+  transform: scale(0.95);
+}
+
+.atlas-card--active {
+  border-color: #ffd772;
+  background: rgba(242, 193, 78, 0.16);
+  box-shadow: 0 0 0 1px rgba(255, 215, 114, 0.45);
+}
+
+.atlas-card--frontier {
+  border-color: rgba(88, 232, 162, 0.72);
+}
+
+.atlas-card--complete {
+  border-color: rgba(242, 193, 78, 0.48);
+}
+
+.atlas-card__top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.atlas-card__svg {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.atlas-card__name {
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 1.56em;
+}
+
+.atlas-card__meta {
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
 @media (max-height: 750px) {
   .house-map {
     gap: 5px;
@@ -1038,6 +1246,10 @@ const HOUSE_MAP_STYLES = `
   .house-map__stage {
     gap: 7px;
   }
+  .house-mosaic--6x6 {
+    --brick-size: clamp(35px, min(11.6vw, 5.8dvh), 45px);
+    gap: 4px;
+  }
   .house-mosaic--6x7 {
     --brick-size: clamp(34px, min(11.4vw, 5.4dvh), 44px);
     gap: 4px;
@@ -1049,6 +1261,10 @@ const HOUSE_MAP_STYLES = `
   .house-mosaic--7x6 {
     --brick-size: clamp(32px, min(10.6vw, 5.8dvh), 40px);
     gap: 4px;
+  }
+  .house-mosaic--7x7 {
+    --brick-size: clamp(30px, min(9.8vw, 5dvh), 38px);
+    gap: 3.5px;
   }
   .house-map__play-btn {
     height: 50px;
@@ -1067,20 +1283,23 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
 }) => {
   const lang = profile.settings.language;
   const [chestsModalOpen, setChestsModalOpen] = useState(false);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [atlasCategory, setAtlasCategory] = useState<WorldCategoryId>('all');
+  const [atlasPage, setAtlasPage] = useState(0);
   const brickRefs = useRef<Partial<Record<number, HTMLButtonElement | null>>>({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const maxCampaignLevels = Math.max(TOTAL_LEVELS, 120);
   const frontierLevelId = Math.min(
-    maxCampaignLevels,
+    TOTAL_LEVELS,
     Math.max(1, profile.highestUnlockedLevel)
   );
+  const frontierWorldIdx = getWorldIndexForLevel(frontierLevelId);
 
   const [activeWorldIdx, setActiveWorldIdx] = useState<number>(() =>
     getWorldIndexForLevel(mapReveal?.unlockedLevelId ?? frontierLevelId)
   );
 
-  // Sync viewed world when a newly unlocked level arrives (including crossing 30→31, 60→61, 90→91)
+  // Sync viewed world when a newly unlocked level arrives (including across any world seam 30→31, 60→61, ..., 14970→14971)
   useEffect(() => {
     if (!mapReveal) return;
     const focusLevelId = mapReveal.unlockedLevelId ?? mapReveal.completedLevelId;
@@ -1088,33 +1307,43 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
   }, [mapReveal]);
 
   const activeWorld = ADVENTURE_WORLDS[activeWorldIdx] ?? ADVENTURE_WORLDS[0];
+  const activeBricks = useMemo(() => getWorldBricks(activeWorld), [activeWorld]);
 
-  // Completed count per world (used for Trophy badge + completion dots)
-  const worldCompletionCounts = useMemo(() => {
-    return ADVENTURE_WORLDS.map((world) => {
-      let count = 0;
-      for (const brick of world.bricks) {
-        if (profile.levels[brick.levelId]?.completed) count += 1;
+  // O(completedLevels) Map of completed counts per world index (0..499) — zero lag for 500 worlds!
+  const worldCompletionMap = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const [idStr, prog] of Object.entries(profile.levels)) {
+      if (!prog?.completed) continue;
+      const lvlId = Number(idStr);
+      if (lvlId >= 1 && lvlId <= TOTAL_LEVELS) {
+        const wIdx = Math.floor((lvlId - 1) / LEVELS_PER_WORLD);
+        counts.set(wIdx, (counts.get(wIdx) ?? 0) + 1);
       }
-      return count;
-    });
+    }
+    return counts;
   }, [profile.levels]);
 
-  const worldCompletedCount = worldCompletionCounts[activeWorldIdx] ?? 0;
-  const isActiveWorldComplete = worldCompletedCount >= activeWorld.bricks.length;
+  const worldCompletedCount = worldCompletionMap.get(activeWorldIdx) ?? 0;
+  const isActiveWorldComplete = worldCompletedCount >= LEVELS_PER_WORLD;
   const isActiveWorldLocked = profile.highestUnlockedLevel < activeWorld.startLevel;
 
   const claimedChests = profile.claimedChapterChests ?? [];
 
-  // Compute ready chapter chests quietly so a tiny gift icon appears only when rewards await
+  // O(completedLevels) chapter star aggregation — avoids iterating all 15,000 levels!
   const chestList = useMemo(() => {
-    return CHAPTERS.flatMap((chapter) => {
-      let stars = 0;
-      for (const lvl of LEVELS) {
-        if (lvl.chapterId === chapter.id) {
-          stars += profile.levels[lvl.id]?.stars ?? 0;
-        }
+    const starsByChapter: Record<string, number> = {};
+    for (const [idStr, prog] of Object.entries(profile.levels)) {
+      const stars = prog?.stars ?? 0;
+      if (stars <= 0) continue;
+      const lvlId = Number(idStr);
+      if (lvlId >= 1 && lvlId <= TOTAL_LEVELS) {
+        const chId = getChapterIdForLevel(lvlId);
+        starsByChapter[chId] = (starsByChapter[chId] ?? 0) + stars;
       }
+    }
+
+    return CHAPTERS.flatMap((chapter) => {
+      const stars = starsByChapter[chapter.id] ?? 0;
       const rewards = CHAPTER_CHEST_REWARDS[chapter.id] ?? [];
       return rewards.map((chest) => {
         const isClaimed = claimedChests.includes(chest.id);
@@ -1152,10 +1381,17 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
   }, [mapReveal, activeWorldIdx]);
 
   const handleSelectWorld = (nextIdx: number) => {
-    const clamped = Math.min(ADVENTURE_WORLDS.length - 1, Math.max(0, nextIdx));
+    const clamped = Math.min(TOTAL_WORLDS - 1, Math.max(0, nextIdx));
     if (clamped === activeWorldIdx) return;
     soundEngine.playTabSwitch();
     setActiveWorldIdx(clamped);
+  };
+
+  const handleOpenAtlas = () => {
+    soundEngine.playModalOpen();
+    setAtlasCategory('all');
+    setAtlasPage(Math.floor(activeWorldIdx / ATLAS_PAGE_SIZE));
+    setAtlasOpen(true);
   };
 
   const handleStageTouchStart = (e: React.TouchEvent<HTMLElement>) => {
@@ -1172,7 +1408,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      if (dx < 0 && activeWorldIdx < ADVENTURE_WORLDS.length - 1) {
+      if (dx < 0 && activeWorldIdx < TOTAL_WORLDS - 1) {
         handleSelectWorld(activeWorldIdx + 1);
       } else if (dx > 0 && activeWorldIdx > 0) {
         handleSelectWorld(activeWorldIdx - 1);
@@ -1210,8 +1446,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     }
   };
 
-  // Bottom green CTA always stays 1-tap playable:
-  // launches active world's frontier if unlocked, else launches the player's active global frontier!
+  // Bottom green CTA always stays 1-tap playable
   const targetPlayLevelId = useMemo(() => {
     if (
       mapReveal?.unlockedLevelId &&
@@ -1245,7 +1480,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     profile.levels,
   ]);
 
-  const activeWorldTitle = lang === 'tr' ? activeWorld.titleTr : activeWorld.titleEn;
+  const activeWorldTitle = lang === 'tr' ? activeWorld.nameTr : activeWorld.nameEn;
 
   const captionText = useMemo(() => {
     if (mapReveal) {
@@ -1256,18 +1491,18 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
         if (crossedWorld) {
           const unlockedWorld =
             ADVENTURE_WORLDS[getWorldIndexForLevel(mapReveal.unlockedLevelId)] ?? activeWorld;
-          const worldName = lang === 'tr' ? unlockedWorld.titleTr : unlockedWorld.titleEn;
+          const worldName = lang === 'tr' ? unlockedWorld.nameTr : unlockedWorld.nameEn;
           return lang === 'tr'
-            ? `Yeni Dünya: ${worldName}! Bölüm ${mapReveal.unlockedLevelId} tuğlasına dokun`
-            : `New World: ${worldName}! Tap Brick ${mapReveal.unlockedLevelId}`;
+            ? `Yeni Yapı: ${worldName}! Bölüm ${mapReveal.unlockedLevelId} tuğlasına dokun`
+            : `New Structure: ${worldName}! Tap Brick ${mapReveal.unlockedLevelId}`;
         }
         return lang === 'tr'
           ? `Bölüm ${mapReveal.completedLevelId} tamam! Yeni Bölüm ${mapReveal.unlockedLevelId} tuğlasına dokun`
           : `Level ${mapReveal.completedLevelId} cleared! Tap Brick ${mapReveal.unlockedLevelId} to play`;
       }
       return lang === 'tr'
-        ? 'Muhteşem! 4 dünyanın tüm 120 tuğlasını tamamladın!'
-        : 'Legendary! You built all 120 bricks across 4 worlds!';
+        ? `Muhteşem! ${TOTAL_WORLDS} yapının tüm ${TOTAL_LEVELS.toLocaleString('tr-TR')} tuğlasını tamamladın!`
+        : `Legendary! You built all ${TOTAL_LEVELS.toLocaleString('en-US')} bricks across ${TOTAL_WORLDS} structures!`;
     }
 
     if (isActiveWorldLocked) {
@@ -1278,8 +1513,8 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
 
     if (isActiveWorldComplete) {
       return lang === 'tr'
-        ? `Harika! ${activeWorld.titleTr} tamamlandı!`
-        : `Amazing! ${activeWorld.titleEn} completed!`;
+        ? `Harika! ${activeWorld.nameTr} tamamlandı!`
+        : `Amazing! ${activeWorld.nameEn} completed!`;
     }
 
     return lang === 'tr' ? activeWorld.captionTr : activeWorld.captionEn;
@@ -1291,13 +1526,40 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     mapReveal,
   ]);
 
+  // Sliding 5-dot window around activeWorldIdx so pagination stays crisp for all 500 worlds
+  const visibleDotIndices = useMemo(() => {
+    const windowSize = 5;
+    let start = Math.max(0, activeWorldIdx - 2);
+    if (start + windowSize > TOTAL_WORLDS) {
+      start = Math.max(0, TOTAL_WORLDS - windowSize);
+    }
+    return Array.from({ length: Math.min(windowSize, TOTAL_WORLDS) }, (_, k) => start + k);
+  }, [activeWorldIdx]);
+
+  // Filtered & paginated worlds for the 500 Structures Atlas Modal
+  const atlasFilteredWorlds = useMemo(() => {
+    if (atlasCategory === 'all') return ADVENTURE_WORLDS;
+    return ADVENTURE_WORLDS.filter((w) => w.category === atlasCategory);
+  }, [atlasCategory]);
+
+  const atlasTotalPages = Math.max(
+    1,
+    Math.ceil(atlasFilteredWorlds.length / ATLAS_PAGE_SIZE)
+  );
+  const safeAtlasPage = Math.min(atlasTotalPages - 1, Math.max(0, atlasPage));
+  const atlasPageSlice = useMemo(() => {
+    const start = safeAtlasPage * ATLAS_PAGE_SIZE;
+    return atlasFilteredWorlds.slice(start, start + ATLAS_PAGE_SIZE);
+  }, [atlasFilteredWorlds, safeAtlasPage]);
+
   const gridVariantClass = `house-mosaic--${activeWorld.cols}x${activeWorld.rows}`;
 
   return (
     <main
       className="house-map"
       data-testid="aurelia-house-map"
-      data-world-id={activeWorld.id}
+      data-world-id={activeWorld.key}
+      data-world-index={activeWorld.id}
     >
       <style>{HOUSE_MAP_STYLES}</style>
 
@@ -1333,7 +1595,15 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             <span className="house-map__nav-dot" aria-hidden="true" />
           </button>
         ) : (
-          <span aria-hidden="true" />
+          <button
+            type="button"
+            className="house-map__nav-btn"
+            onClick={handleOpenAtlas}
+            aria-label={lang === 'tr' ? '500 Yapı Atlası' : '500 Structures Atlas'}
+            data-testid="aurelia-atlas-btn"
+          >
+            <LayoutGrid size={19} strokeWidth={2.2} />
+          </button>
         )}
       </header>
 
@@ -1359,7 +1629,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             </span>
           )}
           <span className="house-map__trophy-count">
-            {worldCompletedCount}/30
+            {worldCompletedCount}/{LEVELS_PER_WORLD}
           </span>
         </div>
 
@@ -1369,23 +1639,38 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
             className="house-map__world-arrow"
             disabled={activeWorldIdx === 0}
             onClick={() => handleSelectWorld(activeWorldIdx - 1)}
-            aria-label={lang === 'tr' ? 'Önceki Dünya' : 'Previous World'}
+            aria-label={lang === 'tr' ? 'Önceki Yapı' : 'Previous Structure'}
           >
             <ChevronLeft size={16} strokeWidth={2.6} />
           </button>
 
-          <span className="house-map__world-pill">
+          <button
+            type="button"
+            className="house-map__world-pill"
+            onClick={handleOpenAtlas}
+            aria-label={
+              lang === 'tr'
+                ? `${activeWorldTitle} (${activeWorld.id}/${TOTAL_WORLDS}) — 500 Yapıyı Gör`
+                : `${activeWorldTitle} (${activeWorld.id}/${TOTAL_WORLDS}) — Browse 500 Structures`
+            }
+            data-testid="aurelia-world-pill"
+          >
             {isActiveWorldLocked && <Lock size={12} strokeWidth={2.5} aria-hidden="true" />}
-            {isActiveWorldComplete && <Crown size={13} color="#ffd772" strokeWidth={2.4} aria-hidden="true" />}
-            <span>{activeWorldTitle}</span>
-          </span>
+            {isActiveWorldComplete && (
+              <Crown size={13} color="#ffd772" strokeWidth={2.4} aria-hidden="true" />
+            )}
+            <span className="house-map__world-pill-name">{activeWorldTitle}</span>
+            <span className="house-map__world-pill-idx">
+              {activeWorld.id}/{TOTAL_WORLDS}
+            </span>
+          </button>
 
           <button
             type="button"
             className="house-map__world-arrow"
-            disabled={activeWorldIdx === ADVENTURE_WORLDS.length - 1}
+            disabled={activeWorldIdx === TOTAL_WORLDS - 1}
             onClick={() => handleSelectWorld(activeWorldIdx + 1)}
-            aria-label={lang === 'tr' ? 'Sonraki Dünya' : 'Next World'}
+            aria-label={lang === 'tr' ? 'Sonraki Yapı' : 'Next Structure'}
           >
             <ChevronRight size={16} strokeWidth={2.6} />
           </button>
@@ -1407,8 +1692,12 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
         onTouchStart={handleStageTouchStart}
         onTouchEnd={handleStageTouchEnd}
       >
-        <div key={activeWorld.id} className={`house-mosaic ${gridVariantClass}`}>
-          {activeWorld.bricks.map((brick) => {
+        <div
+          key={activeWorld.key}
+          className={`house-mosaic ${gridVariantClass}`}
+          data-world-palette={activeWorld.palette}
+        >
+          {activeBricks.map((brick) => {
             const progress = profile.levels[brick.levelId];
             const isUnlocked = brick.levelId <= profile.highestUnlockedLevel;
             const isCompleted = Boolean(progress?.completed);
@@ -1418,7 +1707,14 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               (brick.levelId === frontierLevelId && !isCompleted) ||
               isJustUnlocked;
             const earnedStars = progress?.stars ?? 0;
-            const isWideNum = brick.levelId >= 100;
+            const numSizeClass =
+              brick.levelId >= 10000
+                ? 'house-brick__num--widest'
+                : brick.levelId >= 1000
+                  ? 'house-brick__num--wider'
+                  : brick.levelId >= 100
+                    ? 'house-brick__num--wide'
+                    : '';
 
             return (
               <button
@@ -1457,9 +1753,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                   />
                 )}
 
-                <span
-                  className={`house-brick__num ${isWideNum ? 'house-brick__num--wide' : ''}`}
-                >
+                <span className={`house-brick__num ${numSizeClass}`}>
                   {brick.levelId}
                 </span>
 
@@ -1481,26 +1775,31 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
           })}
         </div>
 
-        {/* 4 Tiny World Dots */}
+        {/* Sleek 5-Dot Sliding Window Indicator */}
         <div
           className="house-map__dots"
           role="tablist"
-          aria-label={lang === 'tr' ? 'Macera Dünyaları' : 'Adventure Worlds'}
+          aria-label={lang === 'tr' ? 'Macera Yapıları' : 'Adventure Structures'}
         >
-          {ADVENTURE_WORLDS.map((world, idx) => {
+          {visibleDotIndices.map((idx, pos) => {
+            const world = ADVENTURE_WORLDS[idx];
             const isActive = idx === activeWorldIdx;
-            const isDone = (worldCompletionCounts[idx] ?? 0) >= world.bricks.length;
+            const isDone = (worldCompletionMap.get(idx) ?? 0) >= LEVELS_PER_WORLD;
+            const isEdge =
+              (pos === 0 && idx > 0) ||
+              (pos === visibleDotIndices.length - 1 && idx < TOTAL_WORLDS - 1);
             return (
               <button
                 key={world.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={lang === 'tr' ? world.titleTr : world.titleEn}
+                aria-label={`${world.id}. ${lang === 'tr' ? world.nameTr : world.nameEn}`}
                 className={[
                   'house-map__dot',
                   isActive ? 'house-map__dot--active' : '',
                   isDone ? 'house-map__dot--done' : '',
+                  isEdge && !isActive ? 'house-map__dot--edge' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -1526,6 +1825,178 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
           </span>
         </button>
       </footer>
+
+      {/* 500 Structures Atlas Modal (Browse by Houses, Bridges, Castles, Apartments & Towers, Landmarks) */}
+      {atlasOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          data-testid="aurelia-structures-atlas"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              soundEngine.playModalClose();
+              setAtlasOpen(false);
+            }
+          }}
+        >
+          <div className="modal-card atlas-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="aurelia-modal-header" style={{ marginBottom: 2 }}>
+              <div className="aurelia-modal-title-group">
+                <span className="aurelia-modal-title-icon" aria-hidden="true">
+                  <LayoutGrid size={18} />
+                </span>
+                <h2 className="aurelia-modal-title gold-text">
+                  {lang === 'tr'
+                    ? `${TOTAL_WORLDS} Yapı Atlası`
+                    : `${TOTAL_WORLDS} Structures Atlas`}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="aurelia-icon-btn"
+                onClick={() => {
+                  soundEngine.playModalClose();
+                  setAtlasOpen(false);
+                }}
+                aria-label={t(lang, 'close')}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Category Filter Chips */}
+            <div className="atlas-cats" role="tablist">
+              {WORLD_CATEGORIES.map((cat) => {
+                const isSelected = atlasCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`atlas-cat-chip ${isSelected ? 'atlas-cat-chip--active' : ''}`}
+                    onClick={() => {
+                      soundEngine.playTabSwitch();
+                      setAtlasCategory(cat.id);
+                      setAtlasPage(0);
+                    }}
+                  >
+                    {lang === 'tr' ? cat.labelTr : cat.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Jump-to-Current & Fast Page Switcher */}
+            <div className="atlas-toolbar">
+              <button
+                type="button"
+                className="atlas-jump-btn"
+                onClick={() => {
+                  soundEngine.playUiClick();
+                  setActiveWorldIdx(frontierWorldIdx);
+                  setAtlasOpen(false);
+                }}
+              >
+                <Compass size={13} />
+                <span>
+                  {lang === 'tr'
+                    ? `Mevcut (#${frontierWorldIdx + 1})`
+                    : `Current (#${frontierWorldIdx + 1})`}
+                </span>
+              </button>
+
+              <div className="atlas-pager">
+                <button
+                  type="button"
+                  className="atlas-page-btn"
+                  disabled={safeAtlasPage === 0}
+                  onClick={() => {
+                    soundEngine.playUiClick();
+                    setAtlasPage((p) => Math.max(0, p - 1));
+                  }}
+                  aria-label={lang === 'tr' ? 'Önceki Sayfa' : 'Previous Page'}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="atlas-page-label">
+                  {safeAtlasPage + 1} / {atlasTotalPages}
+                </span>
+                <button
+                  type="button"
+                  className="atlas-page-btn"
+                  disabled={safeAtlasPage >= atlasTotalPages - 1}
+                  onClick={() => {
+                    soundEngine.playUiClick();
+                    setAtlasPage((p) => Math.min(atlasTotalPages - 1, p + 1));
+                  }}
+                  aria-label={lang === 'tr' ? 'Sonraki Sayfa' : 'Next Page'}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* Paginated 3-Column Mini-Silhouette Grid */}
+            <div className="atlas-grid">
+              {atlasPageSlice.map((world) => {
+                const wIdx = world.id - 1;
+                const completed = worldCompletionMap.get(wIdx) ?? 0;
+                const isDone = completed >= LEVELS_PER_WORLD;
+                const isUnlocked = profile.highestUnlockedLevel >= world.startLevel;
+                const isActive = wIdx === activeWorldIdx;
+                const isFrontier = wIdx === frontierWorldIdx;
+
+                return (
+                  <button
+                    key={world.id}
+                    type="button"
+                    className={[
+                      'atlas-card',
+                      isActive ? 'atlas-card--active' : '',
+                      isFrontier ? 'atlas-card--frontier' : '',
+                      isDone ? 'atlas-card--complete' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => {
+                      soundEngine.playTabSwitch();
+                      setActiveWorldIdx(wIdx);
+                      setAtlasOpen(false);
+                    }}
+                  >
+                    <div className="atlas-card__top">
+                      <span>#{world.id}</span>
+                      {isDone ? (
+                        <Check size={11} color="#42e04a" strokeWidth={3} />
+                      ) : !isUnlocked ? (
+                        <Lock size={10} />
+                      ) : (
+                        <Sparkles size={10} color="#ffd772" />
+                      )}
+                    </div>
+
+                    <WorldMiniSilhouette
+                      world={world}
+                      completedCount={completed}
+                      isUnlocked={isUnlocked}
+                    />
+
+                    <span className="atlas-card__name">
+                      {lang === 'tr' ? world.nameTr : world.nameEn}
+                    </span>
+
+                    <span className="atlas-card__meta">
+                      {completed}/{LEVELS_PER_WORLD}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Optional Compact Star Chests Modal (only opened from top-right gift when rewards await) */}
       {chestsModalOpen && onClaimChapterChest && (
@@ -1593,14 +2064,18 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                       }}
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {isClaimed ? <Check size={14} /> : <Gift size={14} color="var(--gold-primary)" />}
+                        {isClaimed ? (
+                          <Check size={14} />
+                        ) : (
+                          <Gift size={14} color="var(--gold-primary)" />
+                        )}
                         <span>
                           {chest.requiredStars}★{' '}
                           {lang === 'tr' ? chest.titleTr : chest.titleEn}
                         </span>
                       </span>
-                      <span className="font-mono" style={{ fontWeight: 800 }}>
-                        {isClaimed ? t(lang, 'claimed') : `+${chest.gold}`}
+                      <span style={{ color: 'var(--gold-bright)', fontWeight: 700 }}>
+                        +{chest.gold}
                       </span>
                     </div>
                   </button>

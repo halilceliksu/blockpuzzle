@@ -6,7 +6,6 @@ import {
   Keyboard,
   RotateCw,
   Sparkles,
-  Undo2,
   X,
   Zap,
 } from 'lucide-react';
@@ -60,7 +59,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
         </div>
 
         <div className="htp-sections">
-          {/* 1. Core Rules & 5 Game Modes */}
+          {/* 1. Core Rules */}
           <div className="htp-card">
             <div className="htp-card__head">
               <span className="htp-card__icon" aria-hidden="true">
@@ -75,12 +74,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
             </p>
             <div className="htp-chip-row">
               <span className="htp-chip">
-                {language === 'tr' ? '8×8 120 Bölüm Macera' : '8×8 120-Level Adventure'}
-              </span>
-              <span className="htp-chip">{t(language, 'subgridMode')}</span>
-              <span className="htp-chip">{t(language, 'dailyChallenge')}</span>
-              <span className="htp-chip">
-                {language === 'tr' ? '2 Dk Blitz Rush' : '2 Min Blitz Rush'}
+                {language === 'tr' ? '500 Yapı · 15.000 Bölüm' : '500 Structures · 15,000 Levels'}
               </span>
             </div>
           </div>
@@ -100,17 +94,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
             </p>
             <div className="htp-chip-row">
               <span className="htp-chip">
-                <Archive size={11} /> {t(language, 'holdSlot')}
-              </span>
-              <span className="htp-chip">
                 <RotateCw size={11} /> {t(language, 'boosterRotate')}
-              </span>
-              <span className="htp-chip">
-                <Undo2 size={11} /> {t(language, 'boosterUndo')}
               </span>
               <span className="htp-chip">{t(language, 'boosterHammer')}</span>
               <span className="htp-chip">{t(language, 'boosterShuffle')}</span>
-              <span className="htp-chip">{t(language, 'boosterBomb')}</span>
             </div>
           </div>
 

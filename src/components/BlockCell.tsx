@@ -48,44 +48,42 @@ const CuteBombCharacter: React.FC<{ uid: string }> = React.memo(function CuteBom
 
       {/* Main continuously bouncing, squishing & swaying character group */}
       <g className="cb-body">
-        {/* Left Cute Cartoon Waving Arm & Gloved Hand */}
+        {/* Calm Tucked Left Resting Arm & Gloved Hand */}
         <g className="cb-hand-left">
           <path
-            d="M11 29 C5.5 29.5 1.8 25.2 -0.8 20.4"
+            d="M11.5 31.8 C7.5 33.5 4.8 31.8 4.2 28.4"
             stroke="#70120e"
-            strokeWidth="4.4"
+            strokeWidth="4.0"
             strokeLinecap="round"
           />
           <path
-            d="M11 29 C5.5 29.5 1.8 25.2 -0.8 20.4"
+            d="M11.5 31.8 C7.5 33.5 4.8 31.8 4.2 28.4"
             stroke="#ff6a33"
-            strokeWidth="2.3"
+            strokeWidth="2.1"
             strokeLinecap="round"
           />
-          {/* Plump cartoon mitten hand waving */}
-          <circle cx="-1.8" cy="18.2" r="4.1" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.45" />
-          <circle cx="1.6" cy="16.3" r="1.75" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.2" />
-          <circle cx="-3.1" cy="16.8" r="1.15" fill="#ffffff" />
+          <circle cx="3.8" cy="26.8" r="3.45" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.35" />
+          <circle cx="6.6" cy="25.6" r="1.45" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.05" />
+          <circle cx="2.7" cy="25.7" r="0.95" fill="#ffffff" />
         </g>
 
-        {/* Right Cute Cartoon Waving / Cheering Arm & Gloved Hand */}
+        {/* Calm Thoughtful Right Hand Gently Near Cheek */}
         <g className="cb-hand-right">
           <path
-            d="M37 29 C42.5 29.5 46.2 25.2 48.8 20.4"
+            d="M36.5 31.8 C40.5 33.0 43.2 30.0 42.2 26.2"
             stroke="#70120e"
-            strokeWidth="4.4"
+            strokeWidth="4.0"
             strokeLinecap="round"
           />
           <path
-            d="M37 29 C42.5 29.5 46.2 25.2 48.8 20.4"
+            d="M36.5 31.8 C40.5 33.0 43.2 30.0 42.2 26.2"
             stroke="#ff6a33"
-            strokeWidth="2.3"
+            strokeWidth="2.1"
             strokeLinecap="round"
           />
-          {/* Plump cartoon mitten hand cheering */}
-          <circle cx="49.8" cy="18.2" r="4.1" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.45" />
-          <circle cx="46.4" cy="16.3" r="1.75" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.2" />
-          <circle cx="50.9" cy="16.8" r="1.15" fill="#ffffff" />
+          <circle cx="41.6" cy="24.6" r="3.45" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.35" />
+          <circle cx="38.8" cy="23.6" r="1.45" fill="#fff7ec" stroke="#5c100c" strokeWidth="1.05" />
+          <circle cx="42.7" cy="23.5" r="0.95" fill="#ffffff" />
         </g>
 
         {/* Woven Lit Fuse & Sparkling Animated Starburst Tip */}
@@ -173,48 +171,39 @@ const CuteBombCharacter: React.FC<{ uid: string }> = React.memo(function CuteBom
           </g>
         </g>
 
-        {/* Expressive Brows */}
-        <g className="cb-brows">
-          <path d="M13.6 20.2 Q17.6 18.2 21.8 20.6" stroke="#360908" strokeWidth="1.75" strokeLinecap="round" />
-          <path d="M34.4 20.2 Q30.4 18.2 26.2 20.6" stroke="#360908" strokeWidth="1.75" strokeLinecap="round" />
-        </g>
-
-        {/* Expression 1: Big Happy Grin */}
+        {/* Expression 1 (~4.6s): Thoughtful / Düşünceli Brow & Serene Pensive Mouth */}
         <g className="cb-face-1">
-          <path
-            d="M15.8 32.4 Q24 39.8 32.2 32.4 Q24 34.4 15.8 32.4 Z"
-            fill="#4f0a0e"
-            stroke="#360908"
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-          />
-          <path d="M17.2 32.9 Q24 35.1 30.8 32.9 Q24 34.0 17.2 32.9 Z" fill="#ffffff" />
-          <ellipse cx="24" cy="36.1" rx="3.7" ry="1.65" fill="#ff7385" />
+          <path d="M14.0 20.4 Q17.8 19.6 21.4 20.7" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M26.6 19.2 Q30.4 17.0 34.0 19.2" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M21.0 33.9 Q24.5 34.2 27.8 33.0" stroke="#360908" strokeWidth="2.0" strokeLinecap="round" fill="none" />
         </g>
 
-        {/* Expression 2: Excited / Surprised "O" Mouth */}
+        {/* Expression 2 (~4.6s..6.7s): Gentle Warm Smile */}
         <g className="cb-face-2">
-          <ellipse cx="24" cy="34.8" rx="3.5" ry="4.1" fill="#4f0a0e" stroke="#360908" strokeWidth="1.4" />
-          <ellipse cx="24" cy="36.8" rx="2.1" ry="1.25" fill="#ff7a8a" />
-          <circle cx="22.8" cy="33.1" r="0.85" fill="#ffffff" fillOpacity="0.7" />
-        </g>
-
-        {/* Expression 3: Playful Cheeky Smile & Tongue Out */}
-        <g className="cb-face-3">
+          <path d="M13.8 19.4 Q17.6 17.6 21.6 19.6" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M34.2 19.4 Q30.4 17.6 26.4 19.6" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
           <path
-            d="M16.4 33.0 Q24 38.0 31.6 32.6"
+            d="M17.4 32.8 Q24 37.8 30.6 32.8"
             stroke="#360908"
             strokeWidth="2.1"
             strokeLinecap="round"
             fill="none"
           />
+        </g>
+
+        {/* Expression 3 (warm smile peak): Sweet Happy Grin */}
+        <g className="cb-face-3">
+          <path d="M13.8 19.2 Q17.6 17.4 21.6 19.4" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M34.2 19.2 Q30.4 17.4 26.4 19.4" stroke="#360908" strokeWidth="1.7" strokeLinecap="round" />
           <path
-            d="M22.2 35.4 Q25.2 40.2 28.0 34.7 Z"
-            fill="#ff7385"
+            d="M17.0 32.6 Q24 38.8 31.0 32.6 Q24 34.4 17.0 32.6 Z"
+            fill="#4f0a0e"
             stroke="#360908"
-            strokeWidth="1.2"
+            strokeWidth="1.35"
             strokeLinejoin="round"
           />
+          <path d="M18.4 33.1 Q24 35.0 29.6 33.1 Q24 34.0 18.4 33.1 Z" fill="#ffffff" />
+          <ellipse cx="24" cy="36.0" rx="3.2" ry="1.45" fill="#ff7385" />
         </g>
       </g>
     </svg>
@@ -297,78 +286,78 @@ const LivingArrowCharacter: React.FC<{
       />
 
       <g className={`cb-body la-body--${orientation}`}>
-        {/* Left Cute Cartoon Waving Arm & Gloved Hand */}
+        {/* Calm Tucked Left Resting Arm */}
         <g className={isRow ? 'la-row-hand-left' : 'cb-hand-left'}>
           <path
-            d={isRow ? 'M14 31.5 C9.5 36.5 6.0 39.5 2.5 37.0' : 'M12 26.5 C6.2 27.0 2.0 23.0 -0.6 18.2'}
+            d={isRow ? 'M14 31.5 C10.8 35.0 8.0 36.2 5.6 34.4' : 'M12.2 28.5 C8.2 30.2 5.4 28.4 4.8 25.0'}
             stroke={strokeDark}
-            strokeWidth="4.2"
+            strokeWidth="3.9"
             strokeLinecap="round"
           />
           <path
-            d={isRow ? 'M14 31.5 C9.5 36.5 6.0 39.5 2.5 37.0' : 'M12 26.5 C6.2 27.0 2.0 23.0 -0.6 18.2'}
+            d={isRow ? 'M14 31.5 C10.8 35.0 8.0 36.2 5.6 34.4' : 'M12.2 28.5 C8.2 30.2 5.4 28.4 4.8 25.0'}
             stroke={armFill}
-            strokeWidth="2.2"
+            strokeWidth="2.0"
             strokeLinecap="round"
           />
           <circle
-            cx={isRow ? '1.2' : '-1.6'}
-            cy={isRow ? '36.2' : '16.2'}
-            r="3.8"
+            cx={isRow ? '4.8' : '4.4'}
+            cy={isRow ? '33.8' : '23.6'}
+            r="3.35"
             fill="#fff8ee"
             stroke={strokeDark}
-            strokeWidth="1.4"
+            strokeWidth="1.3"
           />
           <circle
-            cx={isRow ? '4.4' : '1.6'}
-            cy={isRow ? '34.6' : '14.5'}
-            r="1.6"
+            cx={isRow ? '7.4' : '7.0'}
+            cy={isRow ? '32.6' : '22.4'}
+            r="1.4"
             fill="#fff8ee"
             stroke={strokeDark}
-            strokeWidth="1.1"
+            strokeWidth="1.0"
           />
           <circle
-            cx={isRow ? '0.1' : '-2.8'}
-            cy={isRow ? '35.0' : '15.0'}
-            r="1.05"
+            cx={isRow ? '3.8' : '3.4'}
+            cy={isRow ? '32.8' : '22.6'}
+            r="0.9"
             fill="#ffffff"
           />
         </g>
 
-        {/* Right Cute Cartoon Waving / Cheering Arm & Gloved Hand */}
+        {/* Calm Thoughtful Right Hand */}
         <g className={isRow ? 'la-row-hand-right' : 'cb-hand-right'}>
           <path
-            d={isRow ? 'M34 31.5 C38.5 36.5 42.0 39.5 45.5 37.0' : 'M36 26.5 C41.8 27.0 46.0 23.0 48.6 18.2'}
+            d={isRow ? 'M34 31.5 C37.2 35.0 40.0 36.2 42.4 34.4' : 'M35.8 28.5 C39.8 29.8 42.6 27.0 41.8 23.4'}
             stroke={strokeDark}
-            strokeWidth="4.2"
+            strokeWidth="3.9"
             strokeLinecap="round"
           />
           <path
-            d={isRow ? 'M34 31.5 C38.5 36.5 42.0 39.5 45.5 37.0' : 'M36 26.5 C41.8 27.0 46.0 23.0 48.6 18.2'}
+            d={isRow ? 'M34 31.5 C37.2 35.0 40.0 36.2 42.4 34.4' : 'M35.8 28.5 C39.8 29.8 42.6 27.0 41.8 23.4'}
             stroke={armFill}
-            strokeWidth="2.2"
+            strokeWidth="2.0"
             strokeLinecap="round"
           />
           <circle
-            cx={isRow ? '46.8' : '49.6'}
-            cy={isRow ? '36.2' : '16.2'}
-            r="3.8"
+            cx={isRow ? '43.2' : '41.2'}
+            cy={isRow ? '33.8' : '21.8'}
+            r="3.35"
             fill="#fff8ee"
             stroke={strokeDark}
-            strokeWidth="1.4"
+            strokeWidth="1.3"
           />
           <circle
-            cx={isRow ? '43.6' : '46.4'}
-            cy={isRow ? '34.6' : '14.5'}
-            r="1.6"
+            cx={isRow ? '40.6' : '38.6'}
+            cy={isRow ? '32.6' : '20.8'}
+            r="1.4"
             fill="#fff8ee"
             stroke={strokeDark}
-            strokeWidth="1.1"
+            strokeWidth="1.0"
           />
           <circle
-            cx={isRow ? '47.9' : '50.8'}
-            cy={isRow ? '35.0' : '15.0'}
-            r="1.05"
+            cx={isRow ? '44.2' : '42.2'}
+            cy={isRow ? '32.8' : '20.8'}
+            r="0.9"
             fill="#ffffff"
           />
         </g>
@@ -448,48 +437,33 @@ const LivingArrowCharacter: React.FC<{
           </g>
         </g>
 
-        {/* Expressive Animated Brows */}
-        <g className="cb-brows">
-          <path d="M14.6 17.6 Q18.2 15.8 22.0 18.0" stroke={strokeDark} strokeWidth="1.65" strokeLinecap="round" />
-          <path d="M33.4 17.6 Q29.8 15.8 26.0 18.0" stroke={strokeDark} strokeWidth="1.65" strokeLinecap="round" />
+        {/* Expression 1 (~4.6s): Thoughtful / Düşünceli */}
+        <g className="cb-face-1">
+          <path d="M14.8 18.0 Q18.2 17.2 21.6 18.2" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M26.4 16.8 Q29.8 14.8 33.2 16.8" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M21.2 30.6 Q24.4 30.9 27.4 29.8" stroke={strokeDark} strokeWidth="1.9" strokeLinecap="round" fill="none" />
         </g>
 
-        {/* Expression 1: Big Happy Grin */}
-        <g className="cb-face-1">
+        {/* Expression 2 (~4.6s..6.7s): Gentle Warm Smile */}
+        <g className="cb-face-2">
+          <path d="M14.6 17.0 Q18.2 15.2 21.8 17.2" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M33.4 17.0 Q29.8 15.2 26.2 17.2" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M18.0 29.6 Q24 34.2 30.0 29.6" stroke={strokeDark} strokeWidth="1.95" strokeLinecap="round" fill="none" />
+        </g>
+
+        {/* Expression 3 (warm smile peak): Soft Cheerful Grin */}
+        <g className="cb-face-3">
+          <path d="M14.6 16.8 Q18.2 15.0 21.8 17.0" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M33.4 16.8 Q29.8 15.0 26.2 17.0" stroke={strokeDark} strokeWidth="1.6" strokeLinecap="round" />
           <path
-            d="M16.6 29.0 Q24 35.8 31.4 29.0 Q24 30.8 16.6 29.0 Z"
+            d="M17.6 29.4 Q24 35.0 30.4 29.4 Q24 31.0 17.6 29.4 Z"
             fill="#470914"
             stroke={strokeDark}
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
-          <path d="M17.8 29.4 Q24 31.4 30.2 29.4 Q24 30.4 17.8 29.4 Z" fill="#ffffff" />
-          <ellipse cx="24" cy="32.4" rx="3.2" ry="1.45" fill="#ff758a" />
-        </g>
-
-        {/* Expression 2: Excited / Surprised "O" Mouth */}
-        <g className="cb-face-2">
-          <ellipse cx="24" cy="31.2" rx="3.2" ry="3.7" fill="#470914" stroke={strokeDark} strokeWidth="1.35" />
-          <ellipse cx="24" cy="33.0" rx="1.9" ry="1.15" fill="#ff7a8c" />
-          <circle cx="22.9" cy="29.7" r="0.78" fill="#ffffff" fillOpacity="0.72" />
-        </g>
-
-        {/* Expression 3: Playful Cheeky Smile & Tongue Out */}
-        <g className="cb-face-3">
-          <path
-            d="M17.2 29.6 Q24 34.2 30.8 29.2"
-            stroke={strokeDark}
-            strokeWidth="1.95"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path
-            d="M22.2 31.8 Q25.0 36.2 27.6 31.2 Z"
-            fill="#ff758a"
-            stroke={strokeDark}
-            strokeWidth="1.15"
-            strokeLinejoin="round"
-          />
+          <path d="M18.8 29.8 Q24 31.5 29.2 29.8 Q24 30.7 18.8 29.8 Z" fill="#ffffff" />
+          <ellipse cx="24" cy="32.4" rx="2.9" ry="1.3" fill="#ff758a" />
         </g>
       </g>
     </svg>
@@ -532,42 +506,42 @@ const LivingPrismCharacter: React.FC<{ uid: string }> = React.memo(function Livi
       <ellipse className="cb-shadow" cx="24" cy="49.2" rx="12.5" ry="3.0" fill="#180a2e" fillOpacity="0.3" />
 
       <g className="cb-body la-body--prism">
-        {/* Left Waving Arm & Gloved Hand */}
+        {/* Calm Tucked Left Resting Arm */}
         <g className="cb-hand-left">
           <path
-            d="M11.5 27.5 C5.8 28.0 1.8 24.0 -0.8 19.2"
+            d="M12.2 29.8 C8.2 31.6 5.4 29.8 4.8 26.4"
             stroke="#2b0d59"
-            strokeWidth="4.3"
+            strokeWidth="3.9"
             strokeLinecap="round"
           />
           <path
-            d="M11.5 27.5 C5.8 28.0 1.8 24.0 -0.8 19.2"
+            d="M12.2 29.8 C8.2 31.6 5.4 29.8 4.8 26.4"
             stroke="#b580ff"
-            strokeWidth="2.2"
+            strokeWidth="2.0"
             strokeLinecap="round"
           />
-          <circle cx="-1.8" cy="17.2" r="3.9" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.4" />
-          <circle cx="1.5" cy="15.4" r="1.65" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.1" />
-          <circle cx="-3.0" cy="15.9" r="1.05" fill="#ffffff" />
+          <circle cx="4.4" cy="25.0" r="3.4" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.3" />
+          <circle cx="7.0" cy="23.8" r="1.4" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.0" />
+          <circle cx="3.4" cy="24.0" r="0.9" fill="#ffffff" />
         </g>
 
-        {/* Right Waving Arm & Gloved Hand */}
+        {/* Calm Thoughtful Right Hand */}
         <g className="cb-hand-right">
           <path
-            d="M36.5 27.5 C42.2 28.0 46.2 24.0 48.8 19.2"
+            d="M35.8 29.8 C39.8 31.0 42.6 28.0 41.8 24.4"
             stroke="#2b0d59"
-            strokeWidth="4.3"
+            strokeWidth="3.9"
             strokeLinecap="round"
           />
           <path
-            d="M36.5 27.5 C42.2 28.0 46.2 24.0 48.8 19.2"
+            d="M35.8 29.8 C39.8 31.0 42.6 28.0 41.8 24.4"
             stroke="#5ce0ff"
-            strokeWidth="2.2"
+            strokeWidth="2.0"
             strokeLinecap="round"
           />
-          <circle cx="49.8" cy="17.2" r="3.9" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.4" />
-          <circle cx="46.5" cy="15.4" r="1.65" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.1" />
-          <circle cx="51.0" cy="15.9" r="1.05" fill="#ffffff" />
+          <circle cx="41.2" cy="22.8" r="3.4" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.3" />
+          <circle cx="38.6" cy="21.8" r="1.4" fill="#fff9f2" stroke="#2b0d59" strokeWidth="1.0" />
+          <circle cx="42.2" cy="21.8" r="0.9" fill="#ffffff" />
         </g>
 
         {/* Faceted Rainbow Prismatic Diamond Body */}
@@ -618,48 +592,33 @@ const LivingPrismCharacter: React.FC<{ uid: string }> = React.memo(function Livi
           </g>
         </g>
 
-        {/* Expressive Brows */}
-        <g className="cb-brows">
-          <path d="M14.8 17.6 Q18.4 15.9 22.0 18.0" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
-          <path d="M33.2 17.6 Q29.6 15.9 26.0 18.0" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+        {/* Expression 1 (~4.6s): Thoughtful / Düşünceli */}
+        <g className="cb-face-1">
+          <path d="M15.0 18.0 Q18.4 17.3 21.6 18.2" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M26.4 16.8 Q29.8 14.9 33.0 16.8" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M21.2 30.6 Q24.4 30.9 27.2 29.8" stroke="#260c4d" strokeWidth="1.85" strokeLinecap="round" fill="none" />
         </g>
 
-        {/* Expression 1: Big Happy Grin */}
-        <g className="cb-face-1">
+        {/* Expression 2 (~4.6s..6.7s): Gentle Warm Smile */}
+        <g className="cb-face-2">
+          <path d="M14.8 17.0 Q18.4 15.3 21.8 17.2" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M33.2 17.0 Q29.6 15.3 26.2 17.2" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M18.2 29.6 Q24 34.0 29.8 29.6" stroke="#260c4d" strokeWidth="1.95" strokeLinecap="round" fill="none" />
+        </g>
+
+        {/* Expression 3 (warm smile peak): Soft Cheerful Grin */}
+        <g className="cb-face-3">
+          <path d="M14.8 16.8 Q18.4 15.1 21.8 17.0" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M33.2 16.8 Q29.6 15.1 26.2 17.0" stroke="#260c4d" strokeWidth="1.6" strokeLinecap="round" />
           <path
-            d="M16.8 29.0 Q24 35.6 31.2 29.0 Q24 30.8 16.8 29.0 Z"
+            d="M17.8 29.4 Q24 34.8 30.2 29.4 Q24 30.9 17.8 29.4 Z"
             fill="#470c38"
             stroke="#260c4d"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
-          <path d="M18.0 29.4 Q24 31.3 30.0 29.4 Q24 30.4 18.0 29.4 Z" fill="#ffffff" />
-          <ellipse cx="24" cy="32.3" rx="3.1" ry="1.4" fill="#ff73a8" />
-        </g>
-
-        {/* Expression 2: Excited / Surprised "O" Mouth */}
-        <g className="cb-face-2">
-          <ellipse cx="24" cy="31.2" rx="3.1" ry="3.6" fill="#470c38" stroke="#260c4d" strokeWidth="1.3" />
-          <ellipse cx="24" cy="33.0" rx="1.85" ry="1.1" fill="#ff7aa8" />
-          <circle cx="22.9" cy="29.8" r="0.76" fill="#ffffff" fillOpacity="0.72" />
-        </g>
-
-        {/* Expression 3: Playful Cheeky Smile & Tongue Out */}
-        <g className="cb-face-3">
-          <path
-            d="M17.4 29.6 Q24 34.0 30.6 29.2"
-            stroke="#260c4d"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path
-            d="M22.2 31.7 Q25.0 36.0 27.6 31.1 Z"
-            fill="#ff73a8"
-            stroke="#260c4d"
-            strokeWidth="1.15"
-            strokeLinejoin="round"
-          />
+          <path d="M18.9 29.8 Q24 31.4 29.1 29.8 Q24 30.6 18.9 29.8 Z" fill="#ffffff" />
+          <ellipse cx="24" cy="32.3" rx="2.8" ry="1.25" fill="#ff73a8" />
         </g>
       </g>
     </svg>
@@ -704,42 +663,42 @@ const LivingMultiplierCharacter: React.FC<{ uid: string }> = React.memo(
         <ellipse className="cb-shadow" cx="24" cy="48.8" rx="13.5" ry="3.1" fill="#261303" fillOpacity="0.32" />
 
         <g className="cb-body">
-          {/* Left Waving Arm & Gloved Hand */}
+          {/* Calm Tucked Left Resting Arm */}
           <g className="cb-hand-left">
             <path
-              d="M11 30 C5.5 30.5 1.8 26.2 -0.8 21.4"
+              d="M11.6 32.2 C7.6 34.0 4.8 32.2 4.2 28.8"
               stroke="#572c04"
-              strokeWidth="4.3"
+              strokeWidth="3.9"
               strokeLinecap="round"
             />
             <path
-              d="M11 30 C5.5 30.5 1.8 26.2 -0.8 21.4"
+              d="M11.6 32.2 C7.6 34.0 4.8 32.2 4.2 28.8"
               stroke="#ffbd38"
-              strokeWidth="2.2"
+              strokeWidth="2.0"
               strokeLinecap="round"
             />
-            <circle cx="-1.8" cy="19.2" r="3.95" fill="#fff9f0" stroke="#572c04" strokeWidth="1.4" />
-            <circle cx="1.5" cy="17.4" r="1.65" fill="#fff9f0" stroke="#572c04" strokeWidth="1.1" />
-            <circle cx="-3.0" cy="17.9" r="1.05" fill="#ffffff" />
+            <circle cx="3.8" cy="27.2" r="3.4" fill="#fff9f0" stroke="#572c04" strokeWidth="1.3" />
+            <circle cx="6.6" cy="26.0" r="1.4" fill="#fff9f0" stroke="#572c04" strokeWidth="1.0" />
+            <circle cx="2.8" cy="26.2" r="0.9" fill="#ffffff" />
           </g>
 
-          {/* Right Waving Arm & Gloved Hand */}
+          {/* Calm Thoughtful Right Hand */}
           <g className="cb-hand-right">
             <path
-              d="M37 30 C42.5 30.5 46.2 26.2 48.8 21.4"
+              d="M36.4 32.2 C40.4 33.4 43.2 30.4 42.2 26.8"
               stroke="#572c04"
-              strokeWidth="4.3"
+              strokeWidth="3.9"
               strokeLinecap="round"
             />
             <path
-              d="M37 30 C42.5 30.5 46.2 26.2 48.8 21.4"
+              d="M36.4 32.2 C40.4 33.4 43.2 30.4 42.2 26.8"
               stroke="#ffbd38"
-              strokeWidth="2.2"
+              strokeWidth="2.0"
               strokeLinecap="round"
             />
-            <circle cx="49.8" cy="19.2" r="3.95" fill="#fff9f0" stroke="#572c04" strokeWidth="1.4" />
-            <circle cx="46.5" cy="17.4" r="1.65" fill="#fff9f0" stroke="#572c04" strokeWidth="1.1" />
-            <circle cx="51.0" cy="17.9" r="1.05" fill="#ffffff" />
+            <circle cx="41.6" cy="25.2" r="3.4" fill="#fff9f0" stroke="#572c04" strokeWidth="1.3" />
+            <circle cx="38.8" cy="24.2" r="1.4" fill="#fff9f0" stroke="#572c04" strokeWidth="1.0" />
+            <circle cx="42.6" cy="24.2" r="0.9" fill="#ffffff" />
           </g>
 
           {/* Plump 24k Gold Octagon Coin Mascot Body */}
@@ -808,48 +767,33 @@ const LivingMultiplierCharacter: React.FC<{ uid: string }> = React.memo(
             </g>
           </g>
 
-          {/* Expressive Brows */}
-          <g className="cb-brows">
-            <path d="M14.4 21.8 Q18.0 20.0 21.8 22.2" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
-            <path d="M33.6 21.8 Q30.0 20.0 26.2 22.2" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+          {/* Expression 1 (~4.6s): Thoughtful / Düşünceli */}
+          <g className="cb-face-1">
+            <path d="M14.6 22.2 Q18.0 21.4 21.4 22.4" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+            <path d="M26.6 21.0 Q30.0 19.0 33.4 21.0" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+            <path d="M21.0 34.8 Q24.4 35.1 27.4 34.0" stroke="#3b1b04" strokeWidth="1.9" strokeLinecap="round" fill="none" />
           </g>
 
-          {/* Expression 1: Big Happy Grin */}
-          <g className="cb-face-1">
+          {/* Expression 2 (~4.6s..6.7s): Gentle Warm Smile */}
+          <g className="cb-face-2">
+            <path d="M14.4 21.2 Q18.0 19.4 21.6 21.4" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+            <path d="M33.6 21.2 Q30.0 19.4 26.4 21.4" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+            <path d="M17.8 33.8 Q24 38.4 30.2 33.8" stroke="#3b1b04" strokeWidth="2.0" strokeLinecap="round" fill="none" />
+          </g>
+
+          {/* Expression 3 (warm smile peak): Soft Cheerful Grin */}
+          <g className="cb-face-3">
+            <path d="M14.4 21.0 Q18.0 19.2 21.6 21.2" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
+            <path d="M33.6 21.0 Q30.0 19.2 26.4 21.2" stroke="#3b1b04" strokeWidth="1.65" strokeLinecap="round" />
             <path
-              d="M16.4 33.4 Q24 40.4 31.6 33.4 Q24 35.3 16.4 33.4 Z"
+              d="M17.4 33.6 Q24 39.2 30.6 33.6 Q24 35.2 17.4 33.6 Z"
               fill="#4f1407"
               stroke="#3b1b04"
               strokeWidth="1.3"
               strokeLinejoin="round"
             />
-            <path d="M17.6 33.8 Q24 35.8 30.4 33.8 Q24 34.8 17.6 33.8 Z" fill="#ffffff" />
-            <ellipse cx="24" cy="36.8" rx="3.3" ry="1.5" fill="#ff7385" />
-          </g>
-
-          {/* Expression 2: Excited / Surprised "O" Mouth */}
-          <g className="cb-face-2">
-            <ellipse cx="24" cy="35.6" rx="3.2" ry="3.7" fill="#4f1407" stroke="#3b1b04" strokeWidth="1.35" />
-            <ellipse cx="24" cy="37.4" rx="1.9" ry="1.15" fill="#ff7a8a" />
-            <circle cx="22.9" cy="34.1" r="0.78" fill="#ffffff" fillOpacity="0.72" />
-          </g>
-
-          {/* Expression 3: Playful Cheeky Smile & Tongue Out */}
-          <g className="cb-face-3">
-            <path
-              d="M17.0 34.0 Q24 38.6 31.0 33.6"
-              stroke="#3b1b04"
-              strokeWidth="1.95"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d="M22.2 36.2 Q25.0 40.6 27.6 35.6 Z"
-              fill="#ff7385"
-              stroke="#3b1b04"
-              strokeWidth="1.15"
-              strokeLinejoin="round"
-            />
+            <path d="M18.6 34.0 Q24 35.6 29.4 34.0 Q24 34.8 18.6 34.0 Z" fill="#ffffff" />
+            <ellipse cx="24" cy="36.6" rx="2.9" ry="1.3" fill="#ff7385" />
           </g>
         </g>
       </svg>
@@ -867,6 +811,7 @@ export interface BlockCellProps {
   isInvalidGhost?: boolean;
   isHintGhost?: boolean;
   isClearPreview?: boolean;
+  clearPreviewColor?: BlockColor | null;
   isJustPlaced?: boolean;
   preserveColorFace?: boolean;
   colorblindMode?: boolean;
@@ -885,6 +830,7 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
   isInvalidGhost = false,
   isHintGhost = false,
   isClearPreview = false,
+  clearPreviewColor = null,
   isJustPlaced = false,
   preserveColorFace = false,
   colorblindMode = false,
@@ -898,10 +844,15 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
   const isLivingFruit = gem !== null && !isLivingSpecial;
   const isLivingCell = isLivingSpecial || isLivingFruit;
   const isGhostPreview = isGhost || isInvalidGhost || isHintGhost;
+  // Block Blast color-synchronized clear preview: plain blocks in a line about to clear
+  // shift into the dragged piece's color so the clear lane lights up cohesively!
+  const isColorSyncedPreview =
+    isClearPreview && clearPreviewColor !== null && !isLivingCell && !isGhostPreview;
+  const displayColor: BlockColor = isColorSyncedPreview ? clearPreviewColor : color;
 
   const classes = [
     'aurelia-block-cell',
-    `aurelia-block--${color}`,
+    `aurelia-block--${displayColor}`,
     gem ? 'aurelia-block-cell--has-gem' : '',
     special ? `aurelia-block-cell--special aurelia-block-cell--special-${special}` : '',
     isLivingCell ? 'aurelia-block-cell--living' : '',
@@ -912,6 +863,7 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
     isInvalidGhost ? 'aurelia-block-cell--invalid-ghost' : '',
     isHintGhost ? 'aurelia-block-cell--hint-ghost' : '',
     isClearPreview ? 'aurelia-block-cell--clear-preview' : '',
+    isColorSyncedPreview ? 'aurelia-block-cell--clear-sync' : '',
     isJustPlaced ? 'aurelia-block-cell--just-placed' : '',
     preserveColorFace ? 'aurelia-block-cell--preserve-color' : '',
     colorblindMode ? 'aurelia-block-cell--cb' : '',
@@ -947,23 +899,11 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
       data-locked={locked ? 'true' : undefined}
       data-hint-ghost={isHintGhost ? 'true' : undefined}
     >
-      {/* 3D Jewel Cut Bevel Table & Specular Gloss (omitted on all borderless living characters!) */}
-      {!isLivingCell && (
-        <>
-          <span className="aurelia-block-cell__bevel" aria-hidden="true" />
-          <span className="aurelia-block-cell__sheen" aria-hidden="true" />
-        </>
-      )}
+      {/* 3D Jewel Cut Bevel Table & Specular Gloss on ALL tiles (crisp square border on every item!) */}
+      <span className="aurelia-block-cell__bevel" aria-hidden="true" />
+      <span className="aurelia-block-cell__sheen" aria-hidden="true" />
 
-      {/* Subtle borderless colored ground aura when a living fruit ALSO counts for a Color Goal */}
-      {isLivingFruit && preserveColorFace && (
-        <span
-          className={`aurelia-block-cell__color-aura aurelia-block-cell__color-aura--${color}`}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Borderless Living Fruit Mascot (zero square tile background!) */}
+      {/* Living Fruit Mascot framed cleanly inside its sculpted bordered tile */}
       {isLivingFruit && gem && (
         <span className="aurelia-block-cell__living-fruit-wrap">
           <LivingFruitCharacter
@@ -1154,8 +1094,8 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
       {/* Smart Hint Emerald-Gold Beacon Ring */}
       {isHintGhost && <span className="aurelia-block-cell__hint-ring" aria-hidden="true" />}
 
-      {/* Radiant Clear-Preview Golden Shimmer Ring (omitted on borderless living characters) */}
-      {isClearPreview && !isLivingCell && (
+      {/* Radiant Clear-Preview Golden Shimmer Ring on all tiles */}
+      {isClearPreview && (
         <span className="aurelia-block-cell__clear-ring" aria-hidden="true" />
       )}
     </div>

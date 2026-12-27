@@ -287,6 +287,10 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
       const isWorld2Lighthouse = levelId >= 31 && levelId <= 60;
       const isWorld3Castle = levelId >= 61 && levelId <= 90;
       const isWorld4Chateau = levelId >= 91 && levelId <= 120;
+      const isExpandedWorld = levelId > 120;
+      const expandedArcTier = isExpandedWorld
+        ? (Math.floor((levelId - 1) / 30) - 4) % 5
+        : -1;
       const isFriendlyWorld = isWorld1CozyHouse || isWorld2Lighthouse;
       const maxDealDifficulty = isWorld1CozyHouse
         ? levelId <= 18
@@ -300,7 +304,11 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
             ? 8
             : isWorld4Chateau
               ? 9
-              : MAX_NORMAL_DEAL_DIFFICULTY;
+              : isExpandedWorld
+                ? expandedArcTier <= 1
+                  ? 8
+                  : 9
+                : MAX_NORMAL_DEAL_DIFFICULTY;
       const openingFairDeals = isWorld1CozyHouse
         ? 12
         : isWorld2Lighthouse
@@ -309,7 +317,11 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
             ? 5
             : isWorld4Chateau
               ? 4
-              : OPENING_FAIR_DEAL_MAX_INDEX;
+              : isExpandedWorld
+                ? expandedArcTier <= 1
+                  ? 6
+                  : 5
+                : OPENING_FAIR_DEAL_MAX_INDEX;
       const baseTetrominoWeight =
         level?.tetrominoWeight ?? DEFAULT_TETROMINO_WEIGHT;
       const tunedTetrominoWeight = isWorld1CozyHouse
@@ -320,7 +332,9 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
             ? Math.min(baseTetrominoWeight, 0.62)
             : isWorld4Chateau
               ? Math.min(baseTetrominoWeight, 0.66)
-              : baseTetrominoWeight;
+              : isExpandedWorld
+                ? Math.min(baseTetrominoWeight, expandedArcTier <= 1 ? 0.62 : 0.66)
+                : baseTetrominoWeight;
       return {
         dealIndex,
         goals,
@@ -333,7 +347,8 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowGrandPieces: isFriendlyWorld
           ? false
           : (level?.allowGrandPieces ?? false),
-        allowExpertPieces: levelId >= 100,
+        allowExpertPieces:
+          levelId >= 100 && (!isExpandedWorld || expandedArcTier >= 2),
         specialSpawnChance: levelId >= 13 ? 0.09 : 0,
         maxDealDifficulty,
         openingFairDeals,
