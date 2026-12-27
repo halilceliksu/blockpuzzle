@@ -20,6 +20,7 @@ import {
   previewPlacement,
   rotatePieceCW,
   rotateTrayPiece,
+  stepRoamingCuteBombs,
   undoLastMove,
   type RefillTrayFn,
 } from '../engine/boardEngine';
@@ -1682,7 +1683,7 @@ describe('Board Engine — Special Tile Chain Effects & Infinite-Recursion Safet
     expect(nextState.grid[2][7].filled).toBe(true);
   });
 
-  it('cute_bomb explodes a 5×5 zone (2 rows & 2 cols in every direction), collects fruits, leaves distance-3 cells untouched, and chains into another cute_bomb', () => {
+  it('cute_bomb blasts EVERY currently filled square across the entire board (including distant corners, locks & ice) and continues seamlessly if top goals remain unfinished', () => {
     const presets: PresetCellSpec[] = [
       // Row 3 has 7 filled cells; col 3 holds our primary cute_bomb, col 7 is open for DOT1 completion
       { row: 3, col: 0, color: 'crimson' },
@@ -1692,53 +1693,125 @@ describe('Board Engine — Special Tile Chain Effects & Infinite-Recursion Safet
       { row: 3, col: 4, color: 'sapphire' },
       { row: 3, col: 5, color: 'amethyst' },
       { row: 3, col: 6, color: 'cyan' },
-      // Cells 1 and 2 steps away from (3, 3) -> MUST all blast & collect their fruits!
-      { row: 1, col: 1, color: 'emerald', gem: 'emerald' }, // (-2, -2) corner of 5×5
-      { row: 1, col: 5, color: 'amber', gem: 'gold' },      // (-2, +2) corner of 5×5
-      { row: 5, col: 1, color: 'crimson', gem: 'ruby' },    // (+2, -2) corner of 5×5
-      { row: 5, col: 5, color: 'sapphire', special: 'cute_bomb' }, // (+2, +2) 2nd bomb -> chains to (7, 7)!
-      { row: 7, col: 7, color: 'amethyst', gem: 'sapphire' }, // (+2, +2) from chained bomb at (5, 5)!
-      // Cell at distance 3 from BOTH (3,3) and (5,5) -> MUST survive!
+      // Fruits & obstacles spread across the ENTIRE board including far corners (0,0), (0,7), (7,7)!
+      { row: 1, col: 1, color: 'emerald', gem: 'emerald' },
+      { row: 1, col: 5, color: 'amber', gem: 'gold', locked: true },
+      { row: 5, col: 1, color: 'crimson', gem: 'ruby', iceLayers: 2 },
+      { row: 7, col: 7, color: 'amethyst', gem: 'sapphire' },
       { row: 0, col: 0, color: 'obsidian' },
-      { row: 0, col: 7, color: 'obsidian' },
+      { row: 0, col: 7, color: 'obsidian', gem: 'ruby' },
     ];
 
     const grid = createGridFromPresets(8, presets);
     const dot = makePiece('DOT1', 'u-bomb-trigger', { color: 'amber' });
+    const mockLevel: LevelConfig = {
+      id: 999,
+      chapterId: 'golden_courtyard',
+      nameTr: 'Test Bomba',
+      nameEn: 'Test Bomb',
+      subtitleTr: '',
+      subtitleEn: '',
+      boardSize: 8,
+      presetCells: presets,
+      goals: [{ id: 'g-ruby', type: 'gem', gem: 'ruby', target: 10 }],
+      starThresholds: [500, 1000, 1500],
+      gemSpawnWeights: { ruby: 100 },
+      gemSpawnChance: 1,
+      tetrominoWeight: 0.5,
+      allowGrandPieces: false,
+      rewardGold: 50,
+      difficulty: 'medium',
+    };
     const state = createInitialGameState({
-      mode: 'endless',
-      level: null,
-      initialTray: [dot, makePiece('DOT1', 'u-b2'), makePiece('DOT1', 'u-b3')],
-      endlessPresetCells: presets,
+      mode: 'level',
+      level: mockLevel,
+      initialTray: [
+        dot,
+        makePiece('DOM2_H', 'u-b2', { color: 'emerald', gemsByCellIndex: { 0: 'ruby' } }),
+        makePiece('O4', 'u-b3', { color: 'amber', gemsByCellIndex: { 1: 'ruby' } }),
+      ],
     });
 
-    // Preview should also report the 5×5 blast cells and fruits to be collected
+    // Preview should report EVERY filled cell across the entire board (including corners!)
     const preview = previewPlacement(grid, dot, 3, 7);
     expect(preview.valid).toBe(true);
-    expect(preview.willBombBlastCells?.some((c) => c.row === 1 && c.col === 1)).toBe(true);
-    expect(preview.willCollectGems.some((g) => g.row === 1 && g.col === 1 && g.gem === 'emerald')).toBe(true);
-    expect(preview.willCollectGems.some((g) => g.row === 7 && g.col === 7 && g.gem === 'sapphire')).toBe(true);
+    expect(preview.willBombBlastCells?.some((c) => c.row === 0 && c.col === 0)).toBe(true);
+    expect(preview.willBombBlastCells?.some((c) => c.row === 7 && c.col === 7)).toBe(true);
+    expect(preview.willCollectGems.some((g) => g.row === 0 && g.col === 7 && g.gem === 'ruby')).toBe(true);
 
     const { nextState, result } = applyPlacement(state, 'u-bomb-trigger', 3, 7, makeDummyRefill());
     expect(result.valid).toBe(true);
-    expect(result.specialTriggers?.filter((t) => t.type === 'cute_bomb')).toHaveLength(2);
+    expect(result.specialTriggers?.some((t) => t.type === 'cute_bomb')).toBe(true);
 
-    // Every cell inside the primary 5×5 and chained 5×5 blast must be cleared
-    expect(nextState.grid[1][1].filled).toBe(false);
+    // ENTIRE board must now be completely cleared (including far corners, locked & 2-layer ice!)
+    expect(isBoardCompletelyEmpty(nextState.grid)).toBe(true);
+    expect(nextState.grid[0][0].filled).toBe(false);
+    expect(nextState.grid[0][7].filled).toBe(false);
     expect(nextState.grid[1][5].filled).toBe(false);
     expect(nextState.grid[5][1].filled).toBe(false);
-    expect(nextState.grid[5][5].filled).toBe(false);
     expect(nextState.grid[7][7].filled).toBe(false);
 
-    // Fruits inside both 5×5 blasts must be collected
+    // Every fruit on the board was collected (2 rubies, 1 emerald, 1 gold, 1 sapphire)
+    expect(nextState.collectedGems.ruby).toBe(2);
     expect(nextState.collectedGems.emerald).toBe(1);
     expect(nextState.collectedGems.gold).toBe(1);
-    expect(nextState.collectedGems.ruby).toBe(1);
     expect(nextState.collectedGems.sapphire).toBe(1);
 
-    // Cells at distance >= 3 from both bombs must remain intact
-    expect(nextState.grid[0][0].filled).toBe(true);
-    expect(nextState.grid[0][7].filled).toBe(true);
+    // Because goal requires 10 rubies and only 2 were collected, play CONTINUES seamlessly from the bottom tray!
+    expect(nextState.status).toBe('playing');
+    expect(nextState.goals[0].current).toBe(2);
+    expect(nextState.tray.filter((p) => !p.placed).every((p) => p.canFit)).toBe(true);
+  });
+
+  it('stepRoamingCuteBombs hops 1 square in 8 directions onto empty cells, dodges high-pressure lines, respects hovered ghost cells, and stays put when boxed in', () => {
+    // 1. Evasive escape from a 6/8 high-pressure row (Row 3 has 6 filled cells including bomb at (3,3))
+    const presets: PresetCellSpec[] = [
+      { row: 3, col: 0, color: 'amber' },
+      { row: 3, col: 1, color: 'amber' },
+      { row: 3, col: 2, color: 'amber' },
+      { row: 3, col: 3, color: 'crimson', special: 'cute_bomb' },
+      { row: 3, col: 4, color: 'amber' },
+      { row: 3, col: 5, color: 'amber' },
+    ];
+    const state = createInitialGameState({
+      mode: 'endless',
+      level: null,
+      initialTray: [makePiece('DOT1', 'r1'), makePiece('DOM2_H', 'r2'), makePiece('O4', 'r3')],
+      endlessPresetCells: presets,
+    });
+
+    const { nextState, moves } = stepRoamingCuteBombs(state, { rng: () => 0.1 });
+    expect(moves).toHaveLength(1);
+    const mv = moves[0];
+    expect(mv.fromRow).toBe(3);
+    expect(mv.fromCol).toBe(3);
+    expect(Math.max(Math.abs(mv.toRow - 3), Math.abs(mv.toCol - 3))).toBe(1);
+    // Must escape OUT of dangerous Row 3 into quieter Row 2 or Row 4!
+    expect(mv.toRow).not.toBe(3);
+    expect(nextState.grid[3][3].filled).toBe(false);
+    expect(nextState.grid[mv.toRow][mv.toCol].special).toBe('cute_bomb');
+
+    // 2. Boxed-in trap: when all 8 surrounding cells are occupied, bomb CANNOT escape (catchable!)
+    const boxedPresets: PresetCellSpec[] = [
+      { row: 3, col: 3, color: 'crimson', special: 'cute_bomb' },
+      { row: 2, col: 2, color: 'amber' },
+      { row: 2, col: 3, color: 'amber' },
+      { row: 2, col: 4, color: 'amber' },
+      { row: 3, col: 2, color: 'amber' },
+      { row: 3, col: 4, color: 'amber' },
+      { row: 4, col: 2, color: 'amber' },
+      { row: 4, col: 3, color: 'amber' },
+      { row: 4, col: 4, color: 'amber' },
+    ];
+    const boxedState = createInitialGameState({
+      mode: 'endless',
+      level: null,
+      initialTray: [makePiece('DOT1', 'b1'), makePiece('DOM2_H', 'b2'), makePiece('O4', 'b3')],
+      endlessPresetCells: boxedPresets,
+    });
+    const boxedStep = stepRoamingCuteBombs(boxedState, { rng: () => 0.2 });
+    expect(boxedStep.moves).toHaveLength(0);
+    expect(boxedStep.nextState.grid[3][3].special).toBe('cute_bomb');
   });
 });
 

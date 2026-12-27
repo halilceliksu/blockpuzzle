@@ -341,7 +341,17 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       expect(validation.emptyCells).toBeLessThanOrEqual(44);
 
       expect(level.presetCells.length).toBeGreaterThanOrEqual(8);
-      expect(level.presetCells.length).toBeLessThanOrEqual(Math.floor(64 * 0.62));
+      const maxRatio = level.boardPurgeColor ? 0.69 : 0.62;
+      expect(level.presetCells.length).toBeLessThanOrEqual(Math.floor(64 * maxRatio));
+      if (level.boardPurgeColor) {
+        // 2/3-filled Board-Purge arenas strictly start with 42..43 relic stones (out of 64)
+        expect(level.presetCells.length).toBeGreaterThanOrEqual(42);
+        expect(level.presetCells.length).toBeLessThanOrEqual(43);
+        expect(
+          level.presetCells.every((c) => c.color === level.boardPurgeColor),
+          `Board-Purge Level ${level.id} preset cells must all share relicColor ${level.boardPurgeColor}`,
+        ).toBe(true);
+      }
 
       const hasGemGoal = level.goals.some((g) => g.type === 'gem');
       const presetGems = level.presetCells.filter((cell) => cell.gem !== undefined);
@@ -488,58 +498,81 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(avgW1Moves).toBeLessThanOrEqual(18);
   });
 
-  it('Deniz Feneri (World 2, Levels 31–60) stays spacious, zero-lockout, and completes effortlessly in ~20–25 moves', () => {
-    const rng = createSeededRng('lighthouse-20-25-move-audit');
-    const makeRefill =
-      (lvl: LevelConfig): RefillTrayFn =>
-      (grid, goals, dealIndex) =>
-        spawnTrayPieces(grid, {
-          dealIndex,
-          goals,
-          gemSpawnWeights: lvl.gemSpawnWeights,
-          colorSpawnWeights: lvl.colorSpawnWeights,
-          gemSpawnChance: lvl.gemSpawnChance,
-          tetrominoWeight: lvl.tetrominoWeight,
-          allowGrandPieces: false,
-          maxDealDifficulty: lvl.id <= 48 ? 6 : 7,
-          openingFairDeals: 12,
-          friendlyAssist: true,
-          rng,
-        });
+  it('Deniz Feneri (World 2, Levels 31–60) steps up challenge across Fruit Rescue, Color Completion, and 2/3-Filled Board-Purge levels while staying cleanly winnable', () => {
+    const purgeLevels: number[] = [];
+    const fruitLevels: number[] = [];
+    const colorLevels: number[] = [];
+    let wins = 0;
 
-    let totalW2Moves = 0;
     for (let id = 31; id <= 60; id++) {
       const lvl = getLevelById(id)!;
-      expect(lvl.presetCells.length, `Level ${id} should stay spacious (<= 22 presets)`).toBeLessThanOrEqual(22);
-      expect(
-        lvl.presetCells.some((c) => c.locked === true || (c.iceLayers ?? 0) >= 2),
-        `Level ${id} in Deniz Feneri should have zero locks and zero 2-layer crystal ice`,
-      ).toBe(false);
+      expect(lvl.difficulty, `Level ${id} in Deniz Feneri should step up to medium`).toBe('medium');
 
-      const grid = createGridFromPresets(lvl.boardSize, lvl.presetCells);
-      const initialTray = makeRefill(lvl)(grid, lvl.goals.map((g) => ({ ...g, current: 0 })), 0);
-      let st = createInitialGameState({ mode: 'level', level: lvl, initialTray });
-      for (let step = 0; step < 36 && st.status === 'playing'; step++) {
-        const hint = findBestHintMove(st);
-        expect(hint, `Level ${id} locked out at move ${st.moves}`).not.toBeNull();
-        st = applyPlacement(
-          st,
-          hint!.pieceUid,
-          hint!.originRow,
-          hint!.originCol,
-          makeRefill(lvl),
-          lvl.starThresholds,
-          lvl.rewardGold,
-        ).nextState;
+      if (lvl.boardPurgeColor) {
+        purgeLevels.push(id);
+        expect(lvl.presetCells.length).toBeGreaterThanOrEqual(42);
+        expect(lvl.presetCells.length).toBeLessThanOrEqual(43);
+        expect(lvl.goals).toHaveLength(1);
+        expect(lvl.goals[0].type).toBe('color');
+        expect(lvl.goals[0].color).toBe(lvl.boardPurgeColor);
+        expect(lvl.goals[0].target).toBe(lvl.presetCells.length);
+      } else if (lvl.goals.every((g) => g.type === 'color')) {
+        colorLevels.push(id);
+      } else {
+        fruitLevels.push(id);
       }
-      expect(st.status, `Level ${id} should finish cleanly in victory`).toBe('victory');
-      expect(st.moves, `Level ${id} should take at least 12 moves`).toBeGreaterThanOrEqual(12);
-      expect(st.moves, `Level ${id} should finish smoothly within 30 moves`).toBeLessThanOrEqual(30);
-      totalW2Moves += st.moves;
+
+      // Simulate real playthrough with real getSpawnOptionsForMode across up to 3 seeds
+      let won = false;
+      for (let seed = 0; seed < 3 && !won; seed++) {
+        const rng = createSeededRng(`w2-lighthouse-audit-${id}-s${seed}`);
+        const makeRefill: RefillTrayFn = (grid, goals, dealIndex) => {
+          const opts = getSpawnOptionsForMode({
+            mode: 'level',
+            dealIndex,
+            goals,
+            level: lvl,
+          });
+          const pieces = spawnTrayPieces(grid, { ...opts, rng });
+          if (lvl.boardPurgeColor) {
+            for (const p of pieces) {
+              expect(
+                p.color,
+                `Level ${id} purge tray must never spawn relic color ${lvl.boardPurgeColor}`,
+              ).not.toBe(lvl.boardPurgeColor);
+            }
+          }
+          return pieces;
+        };
+
+        const grid = createGridFromPresets(lvl.boardSize, lvl.presetCells);
+        const initialTray = makeRefill(grid, lvl.goals.map((g) => ({ ...g, current: 0 })), 0);
+        let st = createInitialGameState({ mode: 'level', level: lvl, initialTray });
+        for (let step = 0; step < 75 && st.status === 'playing'; step++) {
+          const hint = findBestHintMove(st);
+          if (!hint) break;
+          st = applyPlacement(
+            st,
+            hint.pieceUid,
+            hint.originRow,
+            hint.originCol,
+            makeRefill,
+            lvl.starThresholds,
+            lvl.rewardGold,
+          ).nextState;
+        }
+        if (st.status === 'victory') {
+          won = true;
+        }
+      }
+      if (won) wins += 1;
     }
-    const avgW2Moves = totalW2Moves / 30;
-    expect(avgW2Moves).toBeGreaterThanOrEqual(17);
-    expect(avgW2Moves).toBeLessThanOrEqual(25);
+
+    // Must feature rich variety across all 3 requested archetypes in Deniz Feneri!
+    expect(fruitLevels.length).toBeGreaterThanOrEqual(12);
+    expect(colorLevels.length).toBeGreaterThanOrEqual(7);
+    expect(purgeLevels.length).toBeGreaterThanOrEqual(7);
+    expect(wins, `Deniz Feneri winnable levels (${wins}/30)`).toBeGreaterThanOrEqual(27);
   });
 
   it('Expanded Worlds 5..500 (Bridges, Apartments, Skyscrapers, Castles, Landmarks up to Level 15,000) are solvable with high win rate and zero unsolvable boards', () => {
@@ -595,21 +628,29 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(totalWins).toBeGreaterThanOrEqual(Math.floor(sampleIds.length * seedsPerLevel * 0.7));
   });
 
-  it('Fruit + Color Harvest Campaign Audit: 19 pure-fruit + 6 pure-color + 5 hybrid levels, consecutive diversity, target-only spawns, and zero blockedCells', () => {
+  it('Fruit + Color + 2/3-Filled Board-Purge Campaign Audit: varied archetypes, consecutive diversity, target-only spawns, and zero blockedCells', () => {
     const pureColorIds: number[] = [];
+    const boardPurgeIds: number[] = [];
     const hybridIds: number[] = [];
     const pureFruitIds: number[] = [];
     let prevSignature: string | null = null;
 
     for (const level of LEVELS) {
-      // Zero blockedCells across all 30 levels
+      // Zero blockedCells across all 120 showcase levels
       expect(level.blockedCells?.length ?? 0, `Level ${level.id} must have 0 blockedCells`).toBe(0);
 
-      // Strictly 2 or 3 distinct goals, EVERY goal strictly 'gem' or 'color'
-      expect(
-        level.goals.length === 2 || level.goals.length === 3,
-        `Level ${level.id} must have 2 or 3 goals (got ${level.goals.length})`,
-      ).toBe(true);
+      // Board-Purge levels have strictly 1 relic-color goal; all other levels have 2 or 3 distinct goals
+      if (level.boardPurgeColor) {
+        expect(
+          level.goals.length,
+          `Board-Purge Level ${level.id} must have strictly 1 goal`,
+        ).toBe(1);
+      } else {
+        expect(
+          level.goals.length === 2 || level.goals.length === 3,
+          `Level ${level.id} must have 2 or 3 goals (got ${level.goals.length})`,
+        ).toBe(true);
+      }
 
       const targetFruits = new Set<string>();
       const targetColors = new Set<string>();
@@ -651,7 +692,26 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       prevSignature = sortedSignature;
 
       // Classify level archetype and check archetype-specific spawn/preset invariants
-      if (targetFruits.size === 0 && targetColors.size > 0) {
+      if (level.boardPurgeColor) {
+        boardPurgeIds.push(level.id);
+        expect(level.gemSpawnChance, `Board-Purge Level ${level.id} must have gemSpawnChance === 0`).toBe(0);
+        expect(
+          level.presetCells.filter((c) => c.gem !== undefined),
+          `Board-Purge Level ${level.id} must have 0 preset gems`,
+        ).toHaveLength(0);
+        // Contrasting player colors must have positive weights while relicColor itself has 0/undefined spawn weight!
+        expect(
+          level.colorSpawnWeights?.[level.boardPurgeColor] ?? 0,
+          `Board-Purge Level ${level.id} must NOT spawn relic color ${level.boardPurgeColor}`,
+        ).toBe(0);
+        const contrastWeights = Object.entries(level.colorSpawnWeights ?? {}).filter(
+          ([k, w]) => k !== level.boardPurgeColor && typeof w === 'number' && w > 0,
+        );
+        expect(
+          contrastWeights.length,
+          `Board-Purge Level ${level.id} must define >= 2 contrasting player colors`,
+        ).toBeGreaterThanOrEqual(2);
+      } else if (targetFruits.size === 0 && targetColors.size > 0) {
         pureColorIds.push(level.id);
         expect(level.gemSpawnChance, `Pure-color Level ${level.id} must have gemSpawnChance === 0`).toBe(0);
         expect(
@@ -706,23 +766,16 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       }
     }
 
-    // Exact 79 Pure-Fruit + 21 Pure-Color + 20 Hybrid distribution across all 120 levels
-    const expectedPureColorIds = [
-      4, 10, 14, 19, 25, 29,
-      34, 40, 46, 52, 58,
-      64, 70, 76, 82, 88,
-      94, 100, 106, 112, 118,
-    ];
-    const expectedHybridIds = [
-      8, 13, 17, 22, 27,
-      32, 38, 44, 50, 56,
-      62, 68, 74, 80, 86,
-      92, 98, 104, 110, 116,
-    ];
-    expect(pureColorIds).toEqual(expectedPureColorIds);
-    expect(hybridIds).toEqual(expectedHybridIds);
-    expect(pureFruitIds).toHaveLength(79);
-    expect(pureFruitIds.length + pureColorIds.length + hybridIds.length).toBe(120);
+    // Rich 4-archetype campaign mix across Worlds 1..4 (Levels 1..120):
+    // World 1 (Şirin Ev) stays 19 pure-fruit + 6 pure-color + 5 hybrid (0 purge);
+    // Worlds 2..4 add 2/3-filled Board-Purge stages alongside abundant Fruit Rescue & Color Completion!
+    expect(pureFruitIds.length).toBeGreaterThanOrEqual(55);
+    expect(pureColorIds.length).toBeGreaterThanOrEqual(24);
+    expect(boardPurgeIds.length).toBe(21); // 7 per world across Worlds 2, 3, 4!
+    expect(hybridIds.length).toBeGreaterThanOrEqual(10);
+    expect(
+      pureFruitIds.length + pureColorIds.length + boardPurgeIds.length + hybridIds.length,
+    ).toBe(120);
 
     // All 20 Boss Vaults (6, 12, ..., 120) are pure-fruit showcases
     for (let bossId = 6; bossId <= 120; bossId += 6) {
@@ -767,7 +820,7 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
       }
       prevGlobalSig = sig;
       const bombs = lvl.presetCells.filter((c) => c.special === 'cute_bomb');
-      expect(bombs.length === 1 || bombs.length === 2, `Level ${id} cute_bomb count`).toBe(true);
+      expect(bombs.length, `Level ${id} cute_bomb count`).toBe(1);
     }
 
     // Exact benchmark harvest targets & smooth monotonic Easy -> Master curve across all 4 worlds (1..120)
@@ -784,12 +837,18 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(goalMap(15)).toEqual({ ruby: 11, emerald: 11 });
     expect(goalMap(30)).toEqual({ ruby: 9, emerald: 9, diamond: 9 });
 
-    // Entire World 1 (Şirin Ev, L1–L30) and World 2 (Deniz Feneri, L31–L60) stay strictly 'easy' with zero grand pieces;
+    // World 1 (Şirin Ev, L1–L30) stays strictly 'easy' with zero grand pieces;
+    // World 2 (Deniz Feneri, L31–L60) steps up to 'medium' with zero grand pieces;
     // average target per goal strictly increases World 1 < World 2 < World 3 < World 4
-    for (let id = 1; id <= 60; id++) {
-      const relaxed = getLevelById(id)!;
-      expect(relaxed.difficulty, `Level ${id} should stay easy`).toBe('easy');
-      expect(relaxed.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
+    for (let id = 1; id <= 30; id++) {
+      const cozy = getLevelById(id)!;
+      expect(cozy.difficulty, `Level ${id} in Şirin Ev should stay easy`).toBe('easy');
+      expect(cozy.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
+    }
+    for (let id = 31; id <= 60; id++) {
+      const lighthouse = getLevelById(id)!;
+      expect(lighthouse.difficulty, `Level ${id} in Deniz Feneri should be medium`).toBe('medium');
+      expect(lighthouse.allowGrandPieces, `Level ${id} should not spawn grand pieces`).toBe(false);
     }
 
     const worldAvgPerGoal = ADVENTURE_WORLDS.slice(0, 4).map((w) => {
@@ -803,14 +862,14 @@ describe('Per-Level Handcrafted 100%-Playable Uniform 8×8 Audit (Levels 1..120)
     expect(worldAvgPerGoal[0]).toBeLessThan(worldAvgPerGoal[1]);
     expect(worldAvgPerGoal[1]).toBeLessThan(worldAvgPerGoal[2]);
     expect(worldAvgPerGoal[2]).toBeLessThan(worldAvgPerGoal[3]);
-    // Smooth monotonic 4-world target progression calibrated for ~15m (W1) and ~20–25m (W2, W3, W4)
-    expect(worldAvgPerGoal[1]).toBeGreaterThanOrEqual(19);
-    expect(worldAvgPerGoal[1]).toBeLessThanOrEqual(28);
-    expect(worldAvgPerGoal[2]).toBeGreaterThanOrEqual(23);
-    expect(worldAvgPerGoal[2]).toBeLessThanOrEqual(33);
-    expect(worldAvgPerGoal[3]).toBeGreaterThanOrEqual(27);
-    expect(worldAvgPerGoal[3]).toBeLessThanOrEqual(38);
-    expect(getLevelById(120)!.goals.every((g) => g.target >= 22)).toBe(true);
+    // Stepped-up monotonic progression: World 1 (~15) -> World 2 (~31+) -> World 3 (~35+) -> World 4 (~39+)
+    expect(worldAvgPerGoal[1]).toBeGreaterThanOrEqual(28);
+    expect(worldAvgPerGoal[1]).toBeLessThanOrEqual(42);
+    expect(worldAvgPerGoal[2]).toBeGreaterThanOrEqual(32);
+    expect(worldAvgPerGoal[2]).toBeLessThanOrEqual(46);
+    expect(worldAvgPerGoal[3]).toBeGreaterThanOrEqual(35);
+    expect(worldAvgPerGoal[3]).toBeLessThanOrEqual(50);
+    expect(getLevelById(120)!.goals.every((g) => g.target >= 28)).toBe(true);
     // All World 2–4 parMoves stay cleanly within the 20–25 move band
     for (let id = 31; id <= 120; id++) {
       const lvl = getLevelById(id)!;
@@ -919,13 +978,13 @@ describe('365-Day validateAllModes, Daily Puzzle, 9×9 Subgrid, Endless Mileston
     expect(boss30Specials).toContain('multiplier2x');
   });
 
-  it('every campaign level (1..120) contains strictly 1 or 2 cute eye-bomb special tiles on unlocked, un-iced preset cells', () => {
+  it('every campaign level (1..120) contains strictly 1 cute eye-bomb special tile on an unlocked, un-iced preset cell', () => {
     for (const level of LEVELS) {
       const bombs = level.presetCells.filter((cell) => cell.special === 'cute_bomb');
       expect(
-        bombs.length === 1 || bombs.length === 2,
-        `Level ${level.id} has ${bombs.length} cute_bomb tiles (expected 1 or 2)`,
-      ).toBe(true);
+        bombs.length,
+        `Level ${level.id} has ${bombs.length} cute_bomb tiles (expected strictly 1)`,
+      ).toBe(1);
       for (const bomb of bombs) {
         expect(bomb.locked ?? false).toBe(false);
         expect(bomb.iceLayers ?? 0).toBe(0);

@@ -2929,28 +2929,30 @@ function buildExpandedBoardPresets(params: {
     }
   }
 
-  // Keep expanded boards clean & enjoyable while gently scaling density across worlds:
-  //   World 2 (Lighthouse): 21 presets, max 2 light frost, 0 locks
-  //   World 3 (Castle): 23 presets, max 3 light frost + max 2 golden locks
-  //   World 4 (Chateau): 24 presets, max 3 ice (max 2 crystal ice) + max 3 golden locks
-  //   Worlds 5..500: Sawtooth 22..25 presets with balanced frost/locks
+  // Keep expanded boards engaging while stepping up challenge noticeably at World 2 (Deniz Feneri):
+  //   World 2 (Lighthouse): 23 presets, max 3 light frost, max 1 golden lock in later chapters
+  //   World 3 (Castle): 24 presets, max 3 frost + max 2 golden locks
+  //   World 4 (Chateau): 25 presets, max 3 ice (max 2 crystal ice) + max 3 golden locks
+  //   Worlds 5..500: Sawtooth 23..25 presets with balanced frost/locks
   const arcTier = worldIndex >= 4 ? (worldIndex - 4) % 5 : -1;
   const maxPresetsForWorld =
     worldIndex === 1
-      ? 21
+      ? 23
       : worldIndex === 2
-        ? 23
+        ? 24
         : worldIndex === 3
-          ? 24
+          ? 25
           : arcTier === 0
-            ? 22
+            ? 23
             : arcTier <= 2
-              ? 23
-              : 24;
-  const maxFrostForWorld = worldIndex === 1 ? 2 : 3;
+              ? 24
+              : 25;
+  const maxFrostForWorld = worldIndex === 1 ? 3 : 3;
   const maxLocksForWorld =
     worldIndex === 1
-      ? 0
+      ? chapterSlot >= 2
+        ? 1
+        : 0
       : worldIndex === 2
         ? 2
         : worldIndex === 3
@@ -3020,6 +3022,173 @@ const SINGLE_POWER_CYCLE: readonly SpecialTileType[] = [
   'prism',
 ];
 
+interface PurgeBoardTemplate {
+  rows: readonly string[];
+  tipTr: string;
+  tipEn: string;
+}
+
+/**
+ * 6 handcrafted 2/3-filled (42–43 of 64 cells) 8×8 "Başlangıç Taşlarını Temizle"
+ * (Board-Purge) arenas. Every template strictly guarantees:
+ *  - 42 or 43 pre-filled tiles (~66% = 2/3 of board)
+ *  - Zero pre-filled rows or columns
+ *  - A full contiguous 3×3 open pocket + ready 6/8–7/8 clear lanes
+ */
+const PURGE_BOARD_TEMPLATES: readonly PurgeBoardTemplate[] = [
+  {
+    rows: [
+      '#####.##',
+      '##...###',
+      '##...###',
+      '##...###',
+      '###...##',
+      '#.###.##',
+      '###.##.#',
+      '.##.##..',
+    ],
+    tipTr: 'Üstteki tek boşluğu kapatıp merkez havuzdan taşları hızla erit',
+    tipEn: 'Close the top gap first and expand from the central 3×3 basin',
+  },
+  {
+    rows: [
+      '.######.',
+      '###...##',
+      '###...##',
+      '###...##',
+      '##...###',
+      '##.###.#',
+      '#.#####.',
+      '.##..##.',
+    ],
+    tipTr: 'İkiz kulelerin arasındaki boşluğu kullanarak yan sıraları aç',
+    tipEn: 'Use the central tower court to slice through the flanking walls',
+  },
+  {
+    rows: [
+      '##.#####',
+      '####.###',
+      '##.#...#',
+      '###....#',
+      '###....#',
+      '####.###',
+      '##.#####',
+      '..#...#.',
+    ],
+    tipTr: 'Sağdaki geniş liman oyuğundan üst ve alt taş kemerlerini kır',
+    tipEn: 'Crack the top and bottom stone arches from the right harbour cove',
+  },
+  {
+    rows: [
+      '###.##.#',
+      '######.#',
+      '#...####',
+      '#...####',
+      '#...####',
+      '##..####',
+      '#####.##',
+      '.#....#.',
+    ],
+    tipTr: 'Sol oyuktan dikey ve yatay kombolarla köprü taşlarını süpür',
+    tipEn: 'Sweep the dense bridge tiles using vertical and horizontal combos',
+  },
+  {
+    rows: [
+      '#.####..',
+      '###.####',
+      '####.###',
+      '##...###',
+      '##...###',
+      '##...###',
+      '.##...##',
+      '###....#',
+    ],
+    tipTr: 'Alt sarnıç cebinden yukarı doğru zincirleme satır temizliği yap',
+    tipEn: 'Chain clears upward from the open cistern pocket',
+  },
+  {
+    rows: [
+      '####.##.',
+      '#####.##',
+      '#...####',
+      '#...####',
+      '#...##.#',
+      '####..##',
+      '##.#####',
+      '..##....',
+    ],
+    tipTr: 'Kale duvarlarındaki 1–2 boşluklu hatları erken tamamlayıp alan aç',
+    tipEn: 'Finish the near-full fortress lanes early to unlock breathing room',
+  },
+];
+
+interface PurgeColorSpec {
+  relicColor: BlockColor;
+  playerColors: readonly BlockColor[];
+}
+
+/**
+ * Distinct relic-stone vs. bright-player-piece palettes so newly placed blocks
+ * ALWAYS have a clearly different color and tone from the pre-filled initial stones.
+ */
+const PURGE_COLOR_SPECS: readonly PurgeColorSpec[] = [
+  {
+    relicColor: 'obsidian',
+    playerColors: ['amber', 'cyan', 'emerald', 'rose'],
+  },
+  {
+    relicColor: 'amethyst',
+    playerColors: ['amber', 'cyan', 'emerald'],
+  },
+  {
+    relicColor: 'crimson',
+    playerColors: ['cyan', 'sapphire', 'amber', 'emerald'],
+  },
+  {
+    relicColor: 'sapphire',
+    playerColors: ['amber', 'rose', 'emerald', 'crimson'],
+  },
+];
+
+function buildBoardPurgePresets(params: {
+  template: PurgeBoardTemplate;
+  symmetry: number;
+  relicColor: BlockColor;
+  worldIndex: number;
+  levelId: number;
+}): PresetCellSpec[] {
+  const { template, symmetry, relicColor, worldIndex, levelId } = params;
+  const transformedRows = transformSkeletonRows(template.rows, symmetry);
+  const cells: PresetCellSpec[] = [];
+
+  for (let row = 0; row < 8; row += 1) {
+    const line = transformedRows[row];
+    for (let col = 0; col < 8; col += 1) {
+      if (line[col] === '.') continue;
+      cells.push({
+        row,
+        col,
+        color: relicColor,
+      });
+    }
+  }
+
+  // Light frost accent only on World 3+ (Kale & beyond) — Deniz Feneri purge boards stay crisp & clean
+  const maxFrost = worldIndex >= 2 ? 2 : 0;
+  if (maxFrost > 0 && cells.length >= 20) {
+    let added = 0;
+    for (let i = 0; i < cells.length && added < maxFrost; i += 1) {
+      const idx = (levelId * 7 + i * 13) % cells.length;
+      if ((cells[idx].iceLayers ?? 0) === 0) {
+        cells[idx].iceLayers = 1;
+        added += 1;
+      }
+    }
+  }
+
+  return cells;
+}
+
 function buildExpandedLevelById(id: number): LevelConfig {
   const expandedIdx = id - 31; // 0..14969
   const worldIndex = Math.floor((id - 1) / LEVELS_PER_WORLD); // 1..499
@@ -3047,54 +3216,99 @@ function buildExpandedLevelById(id: number): LevelConfig {
         `${world.nameEn} · ${ARCHITECTURAL_STAGE_TITLES_30[localInWorld][1]}`,
       ];
 
-  // Seamless monotonic 20–25 move target ranges across Worlds 2–4, then a balanced
-  // 5-World Sawtooth Mastery Rhythm across Worlds 5–500 so high worlds stay fun & winnable:
-  //   World 1 (L1..30, Şirin Ev): ~15 moves very easy
-  //   World 2 (L31..60, Deniz Feneri): ~20–25 moves easy casual
-  //   World 3 (L61..90, Kale): ~20–25 moves moderate tactical
-  //   World 4 (L91..120, Kraliyet Şatosu): ~20–25 moves challenging
-  //   Worlds 5..500 (L121..15000): engaging sawtooth rhythm (~20–26 moves)
+  // Richer challenge starting at World 2 (Deniz Feneri, L31..60) and scaling smoothly:
+  //   World 1 (L1..30, Şirin Ev): ~15 moves very easy (untouched!)
+  //   World 2 (L31..60, Deniz Feneri): richer fruit rescue, vibrant color goals & 2/3-filled board purges
+  //   World 3 (L61..90, Kale): tactical higher targets & obstacles
+  //   World 4 (L91..120, Kraliyet Şatosu): challenging master targets
+  //   Worlds 5..500 (L121..15000): engaging sawtooth rhythm
   const arcTier = worldIndex >= 4 ? (worldIndex - 4) % 5 : -1;
   const worldMinTarget =
     worldIndex === 1
-      ? 14
+      ? 20
       : worldIndex === 2
-        ? 17
+        ? 24
         : worldIndex === 3
-          ? 20
-          : 18 + Math.min(4, arcTier);
+          ? 27
+          : 24 + Math.min(5, arcTier);
   const worldMaxTarget =
     worldIndex === 1
-      ? 40
+      ? 48
       : worldIndex === 2
-        ? 46
+        ? 54
         : worldIndex === 3
-          ? 52
-          : 48 + Math.min(8, arcTier * 2);
+          ? 60
+          : 54 + Math.min(8, arcTier * 2);
   const clampTarget = (v: number): number =>
     Math.max(worldMinTarget, Math.min(worldMaxTarget, Math.round(v)));
   const worldBump =
     worldIndex === 1
       ? 0
       : worldIndex === 2
-        ? 4
+        ? 5
         : worldIndex === 3
-          ? 8
-          : 5 + arcTier * 1.25;
+          ? 10
+          : 6 + arcTier * 1.4;
 
-  let kind: 'fruit' | 'hybrid' | 'color';
+  // Varied 6-level chapter cadence across Worlds 2..500:
+  //   Slot 0: Meyve Kurtarma (2 high-volume fruits)
+  //   Slot 1: Meyve Kurtarma (3 fruits on even chapters) OR Karma Meyve + Renk (odd chapters)
+  //   Slot 2: Renk Tamamlama (2 vibrant colors)
+  //   Slot 3: 2nd Renk Tamamlama (3 vibrant colors, even chapters) OR 1st 2/3-Filled Board Purge (odd chapters)
+  //   Slot 4: 2/3-Filled Board Purge ("Başlangıç Taşlarını Temizle" — 42-43 initial relic tiles!)
+  //   Slot 5 (Boss): Grand 3-Fruit Showcase with Twin Special Power Tiles
+  let kind: 'fruit' | 'hybrid' | 'color' | 'purge';
   let targetFruits: GemType[] = [];
   let targetColors: BlockColor[] = [];
+  let boardPurgeColor: BlockColor | undefined;
+  let purgeTemplate: PurgeBoardTemplate | undefined;
   const goals: Array<Omit<LevelGoal, 'current'>> = [];
   const gemSpawnWeights: Partial<Record<GemType, number>> = {};
   let colorSpawnWeights: Partial<Record<BlockColor, number>> | undefined;
   let gemSpawnChance = 0.95;
 
-  if (slotInChapter === 3) {
-    // Pure-Color levels: 5 per world (34, 40, 46, 52, 58, ...)
+  const isBoardPurgeSlot =
+    slotInChapter === 4 || (slotInChapter === 3 && chapterSlot % 2 === 1);
+
+  if (isBoardPurgeSlot) {
+    kind = 'purge';
+    // Guarantee slot 3 and slot 4 NEVER share the same relicColor even when back-to-back!
+    const specIdx =
+      slotInChapter === 3
+        ? (chapterGlobalIdx * 2) % 2 // 0 (obsidian) or 1 (amethyst)
+        : 2 + ((chapterGlobalIdx + worldIndex) % 2); // 2 (crimson) or 3 (sapphire) — or alternate cleanly:
+    // Use obsidian most prominently on slot 4 on even chapters so players experience dark slate stones right away at L35!
+    const orderedSpecIdx =
+      slotInChapter === 4
+        ? chapterSlot % 2 === 0
+          ? (chapterGlobalIdx % 2 === 0 ? 0 : 2) // obsidian / crimson
+          : (chapterGlobalIdx % 2 === 0 ? 1 : 3) // amethyst / sapphire
+        : (chapterGlobalIdx % 2 === 0 ? 0 : 2); // obsidian / crimson (always distinct from slot 4 on odd chapters!)
+    void specIdx;
+    const purgeSpec = PURGE_COLOR_SPECS[orderedSpecIdx % PURGE_COLOR_SPECS.length];
+    boardPurgeColor = purgeSpec.relicColor;
+    targetColors = [purgeSpec.relicColor];
+    gemSpawnChance = 0;
+
+    // Player's newly dealt pieces strictly spawn in contrasting bright colors (relicColor weight = 0)
+    colorSpawnWeights = {};
+    const weightEach = Math.round(100 / purgeSpec.playerColors.length);
+    for (const c of purgeSpec.playerColors) {
+      colorSpawnWeights[c] = weightEach;
+    }
+
+    const templateIdx =
+      (chapterGlobalIdx * 2 + (slotInChapter === 4 ? 1 : 0) + worldIndex) %
+      PURGE_BOARD_TEMPLATES.length;
+    purgeTemplate = PURGE_BOARD_TEMPLATES[templateIdx];
+  } else if (slotInChapter === 2 || slotInChapter === 3) {
+    // Pure Color Completion (1 or 2 consecutive chapters in a row!)
     kind = 'color';
+    const paletteOffset = slotInChapter === 2 ? 0 : 5;
     const palette =
-      PURE_COLOR_PALETTES_15[chapterGlobalIdx % PURE_COLOR_PALETTES_15.length];
+      PURE_COLOR_PALETTES_15[
+        (chapterGlobalIdx * 2 + paletteOffset) % PURE_COLOR_PALETTES_15.length
+      ];
     targetColors = [...palette];
     gemSpawnChance = 0;
     colorSpawnWeights = {};
@@ -3103,8 +3317,8 @@ function buildExpandedLevelById(id: number): LevelConfig {
     const weightTotal = palette.length;
     palette.forEach((color, idx) => {
       const colorBase = isTriple
-        ? 18 + worldBump * 0.9 + chapterSlot * 0.6
-        : 26 + worldBump * 1.1 + chapterSlot * 0.8;
+        ? 24 + worldBump * 1.0 + chapterSlot * 0.8
+        : 33 + worldBump * 1.15 + chapterSlot * 1.0;
       const target = clampTarget(
         colorBase + (idx % 2) + (isTriple && idx === 2 ? 1 : 0),
       );
@@ -3117,8 +3331,8 @@ function buildExpandedLevelById(id: number): LevelConfig {
       colorSpawnWeights![color] =
         Math.round(100 / weightTotal) + (idx === 0 && isTriple ? 1 : 0);
     });
-  } else if (slotInChapter === 1) {
-    // Hybrid Fruit + Color levels: 5 per world (32, 38, 44, ...)
+  } else if (slotInChapter === 1 && chapterSlot % 2 === 1) {
+    // Hybrid Fruit + Color Rescue on odd chapters (L38, L50, ...)
     kind = 'hybrid';
     const spec = HYBRID_SPECS_15[chapterGlobalIdx % HYBRID_SPECS_15.length];
     targetFruits = [...spec.fruits];
@@ -3127,7 +3341,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
     const totalGoals = spec.fruits.length + spec.colors.length;
     spec.fruits.forEach((gem, idx) => {
       const target = clampTarget(
-        (totalGoals === 3 ? 17 : 27) + worldBump + chapterSlot * 1.1 + idx * 1,
+        (totalGoals === 3 ? 22 : 30) + worldBump + chapterSlot * 1.0 + idx * 1,
       );
       goals.push({
         id: `l${id}_gem_${gem}`,
@@ -3142,7 +3356,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
     if (spec.colors.length === 1) {
       const c0 = spec.colors[0];
       const target = clampTarget(
-        (totalGoals === 3 ? 28 : 37) + worldBump * 1.1 + chapterSlot * 0.8,
+        (totalGoals === 3 ? 32 : 40) + worldBump * 1.1 + chapterSlot * 0.9,
       );
       goals.push({
         id: `l${id}_color_${c0}`,
@@ -3154,7 +3368,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
       colorSpawnWeights[spec.accentColor] = 16;
     } else {
       spec.colors.forEach((color, idx) => {
-        const target = clampTarget(22 + worldBump + chapterSlot * 0.8 + idx * 2);
+        const target = clampTarget(27 + worldBump + chapterSlot * 0.9 + idx * 2);
         goals.push({
           id: `l${id}_color_${color}`,
           type: 'color',
@@ -3165,7 +3379,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
       });
     }
   } else {
-    // Pure Fruit Harvest levels (slots 0, 2, 4, and Boss slot 5)
+    // Rich Meyve Kurtarma (Fruit Rescue) levels: slot 0 (2 fruits), slot 1 even chapters (3 fruits), Boss slot 5 (3 fruits)
     kind = 'fruit';
     if (isBoss) {
       const triple =
@@ -3174,7 +3388,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
           : FRUIT_TRIPLES_10[(chapterGlobalIdx * 3) % FRUIT_TRIPLES_10.length];
       targetFruits = [...triple];
       const bossBase =
-        14 + worldBump * 0.9 + chapterSlot * 0.5 + (id === 120 || id === TOTAL_LEVELS ? 2 : 0);
+        21 + worldBump * 0.95 + chapterSlot * 0.7 + (id === 120 || id === TOTAL_LEVELS ? 2 : 0);
       triple.forEach((gem, idx) => {
         const bump = idx === 1 ? 2 : idx === 2 ? 0 : 1;
         const target = clampTarget(bossBase + bump);
@@ -3190,7 +3404,7 @@ function buildExpandedLevelById(id: number): LevelConfig {
       const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3) % FRUIT_PAIRS_10.length];
       targetFruits = [...pair];
       pair.forEach((gem, idx) => {
-        const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
+        const target = clampTarget(26 + worldBump + chapterSlot * 1.1 + idx * 2);
         goals.push({
           id: `l${id}_${gem}`,
           type: 'gem',
@@ -3199,43 +3413,15 @@ function buildExpandedLevelById(id: number): LevelConfig {
         });
         gemSpawnWeights[gem] = target;
       });
-    } else if (slotInChapter === 2) {
-      if (chapterGlobalIdx % 2 === 1) {
-        const triple =
-          FRUIT_TRIPLES_10[(chapterGlobalIdx * 2 + 1) % FRUIT_TRIPLES_10.length];
-        targetFruits = [...triple];
-        triple.forEach((gem, idx) => {
-          const target = clampTarget(
-            14 + worldBump * 0.9 + chapterSlot * 0.5 + (idx === 1 ? 1 : 0),
-          );
-          goals.push({
-            id: `l${id}_${gem}`,
-            type: 'gem',
-            gem,
-            target,
-          });
-          gemSpawnWeights[gem] = target;
-        });
-      } else {
-        const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 4) % FRUIT_PAIRS_10.length];
-        targetFruits = [...pair];
-        pair.forEach((gem, idx) => {
-          const target = clampTarget(19 + worldBump + chapterSlot * 1.0 + idx * 2);
-          goals.push({
-            id: `l${id}_${gem}`,
-            type: 'gem',
-            gem,
-            target,
-          });
-          gemSpawnWeights[gem] = target;
-        });
-      }
     } else {
-      // slotInChapter === 4 (2-fruit stage right before 3-fruit Boss!)
-      const pair = FRUIT_PAIRS_10[(chapterGlobalIdx * 3 + 7) % FRUIT_PAIRS_10.length];
-      targetFruits = [...pair];
-      pair.forEach((gem, idx) => {
-        const target = clampTarget(20 + worldBump + chapterSlot * 1.0 + idx * 2);
+      // slotInChapter === 1 (even chapters): 2nd consecutive Fruit Rescue with 3 fruits!
+      const triple =
+        FRUIT_TRIPLES_10[(chapterGlobalIdx * 2 + 1) % FRUIT_TRIPLES_10.length];
+      targetFruits = [...triple];
+      triple.forEach((gem, idx) => {
+        const target = clampTarget(
+          20 + worldBump * 0.95 + chapterSlot * 0.7 + (idx === 1 ? 2 : 0),
+        );
         goals.push({
           id: `l${id}_${gem}`,
           type: 'gem',
@@ -3250,28 +3436,47 @@ function buildExpandedLevelById(id: number): LevelConfig {
   const bossSpecials = isBoss
     ? BOSS_POWER_PAIRS_15[chapterGlobalIdx % BOSS_POWER_PAIRS_15.length]
     : undefined;
-  const singleSpecial = !isBoss
-    ? isCoreExpanded
-      ? IMPERIAL_SINGLE_POWER[id]
-      : slotInChapter === 4 && chapterSlot >= 2
-        ? SINGLE_POWER_CYCLE[(worldIndex + chapterSlot) % SINGLE_POWER_CYCLE.length]
-        : undefined
-    : undefined;
+  const singleSpecial =
+    !isBoss && kind !== 'purge'
+      ? isCoreExpanded
+        ? IMPERIAL_SINGLE_POWER[id]
+        : slotInChapter === 2 && chapterSlot >= 2
+          ? SINGLE_POWER_CYCLE[(worldIndex + chapterSlot) % SINGLE_POWER_CYCLE.length]
+          : undefined
+      : undefined;
   const specialP = bossSpecials ? bossSpecials[0] : singleSpecial;
   const specialQ = bossSpecials ? bossSpecials[1] : undefined;
 
-  const presetCells = buildExpandedBoardPresets({
-    skeleton,
-    symmetry,
-    kind,
-    targetFruits,
-    targetColors,
-    worldIndex,
-    chapterSlot,
-    levelId: id,
-    specialP,
-    specialQ,
-  });
+  let presetCells: PresetCellSpec[];
+  if (kind === 'purge' && boardPurgeColor && purgeTemplate) {
+    presetCells = buildBoardPurgePresets({
+      template: purgeTemplate,
+      symmetry: (worldIndex + chapterSlot) % 4,
+      relicColor: boardPurgeColor,
+      worldIndex,
+      levelId: id,
+    });
+    // Exact goal: clear EVERY single pre-existing relic tile on the starting 2/3-filled board!
+    goals.push({
+      id: `l${id}_purge_${boardPurgeColor}`,
+      type: 'color',
+      color: boardPurgeColor,
+      target: presetCells.length,
+    });
+  } else {
+    presetCells = buildExpandedBoardPresets({
+      skeleton,
+      symmetry,
+      kind: kind === 'purge' ? 'color' : kind,
+      targetFruits,
+      targetColors,
+      worldIndex,
+      chapterSlot,
+      levelId: id,
+      specialP,
+      specialQ,
+    });
+  }
 
   // Calibrated parMoves: W1 (~15m) -> W2..W500 (~20–25m!)
   const parMoves = Math.min(25, 20 + chapterSlot + (isBoss ? 1 : 0));
@@ -3293,13 +3498,15 @@ function buildExpandedLevelById(id: number): LevelConfig {
 
   const difficulty: LevelDifficulty =
     worldIndex === 1
-      ? 'easy'
-      : worldIndex === 2
+      ? chapterSlot <= 1
         ? 'medium'
+        : 'medium'
+      : worldIndex === 2
+        ? chapterSlot <= 2
+          ? 'medium'
+          : 'hard'
         : worldIndex === 3
-          ? chapterSlot <= 2
-            ? 'medium'
-            : 'hard'
+          ? 'hard'
           : arcTier === 0
             ? 'medium'
             : arcTier <= 2
@@ -3314,49 +3521,65 @@ function buildExpandedLevelById(id: number): LevelConfig {
 
   const tetrominoWeight =
     worldIndex === 1
-      ? Number((0.5 + chapterSlot * 0.015).toFixed(3))
+      ? Number((0.56 + chapterSlot * 0.012).toFixed(3))
       : worldIndex === 2
-        ? Number((0.58 + chapterSlot * 0.01).toFixed(3))
+        ? Number((0.6 + chapterSlot * 0.01).toFixed(3))
         : worldIndex === 3
-          ? Number((0.63 + chapterSlot * 0.01).toFixed(3))
+          ? Number((0.64 + chapterSlot * 0.01).toFixed(3))
           : Number((0.6 + arcTier * 0.012 + chapterSlot * 0.008).toFixed(3));
 
   const goalLabelsTr = goals.map((g) =>
     g.type === 'gem'
       ? `${g.target} ${FRUIT_LABEL_TR[g.gem!]}`
-      : `${g.target} ${COLOR_LABEL_TR[g.color!]} Blok`,
+      : kind === 'purge'
+        ? `${g.target} Başlangıç ${COLOR_LABEL_TR[g.color!]} Taşı`
+        : `${g.target} ${COLOR_LABEL_TR[g.color!]} Blok`,
   );
   const goalLabelsEn = goals.map((g) =>
     g.type === 'gem'
       ? `${g.target} ${FRUIT_LABEL_EN[g.gem!]}`
-      : `${g.target} ${COLOR_LABEL_EN[g.color!]} Blocks`,
+      : kind === 'purge'
+        ? `${g.target} Starting ${COLOR_LABEL_EN[g.color!]} Stones`
+        : `${g.target} ${COLOR_LABEL_EN[g.color!]} Blocks`,
   );
   const goalShortTr = formatListTr(
     goals.map((g) =>
-      g.type === 'gem' ? FRUIT_LABEL_TR[g.gem!] : `${COLOR_LABEL_TR[g.color!]} blok`,
+      g.type === 'gem'
+        ? FRUIT_LABEL_TR[g.gem!]
+        : kind === 'purge'
+          ? `başlangıç ${COLOR_LABEL_TR[g.color!]} taşlarını`
+          : `${COLOR_LABEL_TR[g.color!]} blok`,
     ),
   );
   const goalShortEn = formatListEn(
     goals.map((g) =>
-      g.type === 'gem' ? FRUIT_LABEL_EN[g.gem!] : `${COLOR_LABEL_EN[g.color!]} blocks`,
+      g.type === 'gem'
+        ? FRUIT_LABEL_EN[g.gem!]
+        : kind === 'purge'
+          ? `starting ${COLOR_LABEL_EN[g.color!]} stones`
+          : `${COLOR_LABEL_EN[g.color!]} blocks`,
     ),
   );
 
   const subtitleTr = isBoss
     ? `${world.nameTr} Büyük Hazine · ${nameTr} — ${formatListTr(goalLabelsTr)} topla!`
-    : kind === 'color'
-      ? `${nameTr} · saf renk sınavı — ${formatListTr(goalLabelsTr)} temizle`
-      : kind === 'hybrid'
-        ? `${nameTr} · karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
-        : `${nameTr} · 8×8 hasadı — ${formatListTr(goalLabelsTr)} topla`;
+    : kind === 'purge'
+      ? `${nameTr} · başlangıç taşlarını temizle — ${formatListTr(goalLabelsTr)} bitir`
+      : kind === 'color'
+        ? `${nameTr} · renk tamamlama — ${formatListTr(goalLabelsTr)} temizle`
+        : kind === 'hybrid'
+          ? `${nameTr} · karma hasat — ${formatListTr(goalLabelsTr)} biriktir`
+          : `${nameTr} · meyve kurtarma — ${formatListTr(goalLabelsTr)} topla`;
 
   const subtitleEn = isBoss
     ? `${world.nameEn} Boss Vault · ${nameEn} — harvest ${formatListEn(goalLabelsEn)}!`
-    : kind === 'color'
-      ? `${nameEn} · pure-color trial — clear ${formatListEn(goalLabelsEn)}`
-      : kind === 'hybrid'
-        ? `${nameEn} · hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
-        : `${nameEn} · 8×8 harvest — gather ${formatListEn(goalLabelsEn)}`;
+    : kind === 'purge'
+      ? `${nameEn} · stone sweep — clear all ${formatListEn(goalLabelsEn)}`
+      : kind === 'color'
+        ? `${nameEn} · color completion — clear ${formatListEn(goalLabelsEn)}`
+        : kind === 'hybrid'
+          ? `${nameEn} · hybrid harvest — collect ${formatListEn(goalLabelsEn)}`
+          : `${nameEn} · fruit rescue — gather ${formatListEn(goalLabelsEn)}`;
 
   const powerNoteTr =
     specialP && specialQ
@@ -3373,28 +3596,34 @@ function buildExpandedLevelById(id: number): LevelConfig {
 
   const obs = resolveObstacleStyle(worldIndex, chapterSlot, id);
   const obstacleNoteTr =
-    obs.aIce === 2 && obs.bLock
-      ? ' Çift kat buz ve kilitleri çapraz çizgilerle kırıp'
-      : obs.aIce === 2
-        ? ' Kalın kristal buzları ikili vuruşla eritip'
-        : obs.bLock
-          ? ' Altın kilitleri erken açıp'
-          : obs.aIce === 1
-            ? ' Kırağılı kareleri temizleyip'
-            : '';
+    kind === 'purge'
+      ? ' Farklı renkteki yeni taşlarınla satır-sütun kurup'
+      : obs.aIce === 2 && obs.bLock
+        ? ' Çift kat buz ve kilitleri çapraz çizgilerle kırıp'
+        : obs.aIce === 2
+          ? ' Kalın kristal buzları ikili vuruşla eritip'
+          : obs.bLock
+            ? ' Altın kilitleri erken açıp'
+            : obs.aIce === 1
+              ? ' Kırağılı kareleri temizleyip'
+              : '';
   const obstacleNoteEn =
-    obs.aIce === 2 && obs.bLock
-      ? ' Shatter twin-layer ice and locks with cross-clears to'
-      : obs.aIce === 2
-        ? ' Melt thick crystal ice with double strikes to'
-        : obs.bLock
-          ? ' Unlock golden clasps early to'
-          : obs.aIce === 1
-            ? ' Thaw the frosted tiles to'
-            : '';
+    kind === 'purge'
+      ? ' Build lines with your bright new pieces to clear all'
+      : obs.aIce === 2 && obs.bLock
+        ? ' Shatter twin-layer ice and locks with cross-clears to'
+        : obs.aIce === 2
+          ? ' Melt thick crystal ice with double strikes to'
+          : obs.bLock
+            ? ' Unlock golden clasps early to'
+            : obs.aIce === 1
+              ? ' Thaw the frosted tiles to'
+              : '';
 
-  const hintTr = `${nameTr}: ${skeleton.tipTr}.${obstacleNoteTr} ${goalShortTr} hedeflerini hızla erit!${powerNoteTr}`;
-  const hintEn = `${nameEn}: ${skeleton.tipEn}.${obstacleNoteEn} clear ${goalShortEn} fast!${powerNoteEn}`;
+  const tipTr = kind === 'purge' && purgeTemplate ? purgeTemplate.tipTr : skeleton.tipTr;
+  const tipEn = kind === 'purge' && purgeTemplate ? purgeTemplate.tipEn : skeleton.tipEn;
+  const hintTr = `${nameTr}: ${tipTr}.${obstacleNoteTr} ${goalShortTr} hızla temizle!${powerNoteTr}`;
+  const hintEn = `${nameEn}: ${tipEn}.${obstacleNoteEn} ${goalShortEn} fast!${powerNoteEn}`;
 
   const config: LevelConfig = {
     id,
@@ -3424,6 +3653,9 @@ function buildExpandedLevelById(id: number): LevelConfig {
   if (colorSpawnWeights) {
     config.colorSpawnWeights = colorSpawnWeights;
   }
+  if (boardPurgeColor) {
+    config.boardPurgeColor = boardPurgeColor;
+  }
   if (isBoss) {
     config.isBoss = true;
   }
@@ -3440,20 +3672,38 @@ function buildCoreExpandedWorldLevels(): LevelConfig[] {
 }
 
 function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
-  const desiredCount = level.id % 2 === 0 ? 2 : 1;
+  const desiredCount = 1;
   const presets = level.presetCells.map((cell) => ({ ...cell }));
 
-  // Already has cute bombs? Keep as-is.
-  const existing = presets.filter((c) => c.special === 'cute_bomb').length;
-  if (existing >= desiredCount) {
+  // Strictly enforce exactly 1 cute_bomb per level (trim any extra bombs if present).
+  let seenBombs = 0;
+  for (let i = 0; i < presets.length; i += 1) {
+    if (presets[i].special === 'cute_bomb') {
+      seenBombs += 1;
+      if (seenBombs > desiredCount) {
+        presets[i] = { ...presets[i], special: undefined };
+      } else {
+        presets[i] = { ...presets[i], locked: false, iceLayers: 0 };
+      }
+    }
+  }
+  if (seenBombs >= desiredCount) {
     return { ...level, presetCells: presets };
   }
 
-  const needed = desiredCount - existing;
+  const needed = desiredCount - seenBombs;
   const boardCenter = (level.boardSize - 1) / 2;
 
-  // Prefer unlocked, un-iced, non-special, non-gem tiles near playable inner lanes so the
-  // cute smiling bomb stands out unmistakably without covering any fruit icon!
+  const occupiedSet = new Set(presets.map((p) => `${p.row},${p.col}`));
+  const rowCounts = new Int16Array(level.boardSize);
+  const colCounts = new Int16Array(level.boardSize);
+  for (const p of presets) {
+    rowCounts[p.row] += 1;
+    colCounts[p.col] += 1;
+  }
+
+  // Prefer unlocked, un-iced, non-special, non-gem tiles with open neighbor squares so the
+  // roaming cute bomb has space to hop around and isn't trivially handed out on Move 1!
   const scoreCandidate = (cell: PresetCellSpec): number => {
     let score = 0;
     if (cell.special != null) return -10000;
@@ -3461,7 +3711,23 @@ function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
     if (!cell.locked) score += 50;
     if ((cell.iceLayers ?? 0) === 0) score += 40;
     else if ((cell.iceLayers ?? 0) === 1) score += 15;
-    // Prefer inner rows/cols (1..boardSize-2) so 5x5 blast covers rich surrounding tiles
+    let emptyNeighbors = 0;
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = cell.row + dr;
+        const nc = cell.col + dc;
+        if (nr < 0 || nr >= level.boardSize || nc < 0 || nc >= level.boardSize) continue;
+        if (!occupiedSet.has(`${nr},${nc}`)) emptyNeighbors += 1;
+      }
+    }
+    if (emptyNeighbors >= 2) score += 22;
+    else if (emptyNeighbors === 1) score += 8;
+    // Avoid placing bomb in an almost-full (7/8) instant free-clear row/col on Move 1
+    if (rowCounts[cell.row] >= level.boardSize - 1 || colCounts[cell.col] >= level.boardSize - 1) {
+      score -= 36;
+    }
+    // Prefer inner rows/cols (1..boardSize-2) so the bomb can roam in all 8 directions
     const distFromCenter =
       Math.abs(cell.row - boardCenter) + Math.abs(cell.col - boardCenter);
     score += Math.max(0, 12 - distFromCenter * 2);

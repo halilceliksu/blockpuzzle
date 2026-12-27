@@ -82,7 +82,7 @@ export interface LevelValidationResult {
 }
 
 const MIN_PRESET_CELLS = 8;
-const MAX_PRESET_RATIO = 0.62;
+const MAX_PRESET_RATIO = 0.69;
 const MIN_EMPTY_CELLS = 6;
 const MAX_SCULPTED_EMPTY_CELLS = 28;
 const MAX_CAMPAIGN_EMPTY_CELLS = 44;

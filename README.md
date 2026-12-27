@@ -6,7 +6,8 @@ Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşüncel
 - **Sürüm**: `v1.1.0` (`versionCode 2`)
 
 ## Öne Çıkan Özellikler
-- **500 Mimari Mozaik Dünya · 15.000 Bölüm**: Şirin Ev, Deniz Feneri, Kale, Kraliyet Şatosu, Köprüler, Apartmanlar, Gökdelenler, Asma Köprüler ve **Ahşap & Seramik Atölyesi** dahil 25 benzersiz yapı şablonuyla toplam 500 dünya.
+- **500 Mimari Mozaik Dünya · 15.000 Bölüm**: Şirin Ev (1–30 · rahat) korundu; Deniz Feneri (31–60) ve sonraki dünyalarda 3 dönüşümlü bölüm tipi (**Meyve Kurtarma**, **Renk Tamamlama** ve **2/3'ü Dolu Farklı Tonlu Başlangıç Taşlarını Temizle**) + **Ahşap & Seramik Atölyesi** dahil 25 yapı şablonu.
+- **5 Saniyede Bir 8 Yöne Kaçan Süper Bomba (Bölümde 1 Adet)**: Her bölümde tam 1 canlı gözlü bomba yer alır; 5 saniyede bir boş komşu karelerden birine (yatay, dikey veya çapraz) akıllıca zıplar ve satır/sütunuyla yakalanınca tahtadaki tüm mevcut kareleri komple patlatır.
 - **Block Blast! Akıcılığı & 3 Hamlelik Kombo Zinciri**:
   - **Renk-Senkronize Temizlik Önizlemesi**: Satır/sütun tamamlayacak konuma gelindiğinde şeritteki düz bloklar sürüklenen parçanın rengine bürünür.
   - **3 Hamlelik Bağışlayıcı Kombo Zinciri (`✦ ×N •••`)**: 3 hamle penceresinde süren tırmanan kombo zinciri, domino dalgalı 3D mini-küp patlamaları, çerçevesiz parlak kayan tebrik yazıları (`Süper! / Harika! / Muhteşem! / Efsane!`), elastik yerleşme/kaldırma fiziği ve alt-bas darbeli ses/titreşim tepkisi.
@@ -17,7 +18,7 @@ Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşüncel
 - **Sade Tek Tuşlu Ana Ekran & Uygulama İçi Güncelleme**: Sadece logo, tek büyük Oynat (`▶`) düğmesi, Ayarlar ve yalnızca yeni sürüm çıktığında görünen Google Play In-App Update (`Güncelle`) düğmesi (güncellenince otomatik kaybolur).
 - **3'lü Belirgin 3D Destek Çubuğu & Akıllı Kurtarma Nabzı**: Döndür, Çekiç ve Karıştır; hamle tıkandığında tam gereken düğme nabız gibi büyüyüp küçülerek dikkat çeker.
 - **Aile Dostu & İslami Değerlere Uygun**: Çevrimdışı çalışma, varsayılan kapalı arka plan müziği, 6 dingin mat tema ve Türkçe/İngilizce tam dil desteği.
-- **Kapsamlı Doğrulama**: 10 test dosyasında **263 otomatik test** ve 500 oyunluk Monte Carlo denge simülasyonu.
+- **Kapsamlı Doğrulama**: 10 test dosyasında **264 otomatik test** ve 500 oyunluk Monte Carlo denge simülasyonu.
 
 ## Komutlar
 
@@ -25,7 +26,7 @@ Aile dostu, **500 mimari mozaik dünyalı (15.000 bölüm)**, canlı düşüncel
 npm install
 npm run dev          # Geliştirme sunucusu (http://localhost:5173)
 npm run typecheck    # TypeScript tip kontrolü
-npm test             # 263 birim + 500-oyunluk denge testi
+npm test             # 264 birim + 500-oyunluk denge testi
 npm run build        # Üretim web derlemesi
 npx cap sync android # Android web varlıklarını eşitle
 ```

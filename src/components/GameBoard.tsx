@@ -28,11 +28,13 @@ export interface GameBoardProps {
   clutchCells?: ReadonlySet<string>;
   showPlacementHints: boolean;
   justPlacedKeys: ReadonlySet<string>;
+  bombHopDeltas?: ReadonlyMap<string, { dx: number; dy: number }>;
   activeBooster: BoosterType | null;
   hasSelectedPiece: boolean;
   feverActive?: boolean;
   boardDanger?: boolean;
   targetColors?: ReadonlySet<BlockColor>;
+  boardPurgeColor?: BlockColor | null;
   colorblindMode: boolean;
   reducedMotion: boolean;
   shakeTier: ShakeTier;
@@ -418,6 +420,7 @@ interface BoardCellSlotProps {
   isInClearLane: boolean;
   willCollectGem: boolean;
   isJustPlaced: boolean;
+  bombHopDelta: { dx: number; dy: number } | null;
   isClutchCell: boolean;
   isHammerTarget: boolean;
   isHammerHovered: boolean;
@@ -430,6 +433,7 @@ interface BoardCellSlotProps {
   preserveCellColor: boolean;
   preservePreviewColor: boolean;
   preserveHintColor: boolean;
+  isPurgeRelic: boolean;
   colorblindMode: boolean;
   onSlotEnter: (row: number, col: number) => void;
   onSlotClick: (row: number, col: number) => void;
@@ -453,6 +457,7 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
   isInClearLane,
   willCollectGem,
   isJustPlaced,
+  bombHopDelta,
   isClutchCell,
   isHammerTarget,
   isHammerHovered,
@@ -465,6 +470,7 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
   preserveCellColor,
   preservePreviewColor,
   preserveHintColor,
+  isPurgeRelic,
   colorblindMode,
   onSlotEnter,
   onSlotClick,
@@ -534,7 +540,9 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
           locked={cell.locked}
           isClearPreview={isInClearLane}
           clearPreviewColor={isInClearLane ? resolvedPreviewColor : null}
+          isPurgeRelic={isPurgeRelic}
           isJustPlaced={isJustPlaced}
+          bombHopDelta={bombHopDelta}
           preserveColorFace={preserveCellColor}
           colorblindMode={colorblindMode}
           phaseDelaySec={-(((row * 7 + col * 11) % 9) * 0.24)}
@@ -620,11 +628,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
   clutchCells,
   showPlacementHints,
   justPlacedKeys,
+  bombHopDeltas,
   activeBooster,
   hasSelectedPiece,
   feverActive = false,
   boardDanger = false,
   targetColors,
+  boardPurgeColor = null,
   colorblindMode,
   reducedMotion,
   shakeTier,
@@ -864,6 +874,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
                 isInClearLane={isInClearLane}
                 willCollectGem={willCollectGem}
                 isJustPlaced={isJustPlaced}
+                bombHopDelta={bombHopDeltas?.get(coordKey) ?? null}
                 isClutchCell={isClutchCell}
                 isHammerTarget={isHammerTarget}
                 isHammerHovered={isHammerHovered}
@@ -878,6 +889,14 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
                 )}
                 preservePreviewColor={preservePreviewColor}
                 preserveHintColor={preserveHintColor}
+                isPurgeRelic={Boolean(
+                  boardPurgeColor &&
+                    cell.filled &&
+                    cell.originPreset &&
+                    cell.color === boardPurgeColor &&
+                    !cell.special &&
+                    !cell.gem,
+                )}
                 colorblindMode={colorblindMode}
                 onSlotEnter={handleSlotEnter}
                 onSlotClick={handleSlotClick}

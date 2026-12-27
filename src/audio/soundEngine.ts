@@ -1712,6 +1712,40 @@ export class SoundEngine {
   /**
    * Playful swell-up -> joyful cartoon BOOM! synced to the 360ms cute eye-bomb growth animation.
    */
+  /**
+   * Playful tiny cheeky hop sound when the roaming cute bomb jumps 1 square every 5 seconds.
+   */
+  public playBombHop(): void {
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const detune = microDetuneCents(16);
+
+    // Quick cartoon rubbery arc-hop chirp (low -> bright -> soft land)
+    this.playTone({
+      freq: 290,
+      endFreq: 520,
+      detune,
+      type: 'sine',
+      startTime: now,
+      attack: 0.003,
+      duration: 0.09,
+      gain: 0.085,
+      filterFreq: 1850,
+    });
+    this.playTone({
+      freq: 420,
+      endFreq: 260,
+      detune: detune * 0.5,
+      type: 'triangle',
+      startTime: now + 0.075,
+      attack: 0.002,
+      duration: 0.065,
+      gain: 0.052,
+      filterFreq: 1200,
+    });
+  }
+
   public playCuteBombBlast(): void {
     const ctx = this.prepareSfx();
     if (!ctx) return;

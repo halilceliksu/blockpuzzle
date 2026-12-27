@@ -172,6 +172,12 @@ export interface LevelConfig {
   starThresholds: [number, number, number];
   gemSpawnWeights: Partial<Record<GemType, number>>;
   colorSpawnWeights?: Partial<Record<BlockColor, number>>;
+  /**
+   * When set, ~2/3 of the board starts pre-filled in this distinct relic color,
+   * while player tray pieces strictly spawn in contrasting bright colors so ONLY
+   * clearing the initial pre-filled blocks finishes the level!
+   */
+  boardPurgeColor?: BlockColor;
   gemSpawnChance: number;
   tetrominoWeight: number;
   allowGrandPieces: boolean;

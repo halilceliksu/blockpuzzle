@@ -29,6 +29,7 @@ import {
 } from '../data/levels';
 import {
   applyPlacement,
+  BOMB_ROAM_INTERVAL_MS,
   computeBoardFingerprint,
   computeBoardMetrics,
   computePlacementHeatmap,
@@ -38,6 +39,7 @@ import {
   hasAnyValidMove,
   holdOrSwapPiece,
   predictNextMoveDanger,
+  stepRoamingCuteBombs,
   type RefillTrayFn,
 } from '../engine/boardEngine';
 import { canPieceMeaningfullyRotate } from '../engine/pieceLibrary';
@@ -653,6 +655,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [justPlacedKeys, setJustPlacedKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const [bombHopDeltas, setBombHopDeltas] = useState<
+    ReadonlyMap<string, { dx: number; dy: number }>
+  >(() => new Map());
+  const dragAvoidCoordsRef = useRef<ReadonlySet<string>>(new Set());
   const [pulsingGoalKeys, setPulsingGoalKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -988,6 +994,89 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       setConfirmRestartArmed(false);
     }
   }, [isPaused]);
+
+  // Elusive Roaming Cute Bomb: every 5 seconds, hops 1 square (up/down/left/right/diagonal)
+  // into a safe empty neighbor to dodge player traps unless boxed in or caught within 5s!
+  useEffect(() => {
+    if (
+      gameState.status !== 'playing' ||
+      isPaused ||
+      showOnboarding ||
+      noMovesRescue ||
+      gameState.activeBooster !== null
+    ) {
+      return;
+    }
+
+    const hasRoamableBomb = gameState.grid.some((row) =>
+      row.some(
+        (cell) =>
+          cell.filled &&
+          !cell.blocked &&
+          !cell.locked &&
+          cell.iceLayers === 0 &&
+          cell.special === 'cute_bomb',
+      ),
+    );
+    if (!hasRoamableBomb) {
+      return;
+    }
+
+    const timerId = window.setInterval(() => {
+      const current = gameStateRef.current;
+      if (!current || current.status !== 'playing' || current.activeBooster !== null) {
+        return;
+      }
+
+      const { nextState, moves } = stepRoamingCuteBombs(current, {
+        avoidCoords: dragAvoidCoordsRef.current,
+      });
+      if (moves.length === 0) {
+        return;
+      }
+
+      gameStateRef.current = nextState;
+      setGameState(nextState);
+      setActiveHint(null);
+      persistSession(nextState);
+
+      const nextDeltas = new Map<string, { dx: number; dy: number }>();
+      const puffPoints: Array<{ x: number; y: number }> = [];
+      for (const mv of moves) {
+        nextDeltas.set(`${mv.toRow},${mv.toCol}`, {
+          dx: mv.fromCol - mv.toCol,
+          dy: mv.fromRow - mv.toRow,
+        });
+        const fromPt = getBoardCellCenter(boardGridRef.current, mv.fromRow, mv.fromCol);
+        if (fromPt) {
+          puffPoints.push(fromPt);
+        }
+      }
+
+      setBombHopDeltas(nextDeltas);
+      if (puffPoints.length > 0) {
+        vfxEngine.emitPlacementRipple(puffPoints, '#f7ad62');
+      }
+      soundEngine.playBombHop();
+
+      scheduleTimeout(() => {
+        setBombHopDeltas(new Map());
+      }, 390);
+    }, BOMB_ROAM_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(timerId);
+    };
+  }, [
+    gameState.status,
+    gameState.activeBooster,
+    gameState.levelId,
+    isPaused,
+    showOnboarding,
+    noMovesRescue,
+    persistSession,
+    scheduleTimeout,
+  ]);
 
   // Clean up timers, Fever audio/VFX, tension & canvas on unmount
   useEffect(() => {
@@ -1580,19 +1669,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             );
             if (center) {
               if (trigger.type === 'cute_bomb') {
+                // Full-board mega blast VFX across EVERY cleared cell on the board!
                 const blastCenters: Array<{ x: number; y: number }> = [];
                 for (const clearedCell of result.clearedCells) {
-                  if (
-                    Math.abs(clearedCell.row - trigger.row) <= 2 &&
-                    Math.abs(clearedCell.col - trigger.col) <= 2
-                  ) {
-                    const pt = getBoardCellCenter(
-                      boardGridRef.current,
-                      clearedCell.row,
-                      clearedCell.col,
-                    );
-                    if (pt) blastCenters.push(pt);
-                  }
+                  const pt = getBoardCellCenter(
+                    boardGridRef.current,
+                    clearedCell.row,
+                    clearedCell.col,
+                  );
+                  if (pt) blastCenters.push(pt);
                 }
                 vfxEngine.emitCuteBombBlast(center, blastCenters, boardRect);
               } else {
@@ -1963,6 +2048,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     onInvalidDrop: handleInvalidDrop,
     onSelectPiece: handleSelectPiece,
   });
+
+  // Keep currently hovered ghost cells synced for the roaming bomb avoidance check
+  dragAvoidCoordsRef.current = useMemo(() => {
+    const set = new Set<string>();
+    if (drag.clearPreview?.valid) {
+      for (const cell of drag.clearPreview.cells) {
+        set.add(`${cell.row},${cell.col}`);
+      }
+    }
+    return set;
+  }, [drag.clearPreview]);
 
   // Click / Keyboard Hold handler (guides player to select a piece if tray has multiple pieces & Hold is empty)
   const handleHoldClick = useCallback(
@@ -3024,11 +3120,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         clutchCells={clutchCells}
         showPlacementHints={settings.showPlacementHints}
         justPlacedKeys={justPlacedKeys}
+        bombHopDeltas={bombHopDeltas}
         activeBooster={gameState.activeBooster}
         hasSelectedPiece={drag.selectedPieceUid !== null}
         feverActive={isFeverActive}
         boardDanger={isBoardCritical}
         targetColors={targetColorSet}
+        boardPurgeColor={level?.boardPurgeColor ?? null}
         colorblindMode={settings.colorblindMode}
         reducedMotion={settings.reducedMotion}
         shakeTier={shakeState.tier}

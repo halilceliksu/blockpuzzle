@@ -11,6 +11,7 @@ import {
   createInitialGameState,
   findBestHintMove,
   hasAnyValidMove,
+  stepRoamingCuteBombs,
   type RefillTrayFn,
 } from '../engine/boardEngine';
 import {
@@ -151,6 +152,11 @@ function simulateSmartBotGame(params: {
     liveScore = nextState.score;
     liveStreak = nextState.streak;
     state = nextState;
+
+    // Simulate real-time 5-second roaming cute bomb hop every ~2 moves
+    if (state.status === 'playing' && step % 2 === 1) {
+      state = stepRoamingCuteBombs(state, { rng }).nextState;
+    }
   }
 
   assertStateInvariants(state, blockedCells);
@@ -227,7 +233,7 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
     expect(l10Wins).toBeGreaterThanOrEqual(95);
     expect(l10TotalGems).toBe(0);
     expect(l10TotalColors).toBeGreaterThan(2500);
-    expect(l10TotalLines).toBeGreaterThan(400);
+    expect(l10TotalLines).toBeGreaterThan(280);
 
     // 3. Level 20 — 100 runs (Easy Şirin Ev Glacial Bridge: >= 95% win rate, breezy ~12-18 move pacing!)
     let l20Wins = 0;

@@ -33,11 +33,13 @@ export interface SpawnOptions {
   goals?: LevelGoal[];
   gemSpawnWeights?: Partial<Record<GemType, number>>;
   colorSpawnWeights?: Partial<Record<BlockColor, number>>; // target block colors for color & hybrid levels
+  boardPurgeColor?: BlockColor; // when set, tray pieces strictly exclude this relic color & spawn in contrasting bright tones
   gemSpawnChance?: number; // default 0.72 so players regularly see diamonds & gold on bottom blocks
   tetrominoWeight?: number; // default 0.72 so Tetris blocks dominate
   allowGrandPieces?: boolean;
   allowExpertPieces?: boolean; // default false; unlocks U5, Z5, T5, L5, DIAG2
   specialSpawnChance?: number; // default 0; e.g. 0.08–0.14 in Endless/Blitz/Subgrid/higher chapters
+  allowCuteBombSpecial?: boolean; // default true; disabled in campaign levels so every level strictly has 1 board bomb
   streak?: number; // hot streaks (>= 3) boost gem spawn chance & Diamond/Gold treasure weights
   previousShapeIds?: PieceShapeId[]; // shapes from immediately preceding deal (0.35x weight penalty)
   maxDealDifficulty?: number; // optional custom fairness cap (default 10; 6–9 on early levels for breezy play)
@@ -291,15 +293,16 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
       const expandedArcTier = isExpandedWorld
         ? (Math.floor((levelId - 1) / 30) - 4) % 5
         : -1;
-      const isFriendlyWorld = isWorld1CozyHouse || isWorld2Lighthouse;
+      const isFriendlyWorld = isWorld1CozyHouse;
+      const isBoardPurgeLevel = Boolean(level?.boardPurgeColor);
       const maxDealDifficulty = isWorld1CozyHouse
         ? levelId <= 18
           ? 6
           : 7
         : isWorld2Lighthouse
-          ? levelId <= 48
-            ? 6
-            : 7
+          ? isBoardPurgeLevel
+            ? 7
+            : 8
           : isWorld3Castle
             ? 8
             : isWorld4Chateau
@@ -312,11 +315,17 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
       const openingFairDeals = isWorld1CozyHouse
         ? 12
         : isWorld2Lighthouse
-          ? 12
+          ? isBoardPurgeLevel
+            ? 8
+            : 6
           : isWorld3Castle
-            ? 5
+            ? isBoardPurgeLevel
+              ? 7
+              : 5
             : isWorld4Chateau
-              ? 4
+              ? isBoardPurgeLevel
+                ? 6
+                : 4
               : isExpandedWorld
                 ? expandedArcTier <= 1
                   ? 6
@@ -327,7 +336,7 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
       const tunedTetrominoWeight = isWorld1CozyHouse
         ? Math.min(baseTetrominoWeight, levelId <= 15 ? 0.46 : 0.52)
         : isWorld2Lighthouse
-          ? Math.min(baseTetrominoWeight, levelId <= 45 ? 0.46 : 0.5)
+          ? Math.min(baseTetrominoWeight, isBoardPurgeLevel ? 0.54 : 0.58)
           : isWorld3Castle
             ? Math.min(baseTetrominoWeight, 0.62)
             : isWorld4Chateau
@@ -342,6 +351,7 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         previousShapeIds,
         gemSpawnWeights: level?.gemSpawnWeights,
         colorSpawnWeights: level?.colorSpawnWeights,
+        boardPurgeColor: level?.boardPurgeColor,
         gemSpawnChance: level?.gemSpawnChance ?? DEFAULT_GEM_SPAWN_CHANCE,
         tetrominoWeight: tunedTetrominoWeight,
         allowGrandPieces: isFriendlyWorld
@@ -350,6 +360,7 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowExpertPieces:
           levelId >= 100 && (!isExpandedWorld || expandedArcTier >= 2),
         specialSpawnChance: levelId >= 13 ? 0.09 : 0,
+        allowCuteBombSpecial: false,
         maxDealDifficulty,
         openingFairDeals,
         friendlyAssist: isFriendlyWorld,
@@ -856,12 +867,14 @@ export function pickGemForBlock(
  * Selects a rare special power-cell type with balanced weights:
  * `multiplier2x` (35%), `row_blast` (25%), `col_blast` (25%), `prism` (15%).
  */
-export function pickSpecialTile(rng: () => number): SpecialTileType {
-  return weightedPick(
-    ALL_SPECIAL_TILES,
-    (special) => SPECIAL_TILE_WEIGHTS[special],
-    rng
-  );
+export function pickSpecialTile(
+  rng: () => number,
+  allowCuteBomb = true
+): SpecialTileType {
+  const pool = allowCuteBomb
+    ? ALL_SPECIAL_TILES
+    : ALL_SPECIAL_TILES.filter((special) => special !== 'cute_bomb');
+  return weightedPick(pool, (special) => SPECIAL_TILE_WEIGHTS[special], rng);
 }
 
 /**
@@ -1660,11 +1673,14 @@ export function spawnTrayPiecesWithMeta(
     }
   }
 
-  // Step 3c: World 1 (Şirin Ev) Friendly Zero-Lockout & Line-Clear Assist
-  // Ensures: (1) when occupancy >= 34%, at least 1 piece can immediately clear a row/column
-  // if any fitting template can, and (2) all 3 dealt pieces are sequentially placeable so
-  // players never get choked or stuck in 2–3 moves.
-  if (friendlyAssist && fittingPool.length > 0) {
+  // Step 3c: World 1 (Şirin Ev) Friendly Zero-Lockout Assist + High-Occupancy Board-Purge Safety
+  // - On World 1 (`friendlyAssist`): full zero-lockout & line-clear assist.
+  // - On 2/3-filled Board-Purge levels (`options.boardPurgeColor`): while occupancy >= 45%,
+  //   guarantee at least 1 nimble line-clearer + nimble fitting pieces so the dense 2/3-filled
+  //   starting arena is immediately crackable with zero unfair Turn-1 lockouts.
+  const enablePurgeDenseAssist =
+    Boolean(options.boardPurgeColor) && occupancyRatio >= 0.45;
+  if ((friendlyAssist || enablePurgeDenseAssist) && fittingPool.length > 0) {
     // Precompute row/col empty counts once for O(1) line-clear queries
     const gRows = grid.length;
     const gCols = gRows > 0 ? grid[0].length : 0;
@@ -1870,7 +1886,43 @@ export function spawnTrayPiecesWithMeta(
       : [];
   let dedicatedUnhostedFruitSlot = -1;
 
-  if (hasColorMode) {
+  const boardPurgeColor = options.boardPurgeColor;
+  const purgeContrastEntries = boardPurgeColor
+    ? positiveColorWeightEntries.filter((entry) => entry.color !== boardPurgeColor)
+    : [];
+  const purgeFallbackColors: BlockColor[] = boardPurgeColor
+    ? (['amber', 'cyan', 'emerald', 'rose', 'sapphire', 'crimson', 'amethyst'] as BlockColor[]).filter(
+        (c) => c !== boardPurgeColor
+      )
+    : [];
+
+  if (boardPurgeColor) {
+    // Board-Purge ("Başlangıç Taşlarını Temizle") levels:
+    // Player tray pieces MUST NEVER share the pre-filled board relic color!
+    const pickedContrast: BlockColor[] = [];
+    for (let slotIndex = 0; slotIndex < TRAY_SIZE; slotIndex++) {
+      const pickedSet = new Set(pickedContrast);
+      let chosenColor: BlockColor;
+      if (purgeContrastEntries.length > 0) {
+        chosenColor = weightedPick(
+          purgeContrastEntries,
+          (entry) =>
+            purgeContrastEntries.length >= 2 && pickedSet.has(entry.color)
+              ? entry.weight * SAME_TRAY_COLOR_REPEAT_DAMPING
+              : entry.weight,
+          rng
+        ).color;
+      } else {
+        chosenColor =
+          purgeFallbackColors[
+            Math.floor(nextUnit(rng) * purgeFallbackColors.length)
+          ] ?? 'amber';
+      }
+      slotColors[slotIndex] = chosenColor;
+      isProtectedTargetColorSlot[slotIndex] = true;
+      pickedContrast.push(chosenColor);
+    }
+  } else if (hasColorMode) {
     if (unmetColorGoals.length > 0) {
       // If any unmet target fruit clashes with EVERY unmet target color (e.g. Strawberry + Crimson-only),
       // reserve 1 fitting slot as a dedicated contrasting fruit-carrier so BOTH goals advance steadily.
@@ -2193,7 +2245,10 @@ export function spawnTrayPiecesWithMeta(
         nonGemCellIndicesPerSlot[chosenSlot],
         rng
       );
-      specialsPerSlot[chosenSlot][specialCellIdx] = pickSpecialTile(rng);
+      specialsPerSlot[chosenSlot][specialCellIdx] = pickSpecialTile(
+        rng,
+        options.allowCuteBombSpecial !== false
+      );
     }
   }
 
@@ -2205,6 +2260,9 @@ export function spawnTrayPiecesWithMeta(
 
     const embeddedGems = Object.values(gemsByCellIndex);
     let color: BlockColor = slotColors[slotIndex] ?? template.defaultColor;
+    if (boardPurgeColor && color === boardPurgeColor) {
+      color = purgeFallbackColors[slotIndex % purgeFallbackColors.length] ?? 'amber';
+    }
     if (!isProtectedTargetColorSlot[slotIndex] && embeddedGems.length > 0) {
       for (const gem of embeddedGems) {
         color = pickContrastingBlockColor(color, gem);

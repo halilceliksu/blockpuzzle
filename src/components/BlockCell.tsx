@@ -812,7 +812,9 @@ export interface BlockCellProps {
   isHintGhost?: boolean;
   isClearPreview?: boolean;
   clearPreviewColor?: BlockColor | null;
+  isPurgeRelic?: boolean;
   isJustPlaced?: boolean;
+  bombHopDelta?: { dx: number; dy: number } | null;
   preserveColorFace?: boolean;
   colorblindMode?: boolean;
   phaseDelaySec?: number;
@@ -831,7 +833,9 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
   isHintGhost = false,
   isClearPreview = false,
   clearPreviewColor = null,
+  isPurgeRelic = false,
   isJustPlaced = false,
+  bombHopDelta = null,
   preserveColorFace = false,
   colorblindMode = false,
   phaseDelaySec = 0,
@@ -864,7 +868,9 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
     isHintGhost ? 'aurelia-block-cell--hint-ghost' : '',
     isClearPreview ? 'aurelia-block-cell--clear-preview' : '',
     isColorSyncedPreview ? 'aurelia-block-cell--clear-sync' : '',
+    isPurgeRelic && !isColorSyncedPreview ? 'aurelia-block-cell--purge-relic' : '',
     isJustPlaced ? 'aurelia-block-cell--just-placed' : '',
+    bombHopDelta ? 'aurelia-block-cell--bomb-hop' : '',
     preserveColorFace ? 'aurelia-block-cell--preserve-color' : '',
     colorblindMode ? 'aurelia-block-cell--cb' : '',
     className,
@@ -873,7 +879,7 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
     .join(' ');
 
   const style: React.CSSProperties | undefined =
-    size !== undefined || (isLivingCell && phaseDelaySec !== 0)
+    size !== undefined || (isLivingCell && phaseDelaySec !== 0) || bombHopDelta !== null
       ? ({
           ...(size !== undefined
             ? {
@@ -884,6 +890,12 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
             : {}),
           ...(isLivingCell && phaseDelaySec !== 0
             ? { '--char-delay': `${phaseDelaySec.toFixed(2)}s` }
+            : {}),
+          ...(bombHopDelta !== null
+            ? {
+                '--bomb-hop-dx': String(bombHopDelta.dx),
+                '--bomb-hop-dy': String(bombHopDelta.dy),
+              }
             : {}),
         } as React.CSSProperties)
       : undefined;

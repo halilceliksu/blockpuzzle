@@ -1154,20 +1154,21 @@ export function previewPlacement(
           willCollectGems.push({ row: r, col: c, gem: cell.gem });
         }
         if (cell.special === 'cute_bomb') {
-          for (let dr = -2; dr <= 2; dr++) {
-            for (let dc = -2; dc <= 2; dc++) {
-              const nr = r + dr;
-              const nc = c + dc;
-              if (nr < 0 || nr >= numRows || nc < 0 || nc >= numCols) continue;
+          // Catching the roaming cute bomb blasts EVERY currently filled non-blocked square on the board!
+          for (let nr = 0; nr < numRows; nr++) {
+            for (let nc = 0; nc < numCols; nc++) {
               const target = simGrid[nr][nc];
-              if (target.blocked) continue;
+              if (target.blocked || !target.filled) continue;
               const nKey = `${nr},${nc}`;
               if (!blastPreviewSet.has(nKey)) {
                 blastPreviewSet.add(nKey);
                 willBombBlastCells.push({ row: nr, col: nc });
               }
-              if (target.filled && !visitedPreview.has(nKey)) {
+              if (!visitedPreview.has(nKey)) {
                 visitedPreview.add(nKey);
+                if (target.gem !== null) {
+                  willCollectGems.push({ row: nr, col: nc, gem: target.gem });
+                }
                 queue.push({ r: nr, c: nc });
               }
             }
@@ -1467,6 +1468,8 @@ export function applyPlacement(
       clearQueue.push({ r, c });
     };
 
+    let megaBombDetonated = false;
+
     const triggerSpecialTile = (r: number, c: number, cell: GridCell): void => {
       const special = cell.special;
       if (special == null) {
@@ -1491,11 +1494,15 @@ export function applyPlacement(
         }
       } else if (special === 'cute_bomb') {
         specialChainCount += 1;
-        // Cute Eye-Bomb detonates a joyful 5×5 blast (2 rows & 2 columns around the bomb!)
-        for (let dr = -2; dr <= 2; dr++) {
-          for (let dc = -2; dc <= 2; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            enqueueCell(r + dr, c + dc);
+        megaBombDetonated = true;
+        // Catching the roaming cute bomb blasts EVERY currently filled square across the entire board!
+        for (let rr = 0; rr < numRows; rr++) {
+          for (let cc = 0; cc < numCols; cc++) {
+            if (rr === r && cc === c) continue;
+            const candidate = nextGrid[rr][cc];
+            if (!candidate.blocked && candidate.filled) {
+              enqueueCell(rr, cc);
+            }
           }
         }
       } else if (special === 'prism') {
@@ -1543,7 +1550,36 @@ export function applyPlacement(
 
       const cellColor: BlockColor = cell.color ?? 'amber';
 
-      if (cell.locked) {
+      if (megaBombDetonated) {
+        // Mega-Bomb vaporizes EVERY filled cell completely (breaking locks & melting all ice at once)
+        const wasLocked = cell.locked;
+        const hadIce = cell.iceLayers > 0;
+        if (wasLocked) locksBrokenCount += 1;
+        if (hadIce) iceMeltedCount += cell.iceLayers;
+        if (cell.gem !== null) {
+          collectedGems.push({
+            row: r,
+            col: c,
+            gem: cell.gem,
+            color: cellColor,
+          });
+        }
+        nextGrid[r][c] = createEmptyCell();
+        triggerSpecialTile(r, c, cell);
+        const event: ClearedCellEvent = {
+          row: r,
+          col: c,
+          color: cellColor,
+          gem: cell.gem,
+          hadIce,
+          wasLocked,
+        };
+        if (cell.special != null) {
+          event.special = cell.special;
+        }
+        clearedCells.push(event);
+        removedCells.push(event);
+      } else if (cell.locked) {
         // Caged cell: first clear removes lock; block stays on board (does not fire special)
         nextGrid[r][c] = {
           ...cell,
@@ -1626,6 +1662,42 @@ export function applyPlacement(
         }
         clearedCells.push(event);
         removedCells.push(event);
+      }
+    }
+
+    // Mega-Bomb Final Sweep: if any locked or 2-layer ice cell sat BEFORE the bomb in the same
+    // clearing row/col and survived the first pass, vaporize it too so the entire board clears!
+    if (megaBombDetonated) {
+      for (let rr = 0; rr < numRows; rr++) {
+        for (let cc = 0; cc < numCols; cc++) {
+          const survivor = nextGrid[rr][cc];
+          if (survivor.blocked || !survivor.filled) continue;
+          const sColor: BlockColor = survivor.color ?? 'amber';
+          if (survivor.locked) locksBrokenCount += 1;
+          if (survivor.iceLayers > 0) iceMeltedCount += survivor.iceLayers;
+          if (survivor.gem !== null) {
+            collectedGems.push({
+              row: rr,
+              col: cc,
+              gem: survivor.gem,
+              color: sColor,
+            });
+          }
+          nextGrid[rr][cc] = createEmptyCell();
+          const event: ClearedCellEvent = {
+            row: rr,
+            col: cc,
+            color: sColor,
+            gem: survivor.gem,
+            hadIce: survivor.iceLayers > 0,
+            wasLocked: survivor.locked,
+          };
+          if (survivor.special != null) {
+            event.special = survivor.special;
+          }
+          clearedCells.push(event);
+          removedCells.push(event);
+        }
       }
     }
   }
@@ -1865,6 +1937,209 @@ export function applyPlacement(
   };
 
   return { nextState, result };
+}
+
+export const BOMB_ROAM_INTERVAL_MS = 5000;
+
+export interface BombMoveEvent {
+  fromRow: number;
+  fromCol: number;
+  toRow: number;
+  toCol: number;
+}
+
+export interface RoamCuteBombsOptions {
+  avoidCoords?: ReadonlySet<string>;
+  rng?: () => number;
+}
+
+const EIGHT_WAY_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, -1],
+  [0, 1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+];
+
+/**
+ * Advances roaming `cute_bomb` tiles by 1 square in any of the 8 directions
+ * (up, down, left, right, or diagonal) onto an adjacent empty cell.
+ *
+ * Designed to be genuinely tricky to catch ("imkansız olmasın ama çok zor olsun"):
+ *  - Avoids stepping into near-complete rows/cols (escapes player traps if you wait >5s)
+ *  - Prefers open cells with higher mobility so it slips around the board playfully
+ *  - Never self-triggers a line clear, never jumps under an actively dragged ghost,
+ *    never causes an unfair instant defeat by blocking the tray's last legal move,
+ *    and stays put when completely boxed in by the player's blocks!
+ */
+export function stepRoamingCuteBombs(
+  state: GameState,
+  options?: RoamCuteBombsOptions,
+): { nextState: GameState; moves: BombMoveEvent[] } {
+  if (state.status !== 'playing') {
+    return { nextState: state, moves: [] };
+  }
+
+  const numRows = state.grid.length;
+  const numCols = numRows > 0 ? state.grid[0].length : 0;
+  if (numRows === 0 || numCols === 0) {
+    return { nextState: state, moves: [] };
+  }
+
+  const bombs: Array<{ row: number; col: number }> = [];
+  for (let r = 0; r < numRows; r++) {
+    for (let c = 0; c < numCols; c++) {
+      const cell = state.grid[r][c];
+      if (
+        cell.filled &&
+        !cell.blocked &&
+        !cell.locked &&
+        cell.iceLayers === 0 &&
+        cell.special === 'cute_bomb'
+      ) {
+        bombs.push({ row: r, col: c });
+      }
+    }
+  }
+
+  if (bombs.length === 0) {
+    return { nextState: state, moves: [] };
+  }
+
+  const avoidCoords = options?.avoidCoords;
+  const rng = options?.rng ?? Math.random;
+  const nextGrid = cloneGrid(state.grid);
+  const moves: BombMoveEvent[] = [];
+
+  for (const bomb of bombs) {
+    const bombCell = nextGrid[bomb.row][bomb.col];
+    if (!bombCell.filled || bombCell.special !== 'cute_bomb') {
+      continue;
+    }
+
+    // Precompute row & column fill counts WITHOUT the bomb at its old position
+    const rowPlayable = new Int16Array(numRows);
+    const rowFilled = new Int16Array(numRows);
+    const colPlayable = new Int16Array(numCols);
+    const colFilled = new Int16Array(numCols);
+
+    for (let r = 0; r < numRows; r++) {
+      for (let c = 0; c < numCols; c++) {
+        const cell = nextGrid[r][c];
+        if (cell.blocked) continue;
+        rowPlayable[r] += 1;
+        colPlayable[c] += 1;
+        if (cell.filled && !(r === bomb.row && c === bomb.col)) {
+          rowFilled[r] += 1;
+          colFilled[c] += 1;
+        }
+      }
+    }
+
+    const candidates: Array<{ row: number; col: number; score: number }> = [];
+
+    for (const [dr, dc] of EIGHT_WAY_OFFSETS) {
+      const nr = bomb.row + dr;
+      const nc = bomb.col + dc;
+      if (nr < 0 || nr >= numRows || nc < 0 || nc >= numCols) {
+        continue;
+      }
+      const target = nextGrid[nr][nc];
+      if (target.blocked || target.filled) {
+        continue;
+      }
+      if (avoidCoords?.has(`${nr},${nc}`)) {
+        continue;
+      }
+      // Never step into a spot that would accidentally auto-complete a row or column
+      if (
+        (rowPlayable[nr] > 0 && rowFilled[nr] + 1 >= rowPlayable[nr]) ||
+        (colPlayable[nc] > 0 && colFilled[nc] + 1 >= colPlayable[nc])
+      ) {
+        continue;
+      }
+
+      // Ensure moving here does not unfairly destroy the player's last remaining legal move
+      nextGrid[bomb.row][bomb.col] = createEmptyCell();
+      nextGrid[nr][nc] = { ...bombCell };
+      const stillPlayable = hasAnyValidMove(nextGrid, state.tray);
+      nextGrid[nr][nc] = createEmptyCell();
+      nextGrid[bomb.row][bomb.col] = bombCell;
+      if (!stillPlayable) {
+        continue;
+      }
+
+      // Count open 8-way breathing room around candidate (nr, nc)
+      let openNeighbors = 0;
+      for (const [adr, adc] of EIGHT_WAY_OFFSETS) {
+        const ar = nr + adr;
+        const ac = nc + adc;
+        if (ar < 0 || ar >= numRows || ac < 0 || ac >= numCols) continue;
+        if (ar === bomb.row && ac === bomb.col) {
+          openNeighbors += 1;
+        } else if (!nextGrid[ar][ac].blocked && !nextGrid[ar][ac].filled) {
+          openNeighbors += 1;
+        }
+      }
+
+      const rPressure = rowPlayable[nr] > 0 ? rowFilled[nr] / rowPlayable[nr] : 0;
+      const cPressure = colPlayable[nc] > 0 ? colFilled[nc] / colPlayable[nc] : 0;
+      const maxPressure = Math.max(rPressure, cPressure);
+      const sumPressure = rPressure + cPressure;
+      // Slightly prefer diagonal hops (feels extra sneaky!) and escaping high-pressure lanes
+      const diagBonus = dr !== 0 && dc !== 0 ? 1.5 : 0;
+      const evasiveScore =
+        -maxPressure * 24 - sumPressure * 8 + openNeighbors * 2.2 + diagBonus;
+
+      candidates.push({ row: nr, col: nc, score: evasiveScore });
+    }
+
+    if (candidates.length === 0) {
+      continue;
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+
+    // Choose among top 2-3 evasive empty squares (tricky to catch, yet natural & readable!)
+    let pickIdx = 0;
+    if (candidates.length >= 2) {
+      const roll = rng();
+      if (candidates.length >= 3 && candidates[0].score - candidates[2].score <= 5) {
+        pickIdx = roll < 0.56 ? 0 : roll < 0.84 ? 1 : 2;
+      } else if (candidates[0].score - candidates[1].score <= 7) {
+        pickIdx = roll < 0.68 ? 0 : 1;
+      } else {
+        pickIdx = roll < 0.82 ? 0 : 1;
+      }
+    }
+
+    const chosen = candidates[pickIdx];
+    nextGrid[bomb.row][bomb.col] = createEmptyCell();
+    nextGrid[chosen.row][chosen.col] = { ...bombCell };
+    moves.push({
+      fromRow: bomb.row,
+      fromCol: bomb.col,
+      toRow: chosen.row,
+      toCol: chosen.col,
+    });
+  }
+
+  if (moves.length === 0) {
+    return { nextState: state, moves: [] };
+  }
+
+  const nextTray = updateTrayFitStatus(nextGrid, state.tray);
+  return {
+    nextState: {
+      ...state,
+      grid: nextGrid,
+      tray: nextTray,
+    },
+    moves,
+  };
 }
 
 /**

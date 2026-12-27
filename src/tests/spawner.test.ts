@@ -551,6 +551,7 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
       level: getLevelById(15),
     });
     expect(lvl15Opts.specialSpawnChance).toBe(0.09);
+    expect(lvl15Opts.allowCuteBombSpecial).toBe(false);
     expect(lvl15Opts.allowGrandPieces).toBe(false);
     expect(lvl15Opts.allowExpertPieces).toBe(false);
     expect(lvl15Opts.maxDealDifficulty).toBe(6);
@@ -567,6 +568,22 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
     expect(lvl25Opts.friendlyAssist).toBe(true);
     expect(lvl25Opts.specialSpawnChance).toBe(0.09);
 
+    // Verify campaign levels NEVER spawn extra cute_bomb tiles into the 3-piece tray
+    const emptyGrid = createEmptyGrid(8);
+    for (let deal = 0; deal < 80; deal += 1) {
+      const pieces = spawnTrayPieces(emptyGrid, {
+        ...lvl25Opts,
+        dealIndex: deal,
+        specialSpawnChance: 1.0,
+        rng: createSeededRng(1000 + deal),
+      });
+      for (const piece of pieces) {
+        for (const cell of piece.cells) {
+          expect(cell.special).not.toBe('cute_bomb');
+        }
+      }
+    }
+
     const lvl50Opts = getSpawnOptionsForMode({
       mode: 'level',
       dealIndex: 4,
@@ -574,8 +591,33 @@ describe('Piece Spawner — Fairness Budget, Adaptive Rescue, Mode Tuning & Auth
     });
     expect(lvl50Opts.allowGrandPieces).toBe(false);
     expect(lvl50Opts.allowExpertPieces).toBe(false);
-    expect(lvl50Opts.maxDealDifficulty).toBe(7);
-    expect(lvl50Opts.friendlyAssist).toBe(true);
+    expect(lvl50Opts.maxDealDifficulty).toBe(8);
+    expect(lvl50Opts.friendlyAssist).toBe(false);
+
+    // Verify 2/3-filled Board-Purge level (Level 35) NEVER spawns the pre-filled relic color in the tray
+    const lvl35 = getLevelById(35)!;
+    expect(lvl35.boardPurgeColor).toBeDefined();
+    const purgeGrid = createEmptyGrid(8);
+    const lvl35Opts = getSpawnOptionsForMode({
+      mode: 'level',
+      dealIndex: 0,
+      goals: lvl35.goals.map((g) => ({ ...g, current: 0 })),
+      level: lvl35,
+    });
+    expect(lvl35Opts.boardPurgeColor).toBe(lvl35.boardPurgeColor);
+    for (let deal = 0; deal < 60; deal += 1) {
+      const pieces = spawnTrayPieces(purgeGrid, {
+        ...lvl35Opts,
+        dealIndex: deal,
+        rng: createSeededRng(2000 + deal),
+      });
+      for (const piece of pieces) {
+        expect(
+          piece.color,
+          `Board-Purge Level 35 deal ${deal} must NEVER spawn relic color ${lvl35.boardPurgeColor}`,
+        ).not.toBe(lvl35.boardPurgeColor);
+      }
+    }
 
     const lvl70Opts = getSpawnOptionsForMode({
       mode: 'level',
