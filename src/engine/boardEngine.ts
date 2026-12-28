@@ -155,6 +155,10 @@ export function createGridFromPresets(
       originPreset: true,
     };
 
+    if (spec.dewShell) {
+      cell.dewShell = true;
+    }
+
     if (spec.special != null) {
       cell.special = spec.special;
     }
@@ -602,13 +606,14 @@ export function computeBoardFingerprint(grid: BoardGrid): string {
       const filledBit = cell.filled ? 1 : 0;
       const lockedBit = cell.locked ? 1 : 0;
       const blockedBit = cell.blocked ? 1 : 0;
+      const dewShellBit = cell.dewShell ? 1 : 0;
       const colorCode = cell.color !== null ? COLOR_HASH_CODES[cell.color] : 0;
       const gemCode = cell.gem !== null ? GEM_HASH_CODES[cell.gem] : 0;
       const specialCode =
         cell.special != null ? SPECIAL_HASH_CODES[cell.special] : 0;
-      const iceCode = Math.max(0, Math.min(255, cell.iceLayers));
+      const iceCode = Math.max(0, Math.min(127, cell.iceLayers));
 
-      // Pack cell state tightly into 3 bytes (including carved wall blocked bit) and mix deterministically
+      // Pack cell state tightly into 3 bytes (including carved wall blocked & dewShell bits) and mix deterministically
       mix(
         (filledBit << 7) |
           (lockedBit << 6) |
@@ -616,7 +621,7 @@ export function computeBoardFingerprint(grid: BoardGrid): string {
           (colorCode & 0x1f),
       );
       mix((gemCode << 4) | (specialCode & 0x0f));
-      mix(iceCode);
+      mix((dewShellBit << 7) | (iceCode & 0x7f));
     }
   }
 
@@ -1147,9 +1152,9 @@ export function previewPlacement(
       if (cell.blocked) {
         continue;
       }
-      // A cell clears (and yields its gem / fires its special) on this move iff it is not locked
-      // and has at most 1 layer of ice (1-layer frost melts & clears immediately).
-      if (!cell.locked && cell.iceLayers <= 1) {
+      // A cell clears (and yields its gem / fires its special) on this move iff it is not locked,
+      // not encased in a 2-stage dew-glass shell, and has at most 1 layer of ice (1-layer frost melts immediately).
+      if (!cell.locked && !cell.dewShell && cell.iceLayers <= 1) {
         if (cell.gem !== null) {
           willCollectGems.push({ row: r, col: c, gem: cell.gem });
         }
@@ -1442,7 +1447,9 @@ export function applyPlacement(
   const specialTriggers: Array<{ row: number; col: number; type: SpecialTileType }> = [];
   let iceMeltedCount = 0;
   let locksBrokenCount = 0;
+  let dewShellsCrackedCount = 0;
   let specialChainCount = 0;
+  let megaBombDetonated = false;
 
   if (linesCleared > 0) {
     const rowSet = new Set(clearedRows);
@@ -1467,8 +1474,6 @@ export function applyPlacement(
       visitedCells.add(key);
       clearQueue.push({ r, c });
     };
-
-    let megaBombDetonated = false;
 
     const triggerSpecialTile = (r: number, c: number, cell: GridCell): void => {
       const special = cell.special;
@@ -1551,11 +1556,13 @@ export function applyPlacement(
       const cellColor: BlockColor = cell.color ?? 'amber';
 
       if (megaBombDetonated) {
-        // Mega-Bomb vaporizes EVERY filled cell completely (breaking locks & melting all ice at once)
+        // Mega-Bomb vaporizes EVERY filled cell completely (breaking locks, dew shells & melting all ice at once)
         const wasLocked = cell.locked;
         const hadIce = cell.iceLayers > 0;
+        const hadDewShell = Boolean(cell.dewShell);
         if (wasLocked) locksBrokenCount += 1;
         if (hadIce) iceMeltedCount += cell.iceLayers;
+        if (hadDewShell) dewShellsCrackedCount += 1;
         if (cell.gem !== null) {
           collectedGems.push({
             row: r,
@@ -1573,6 +1580,7 @@ export function applyPlacement(
           gem: cell.gem,
           hadIce,
           wasLocked,
+          ...(hadDewShell ? { dewShellCracked: true } : {}),
         };
         if (cell.special != null) {
           event.special = cell.special;
@@ -1593,6 +1601,27 @@ export function applyPlacement(
           gem: cell.gem,
           hadIce: cell.iceLayers > 0,
           wasLocked: true,
+        };
+        if (cell.special != null) {
+          event.special = cell.special;
+        }
+        clearedCells.push(event);
+      } else if (cell.dewShell) {
+        // 2-Stage Morning Dew / Sugar-Glass Fruit Shell: 1st clear cracks dome & wakes fruit smiling;
+        // tile stays filled so the 2nd clear harvests the woken fruit!
+        nextGrid[r][c] = {
+          ...cell,
+          dewShell: false,
+        };
+        dewShellsCrackedCount += 1;
+        const event: ClearedCellEvent = {
+          row: r,
+          col: c,
+          color: cellColor,
+          gem: cell.gem,
+          hadIce: cell.iceLayers > 0,
+          wasLocked: false,
+          dewShellCracked: true,
         };
         if (cell.special != null) {
           event.special = cell.special;
@@ -1767,7 +1796,7 @@ export function applyPlacement(
       ? calculateBlitzTimeDelta(linesCleared, allClearBonus)
       : undefined;
 
-  const { pointsEarned, comboMultiplier } = calculateMoveScore({
+  const { pointsEarned: basePointsEarned, comboMultiplier } = calculateMoveScore({
     placedCellCount: placedCells.length,
     linesCleared,
     streakCount: nextStreak,
@@ -1781,6 +1810,7 @@ export function applyPlacement(
     clutchSave,
     harmonyBonus,
   });
+  const pointsEarned = basePointsEarned + dewShellsCrackedCount * 15;
 
   // Update Fever meter & turns left after scoring this move
   let nextFeverMeter = prevFeverMeter;
@@ -1826,13 +1856,23 @@ export function applyPlacement(
     nextCollectedColors[clearedCell.color] += 1;
   }
 
-  const nextGoals = updateGoalsProgress(state.goals, {
+  const rawNextGoals = updateGoalsProgress(state.goals, {
     collectedGems,
     clearedCells: removedCells,
     iceMeltedCount,
     linesCleared,
     nextScore,
   });
+
+  // Exploding the roaming cute_bomb in a level clears the board AND immediately completes the level!
+  const bombInstantVictory =
+    megaBombDetonated && (state.mode === 'level' || state.mode === 'daily');
+  const nextGoals = bombInstantVictory
+    ? rawNextGoals.map((goal) => ({
+        ...goal,
+        current: Math.max(goal.current, goal.target),
+      }))
+    : rawNextGoals;
 
   // 5. Mark placed piece and deal fresh tray if all tray pieces are now placed
   let nextTray: TrayPiece[] = state.tray.map((item) =>
@@ -1862,7 +1902,7 @@ export function applyPlacement(
 
   if (
     (state.mode === 'level' || state.mode === 'daily') &&
-    checkGoalsCompleted(nextGoals, nextScore)
+    (bombInstantVictory || checkGoalsCompleted(nextGoals, nextScore))
   ) {
     nextStatus = 'victory';
     const thresholds = starThresholds ?? DEFAULT_STAR_THRESHOLDS;
@@ -1888,6 +1928,7 @@ export function applyPlacement(
     collectedGems,
     iceMeltedCount,
     locksBrokenCount,
+    ...(dewShellsCrackedCount > 0 ? { dewShellsCrackedCount } : {}),
     linesCleared,
     pointsEarned,
     comboMultiplier,
@@ -2356,8 +2397,8 @@ export function findBestHintMove(state: GameState): HintMove | null {
             }
 
             if (origCell.filled) {
-              if (origCell.locked) {
-                // Unlocking leaves the cell filled on the post-clear board
+              if (origCell.locked || origCell.dewShell) {
+                // Unlocking or cracking a 2-stage dew-glass shell leaves the cell filled on the post-clear board
                 continue;
               }
               if (origCell.iceLayers > 0) {

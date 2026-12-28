@@ -23,16 +23,47 @@
 body {
   background-color: var(--bg-deep);
   background-image:
-    radial-gradient(ellipse 88% 58% at 50% -10%, var(--ambient-top), transparent 68%),
-    radial-gradient(ellipse 68% 52% at 88% 92%, var(--ambient-bottom), transparent 66%),
-    radial-gradient(ellipse 58% 48% at 12% 76%, var(--ambient-accent), transparent 64%),
-    var(--bg-canvas, linear-gradient(160deg, #43567a 0%, #374869 52%, #2c3b58 100%));
+    radial-gradient(ellipse 92% 62% at 50% -12%, var(--ambient-top), transparent 68%),
+    radial-gradient(ellipse 74% 56% at 88% 92%, var(--ambient-bottom), transparent 66%),
+    radial-gradient(ellipse 66% 52% at 10% 74%, var(--ambient-accent), transparent 64%),
+    var(--bg-canvas, linear-gradient(160deg, #3d68b8 0%, #2d5199 52%, #213d78 100%));
   background-repeat: no-repeat;
   min-height: 100dvh;
   color: var(--text-primary);
   transition:
     background-color 480ms ease,
     color 280ms ease;
+}
+
+/* Subtle breathing sunlit bokeh aura (60-30-10 ambient warmth, GPU-only) */
+@keyframes aureliaBokehDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.04);
+    opacity: 0.94;
+  }
+}
+
+.aurelia-shell::before {
+  content: '';
+  position: fixed;
+  inset: -8%;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle 140px at 18% 18%, rgba(255, 238, 178, 0.16), transparent 72%),
+    radial-gradient(circle 170px at 84% 24%, rgba(138, 232, 255, 0.15), transparent 74%),
+    radial-gradient(circle 150px at 78% 80%, rgba(255, 174, 218, 0.13), transparent 72%),
+    radial-gradient(circle 130px at 16% 84%, rgba(138, 255, 204, 0.13), transparent 72%);
+  animation: aureliaBokehDrift 9s ease-in-out infinite;
+}
+
+.reduced-motion .aurelia-shell::before {
+  animation: none;
+  opacity: 0.55;
 }
 
 [data-theme='warm_walnut'] body,
@@ -703,99 +734,142 @@ html[data-theme='warm_walnut'] body {
   pointer-events: none;
 }
 
-/* Whisper-soft satin sheen (keeps tiles velvety matte, zero plastic glare) */
+/* Luminous ceramic top-left satin sheen (tactile candy-ceramic depth, zero harsh glare) */
 .aurelia-block-cell__sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.02) 38%,
-    rgba(0, 0, 0, 0.06) 100%
-  );
+  background:
+    radial-gradient(ellipse 90% 44% at 32% 10%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.03) 42%,
+      rgba(0, 0, 0, 0.1) 100%
+    );
   pointer-events: none;
 }
 
-/* 8 Rich Solid 4-Faceted Carved Matte Ceramic / Hardwood Tile Palettes */
+/* 8 OKLCH-Calibrated Hue-Shifted Vibrant Glazed Ceramic Block Palettes (L≈0.65, C≈0.19) */
 .aurelia-block--amber {
-  background: linear-gradient(155deg, #e5a52a 0%, #d18c18 100%);
-  border-top-color: #ffdd82;
-  border-left-color: #f0bc48;
-  border-right-color: #ad6d0d;
-  border-bottom-color: #824d06;
+  background: linear-gradient(155deg, #ffd13b 0%, #f08e0e 100%);
+  border-top-color: #fff2a8;
+  border-left-color: #ffd966;
+  border-right-color: #c46a04;
+  border-bottom-color: #964c00;
 }
 
 .aurelia-block--crimson {
-  background: linear-gradient(155deg, #d63842 0%, #bd2532 100%);
-  border-top-color: #f77c82;
-  border-left-color: #e6555c;
-  border-right-color: #991824;
-  border-bottom-color: #730e18;
+  background: linear-gradient(155deg, #ff5c6c 0%, #d91c48 100%);
+  border-top-color: #ffadb8;
+  border-left-color: #ff7a8a;
+  border-right-color: #a81234;
+  border-bottom-color: #7d0924;
 }
 
 .aurelia-block--emerald {
-  background: linear-gradient(155deg, #2ca362 0%, #1f874e 100%);
-  border-top-color: #75d9a1;
-  border-left-color: #48bf7d;
-  border-right-color: #166b3c;
-  border-bottom-color: #0e4f2b;
+  background: linear-gradient(155deg, #3ee387 0%, #0ea366 100%);
+  border-top-color: #a3ffd0;
+  border-left-color: #62ed9f;
+  border-right-color: #0b7d4e;
+  border-bottom-color: #065c38;
 }
 
 .aurelia-block--sapphire {
-  background: linear-gradient(155deg, #3278cf 0%, #235fb0 100%);
-  border-top-color: #82b8f5;
-  border-left-color: #5294e3;
-  border-right-color: #19488a;
-  border-bottom-color: #113469;
+  background: linear-gradient(155deg, #42b0ff 0%, #225ee0 100%);
+  border-top-color: #a8e0ff;
+  border-left-color: #6cc4ff;
+  border-right-color: #1644b0;
+  border-bottom-color: #0e2e82;
 }
 
 .aurelia-block--amethyst {
-  background: linear-gradient(155deg, #8a4cc9 0%, #7136b0 100%);
-  border-top-color: #c89cf2;
-  border-left-color: #a66ee0;
-  border-right-color: #57258c;
-  border-bottom-color: #3e1769;
+  background: linear-gradient(155deg, #c76eff 0%, #7d2ee0 100%);
+  border-top-color: #ebbaff;
+  border-left-color: #d694ff;
+  border-right-color: #5c1cb0;
+  border-bottom-color: #411085;
 }
 
 .aurelia-block--cyan {
-  background: linear-gradient(155deg, #249eb0 0%, #198294 100%);
-  border-top-color: #7ed9e6;
-  border-left-color: #48bdd0;
-  border-right-color: #126373;
-  border-bottom-color: #0b4854;
+  background: linear-gradient(155deg, #3ef0f5 0%, #0d99bd 100%);
+  border-top-color: #b5fcff;
+  border-left-color: #6ef5fa;
+  border-right-color: #087491;
+  border-bottom-color: #04546b;
 }
 
 .aurelia-block--rose {
-  background: linear-gradient(155deg, #cf4886 0%, #b3326e 100%);
-  border-top-color: #f598c4;
-  border-left-color: #e06ca2;
-  border-right-color: #8f2255;
-  border-bottom-color: #6b153e;
+  background: linear-gradient(155deg, #ff70c2 0%, #cf2b84 100%);
+  border-top-color: #ffc4e8;
+  border-left-color: #ff94d1;
+  border-right-color: #9e1b62;
+  border-bottom-color: #730f46;
 }
 
 .aurelia-block--obsidian {
-  background: linear-gradient(155deg, #4b566e 0%, #363f54 100%);
-  border-top-color: #7c8aa6;
-  border-left-color: #616e8a;
-  border-right-color: #262d3d;
-  border-bottom-color: #191e2b;
+  background: linear-gradient(155deg, #5a6c94 0%, #374566 100%);
+  border-top-color: #8fa2c9;
+  border-left-color: #7284ab;
+  border-right-color: #27324a;
+  border-bottom-color: #192133;
 }
 
-/* Signature Carved Warm Ivory Stone Pedestal for Fruit Tiles (100/10 Fruit Clarity!) */
+/* Fruit-Matched Glazed Ceramic Rim + Bright Warm Ivory Center Pedestal (100/10 Fruit Pop & Joyful Color!) */
 .aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color) {
-  background: linear-gradient(155deg, #e7d4b0 0%, #d8bf94 100%);
-  border-top-color: #fff3da;
-  border-left-color: #ecdab8;
-  border-right-color: #b5996e;
-  border-bottom-color: #91744b;
+  background: linear-gradient(155deg, #f5e6cc 0%, #e6cfa9 100%);
+  border-top-color: #fff5e0;
+  border-left-color: #f0dfbe;
+  border-right-color: #ba9b6e;
+  border-bottom-color: #94764c;
 }
 
 .aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color) .aurelia-block-cell__bevel {
   inset: 0;
-  border-top-color: rgba(255, 252, 240, 0.52);
-  border-left-color: rgba(255, 248, 228, 0.36);
-  border-right-color: rgba(118, 86, 44, 0.24);
-  border-bottom-color: rgba(96, 68, 32, 0.3);
+  background: linear-gradient(155deg, #fffaf0 0%, #f5e6cc 100%);
+  border-top-color: rgba(255, 255, 255, 0.72);
+  border-left-color: rgba(255, 252, 240, 0.56);
+  border-right-color: rgba(118, 86, 44, 0.22);
+  border-bottom-color: rgba(96, 68, 32, 0.28);
+}
+
+/* Strawberry (ruby) — Coral-Berry Glazed Rim */
+.aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color)[data-gem='ruby'] {
+  border-top-color: #ff99ab;
+  border-left-color: #ff6b86;
+  border-right-color: #cf294d;
+  border-bottom-color: #a31838;
+}
+
+/* Pear (emerald) — Fresh Orchard Mint-Lime Glazed Rim */
+.aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color)[data-gem='emerald'] {
+  border-top-color: #a6f279;
+  border-left-color: #6fd943;
+  border-right-color: #369e1c;
+  border-bottom-color: #237510;
+}
+
+/* Orange (gold) — Sunlit Tangerine Glazed Rim */
+.aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color)[data-gem='gold'] {
+  border-top-color: #ffd07a;
+  border-left-color: #ffa638;
+  border-right-color: #d96d08;
+  border-bottom-color: #a84e00;
+}
+
+/* Pineapple (diamond) — Tropical Sunburst Gold Glazed Rim */
+.aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color)[data-gem='diamond'] {
+  border-top-color: #fff08c;
+  border-left-color: #ffd338;
+  border-right-color: #cc9508;
+  border-bottom-color: #9c6e00;
+}
+
+/* Grape (sapphire) — Lush Vineyard Lilac-Amethyst Glazed Rim */
+.aurelia-block-cell--has-gem:not(.aurelia-block-cell--preserve-color)[data-gem='sapphire'] {
+  border-top-color: #d9b0ff;
+  border-left-color: #b070ff;
+  border-right-color: #7732d9;
+  border-bottom-color: #551da8;
 }
 
 /* Hybrid Color-Goal + Fruit Tile: Rich Colored 4-Faceted Rim + Warm Ivory Center Bed */
@@ -1646,6 +1720,62 @@ html[data-theme='warm_walnut'] body {
 .aurelia-block-cell--hint-ghost .aurelia-cute-bomb-svg *,
 .reduced-motion .aurelia-cute-bomb-svg *,
 .reduced-motion .aurelia-living-fruit * {
+  animation: none !important;
+}
+
+/* Feature #1 — Sleeping Fruit & Awakening Bounce inside 2-Stage Morning-Dew / Sugar-Glass Shell */
+.aurelia-living-fruit--sleeping .lf-body {
+  animation-duration: 7.4s;
+  filter: saturate(0.92) brightness(1.03);
+}
+
+.aurelia-living-fruit--sleeping .lf-hand-left,
+.aurelia-living-fruit--sleeping .lf-hand-right {
+  animation: none;
+}
+
+@keyframes aureliaDewWakePop {
+  0% {
+    transform: scale(0.84) translateY(3px);
+  }
+  42% {
+    transform: scale(1.18) translateY(-4px);
+  }
+  72% {
+    transform: scale(0.95) translateY(1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+.aurelia-living-fruit--woke-pop .lf-body {
+  animation: aureliaDewWakePop 480ms cubic-bezier(0.22, 1.38, 0.36, 1) 1 !important;
+}
+
+.aurelia-block-cell__dew-shell {
+  position: absolute;
+  inset: calc(-1 * var(--tile-bevel, 4.8px));
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 11px rgba(255, 255, 255, 0.72),
+    inset 0 -3px 10px rgba(145, 232, 255, 0.42),
+    0 0 8px rgba(178, 244, 255, 0.45);
+  animation: aureliaDewDomeShimmer 3.6s ease-in-out infinite;
+}
+
+@keyframes aureliaDewDomeShimmer {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.reduced-motion .aurelia-block-cell__dew-shell {
   animation: none !important;
 }
 

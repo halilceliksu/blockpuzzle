@@ -1683,7 +1683,7 @@ describe('Board Engine — Special Tile Chain Effects & Infinite-Recursion Safet
     expect(nextState.grid[2][7].filled).toBe(true);
   });
 
-  it('cute_bomb blasts EVERY currently filled square across the entire board (including distant corners, locks & ice) and continues seamlessly if top goals remain unfinished', () => {
+  it('cute_bomb blasts EVERY currently filled square across the entire board (including distant corners, locks & ice) and immediately wins the level', () => {
     const presets: PresetCellSpec[] = [
       // Row 3 has 7 filled cells; col 3 holds our primary cute_bomb, col 7 is open for DOT1 completion
       { row: 3, col: 0, color: 'crimson' },
@@ -1757,10 +1757,12 @@ describe('Board Engine — Special Tile Chain Effects & Infinite-Recursion Safet
     expect(nextState.collectedGems.gold).toBe(1);
     expect(nextState.collectedGems.sapphire).toBe(1);
 
-    // Because goal requires 10 rubies and only 2 were collected, play CONTINUES seamlessly from the bottom tray!
-    expect(nextState.status).toBe('playing');
-    expect(nextState.goals[0].current).toBe(2);
-    expect(nextState.tray.filter((p) => !p.placed).every((p) => p.canFit)).toBe(true);
+    // Exploding the cute_bomb immediately completes the level and fills all remaining goals!
+    expect(nextState.status).toBe('victory');
+    expect(result.nextStatus).toBe('victory');
+    expect(nextState.goals[0].current).toBe(10);
+    expect(nextState.starsEarned).toBeGreaterThanOrEqual(1);
+    expect(nextState.goldEarnedThisRun).toBeGreaterThan(0);
   });
 
   it('stepRoamingCuteBombs hops 1 square in 8 directions onto empty cells, dodges high-pressure lines, respects hovered ghost cells, and stays put when boxed in', () => {

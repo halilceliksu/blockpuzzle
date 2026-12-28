@@ -100,6 +100,7 @@ export interface GridCell {
   special?: SpecialTileType | null;
   iceLayers: number; // 0 = no ice, 1 = frost, 2 = crystal ice
   locked: boolean; // caged cell: first clear removes lock before clearing
+  dewShell?: boolean; // 2-stage morning-dew / sugar-glass fruit shell: 1st clear cracks shell & wakes fruit, 2nd clear harvests
   originPreset: boolean;
 }
 
@@ -146,6 +147,7 @@ export interface PresetCellSpec {
   special?: SpecialTileType;
   iceLayers?: number;
   locked?: boolean;
+  dewShell?: boolean;
 }
 
 export type LevelDifficulty = 'easy' | 'medium' | 'hard' | 'expert' | 'master';
@@ -237,6 +239,7 @@ export interface ClearedCellEvent {
   special?: SpecialTileType | null;
   hadIce: boolean;
   wasLocked: boolean;
+  dewShellCracked?: boolean;
 }
 
 export interface PlacementResult {
@@ -255,6 +258,7 @@ export interface PlacementResult {
   collectedGems: ClearedGemEvent[];
   iceMeltedCount: number;
   locksBrokenCount: number;
+  dewShellsCrackedCount?: number;
   linesCleared: number;
   pointsEarned: number;
   comboMultiplier: number;
@@ -386,6 +390,7 @@ export interface LevelProgress {
   bestScore: number;
   attempts: number;
   bestMoves?: number;
+  consecutiveFails?: number;
 }
 
 export interface DailyQuest {

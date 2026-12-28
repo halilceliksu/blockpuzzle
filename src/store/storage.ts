@@ -587,6 +587,13 @@ function hydrateProfile(raw: unknown): PlayerProfile {
         if (typeof entry.bestMoves === 'number' && Number.isFinite(entry.bestMoves)) {
           hydratedLevel.bestMoves = toNonNegInt(entry.bestMoves, 0);
         }
+        if (
+          typeof entry.consecutiveFails === 'number' &&
+          Number.isFinite(entry.consecutiveFails) &&
+          entry.consecutiveFails > 0
+        ) {
+          hydratedLevel.consecutiveFails = toNonNegInt(entry.consecutiveFails, 0);
+        }
         levels[levelId] = hydratedLevel;
       }
     }
@@ -1597,6 +1604,7 @@ export function recordRunEnded(
       stars: prevLevel?.stars ?? 0,
       bestScore: Math.max(prevLevel?.bestScore ?? 0, safeScore),
       attempts: (prevLevel?.attempts ?? 0) + 1,
+      consecutiveFails: (prevLevel?.consecutiveFails ?? 0) + 1,
     };
     if (prevLevel?.bestMoves !== undefined) {
       nextLevelEntry.bestMoves = prevLevel.bestMoves;

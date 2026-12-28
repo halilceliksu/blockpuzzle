@@ -11,6 +11,7 @@ import type {
 } from '../types/game';
 
 type BoardCell = BoardGrid[number][number];
+import { BLOCK_COLOR_PALETTE } from '../vfx/vfxEngine';
 import { BlockCell } from './BlockCell';
 
 export type ShakeTier = 0 | 1 | 2 | 3;
@@ -28,11 +29,14 @@ export interface GameBoardProps {
   clutchCells?: ReadonlySet<string>;
   showPlacementHints: boolean;
   justPlacedKeys: ReadonlySet<string>;
+  justAwakenedKeys?: ReadonlySet<string>;
   bombHopDeltas?: ReadonlyMap<string, { dx: number; dy: number }>;
   activeBooster: BoosterType | null;
   hasSelectedPiece: boolean;
   feverActive?: boolean;
   boardDanger?: boolean;
+  comboLevel?: number;
+  isDraggingPiece?: boolean;
   targetColors?: ReadonlySet<BlockColor>;
   boardPurgeColor?: BlockColor | null;
   colorblindMode: boolean;
@@ -258,6 +262,112 @@ const BOARD_EFFECT_STYLES = `
   animation: aureliaBoardShake3B 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes aureliaPrismaticRim {
+  0%, 100% {
+    border-color: #ffd13b;
+    box-shadow:
+      0 20px 52px rgba(0, 0, 0, 0.48),
+      0 0 28px rgba(255, 209, 59, 0.52),
+      0 0 46px rgba(255, 92, 138, 0.28);
+  }
+  33% {
+    border-color: #3ef0f5;
+    box-shadow:
+      0 20px 52px rgba(0, 0, 0, 0.48),
+      0 0 30px rgba(62, 240, 245, 0.54),
+      0 0 48px rgba(62, 227, 135, 0.3);
+  }
+  66% {
+    border-color: #e07dff;
+    box-shadow:
+      0 20px 52px rgba(0, 0, 0, 0.48),
+      0 0 30px rgba(224, 125, 255, 0.54),
+      0 0 48px rgba(255, 209, 59, 0.3);
+  }
+}
+
+@keyframes aureliaLandColorRing {
+  0% {
+    opacity: 0.92;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.26);
+  }
+}
+
+/* Proposal #4 — Combo-Responsive Living Board Rim Glow */
+.board-frame {
+  transition: border-color 260ms ease, box-shadow 280ms ease;
+}
+
+.board-frame[data-combo-tier='2'] {
+  border-color: rgba(62, 227, 135, 0.85);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.44),
+    0 0 24px rgba(62, 227, 135, 0.38),
+    inset 0 1px 0 rgba(190, 255, 220, 0.35);
+}
+
+.board-frame[data-combo-tier='3'] {
+  border-color: rgba(62, 240, 245, 0.9);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.46),
+    0 0 28px rgba(62, 240, 245, 0.46),
+    inset 0 1px 0 rgba(204, 252, 255, 0.42);
+}
+
+.board-frame[data-combo-tier='4'] {
+  border-color: rgba(255, 209, 59, 0.95);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.48),
+    0 0 34px rgba(255, 209, 59, 0.56),
+    inset 0 1px 0 rgba(255, 248, 204, 0.52);
+}
+
+.board-frame[data-combo-tier='5'] {
+  animation: aureliaPrismaticRim 2.4s ease-in-out infinite;
+}
+
+.reduced-motion .board-frame[data-combo-tier='5'] {
+  animation: none;
+  border-color: #ffd13b;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.46),
+    0 0 26px rgba(255, 209, 59, 0.46);
+}
+
+/* Proposal #7 — Drag-Focus Contrast + Color-Matched Hover Halo & Landing Wave */
+.board-frame[data-dragging='true'] .board-cell-slot:not(.board-cell-slot--filled):not(.board-cell-slot--ghost-active):not(.board-cell-slot--clear-lane) {
+  filter: brightness(0.88);
+  transition: filter 140ms ease;
+}
+
+.board-cell-slot--ghost-active {
+  z-index: 6;
+  border-color: var(--preview-glow-hex, #ffe08a);
+  box-shadow:
+    inset 0 0 10px color-mix(in srgb, var(--preview-glow-hex, #ffe08a) 38%, transparent),
+    0 0 11px color-mix(in srgb, var(--preview-glow-hex, #ffe08a) 54%, transparent);
+}
+
+.board-cell-slot--just-landed::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 7px;
+  border: 2px solid var(--preview-glow-hex, #ffe08a);
+  pointer-events: none;
+  z-index: 8;
+  animation: aureliaLandColorRing 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.reduced-motion .board-cell-slot--just-landed::after {
+  animation: none;
+  opacity: 0;
+}
+
 .board-frame--booster-active {
   border-color: var(--gold-primary);
   box-shadow:
@@ -421,6 +531,7 @@ interface BoardCellSlotProps {
   isInClearLane: boolean;
   willCollectGem: boolean;
   isJustPlaced: boolean;
+  isJustAwakened: boolean;
   bombHopDelta: { dx: number; dy: number } | null;
   isClutchCell: boolean;
   isHammerTarget: boolean;
@@ -458,6 +569,7 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
   isInClearLane,
   willCollectGem,
   isJustPlaced,
+  isJustAwakened,
   bombHopDelta,
   isClutchCell,
   isHammerTarget,
@@ -498,6 +610,9 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
     !cell.filled && isValidGhost ? 'board-cell-slot--target-valid' : '',
     isClutchCell ? 'board-cell-slot--clutch-hint' : '',
     isInSubgridPreview ? 'board-cell-slot--subgrid-preview' : '',
+    cell.filled ? 'board-cell-slot--filled' : '',
+    isValidGhost ? 'board-cell-slot--ghost-active' : '',
+    isJustPlaced ? 'board-cell-slot--just-landed' : '',
     isInClearLane ? 'board-cell-slot--clear-lane' : '',
     willCollectGem ? 'board-cell-slot--gem-will-collect' : '',
     cell.filled && (cell.special != null || cell.gem != null)
@@ -539,6 +654,8 @@ const BoardCellSlot: React.FC<BoardCellSlotProps> = React.memo(function BoardCel
           special={cell.special ?? null}
           iceLayers={cell.iceLayers}
           locked={cell.locked}
+          dewShell={Boolean(cell.dewShell)}
+          isJustAwakened={isJustAwakened}
           isClearPreview={isInClearLane}
           clearPreviewColor={isInClearLane ? resolvedPreviewColor : null}
           isPurgeRelic={isPurgeRelic}
@@ -629,11 +746,14 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
   clutchCells,
   showPlacementHints,
   justPlacedKeys,
+  justAwakenedKeys,
   bombHopDeltas,
   activeBooster,
   hasSelectedPiece,
   feverActive = false,
   boardDanger = false,
+  comboLevel = 0,
+  isDraggingPiece = false,
   targetColors,
   boardPurgeColor = null,
   colorblindMode,
@@ -784,15 +904,29 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
 
   const preservePreviewColor = Boolean(targetColors?.has(resolvedPreviewColor));
   const preserveHintColor = Boolean(hintPiece && targetColors?.has(hintPiece.color));
+  const comboTier =
+    comboLevel >= 5 ? 5 : comboLevel >= 4 ? 4 : comboLevel >= 3 ? 3 : comboLevel >= 2 ? 2 : 0;
+  const previewGlowHex =
+    (BLOCK_COLOR_PALETTE[resolvedPreviewColor] ?? BLOCK_COLOR_PALETTE.amber).glow;
+  const frameStyle = useMemo(
+    () =>
+      ({
+        '--preview-glow-hex': previewGlowHex,
+      }) as React.CSSProperties,
+    [previewGlowHex],
+  );
 
   return (
     <div
       ref={boardRef}
       dir="ltr"
       className={frameClasses}
+      style={frameStyle}
       data-testid="aurelia-game-board"
       data-board-size={boardSize}
       data-fever={feverActive ? 'true' : undefined}
+      data-combo-tier={comboTier > 0 ? String(comboTier) : undefined}
+      data-dragging={isDraggingPiece ? 'true' : undefined}
     >
       <BoardStaticStyles />
 
@@ -835,6 +969,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
 
             const willCollectGem = previewLookups.collectGemSet.has(coordKey);
             const isJustPlaced = justPlacedKeys.has(coordKey);
+            const isJustAwakened = Boolean(justAwakenedKeys?.has(coordKey));
             const hintEntry = !hasGhost ? hintCellMap.get(coordKey) : undefined;
             const isClutchCell =
               !cell.filled &&
@@ -878,6 +1013,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo(function GameBoard
                 isInClearLane={isInClearLane}
                 willCollectGem={willCollectGem}
                 isJustPlaced={isJustPlaced}
+                isJustAwakened={isJustAwakened}
                 bombHopDelta={bombHopDeltas?.get(coordKey) ?? null}
                 isClutchCell={isClutchCell}
                 isHammerTarget={isHammerTarget}

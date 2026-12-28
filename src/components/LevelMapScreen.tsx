@@ -33,6 +33,11 @@ import {
   type BrickMaterial,
   type WorldCategoryId,
 } from '../data/worldCatalog';
+import {
+  computeDioramaAnchors,
+  getWorldDioramaType,
+  isDioramaLitWindowMaterial,
+} from '../data/worldDiorama';
 import type { BoosterType, PlayerProfile } from '../types/game';
 import { vfxEngine } from '../vfx/vfxEngine';
 
@@ -164,6 +169,7 @@ const HOUSE_MAP_STYLES = `
 
 .house-map {
   position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
   min-height: 100dvh;
@@ -174,6 +180,61 @@ const HOUSE_MAP_STYLES = `
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* Proposal #6 — Full-Bleed Vibrant Biome Sky Backdrops for all 500 Architectural Structures */
+.house-map__sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 460ms ease, opacity 360ms ease;
+}
+
+.house-map__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 84% 48% at 50% 4%, rgba(255, 245, 206, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 70% 44% at 86% 88%, rgba(140, 232, 255, 0.16) 0%, transparent 64%),
+    radial-gradient(ellipse 66% 42% at 14% 82%, rgba(255, 186, 224, 0.14) 0%, transparent 64%);
+  pointer-events: none;
+}
+
+.house-map__sky[data-map-palette='classic'] {
+  background: linear-gradient(162deg, #4b84d4 0%, #3665b0 52%, #244785 100%);
+}
+.house-map__sky[data-map-palette='aegean'] {
+  background: linear-gradient(162deg, #2e99cc 0%, #1f76a8 52%, #155580 100%);
+}
+.house-map__sky[data-map-palette='alpine'] {
+  background: linear-gradient(162deg, #4e90c9 0%, #3771a6 52%, #26527d 100%);
+}
+.house-map__sky[data-map-palette='autumn'] {
+  background: linear-gradient(162deg, #d17043 0%, #b0542d 52%, #8a3d1e 100%);
+}
+.house-map__sky[data-map-palette='emerald'] {
+  background: linear-gradient(162deg, #329e73 0%, #237f5b 52%, #175e42 100%);
+}
+.house-map__sky[data-map-palette='sandstone'] {
+  background: linear-gradient(162deg, #cf8f3c 0%, #ad7026 52%, #875419 100%);
+}
+.house-map__sky[data-map-palette='twilight'] {
+  background: linear-gradient(162deg, #6858c2 0%, #4e3f9e 52%, #372b78 100%);
+}
+.house-map__sky[data-map-palette='blossom'] {
+  background: linear-gradient(162deg, #c25c99 0%, #9e437a 52%, #782e5b 100%);
+}
+.house-map__sky[data-map-palette='copper'] {
+  background: linear-gradient(162deg, #b56847 0%, #944e32 52%, #703923 100%);
+}
+.house-map__sky[data-map-palette='imperial'] {
+  background: linear-gradient(162deg, #7d4bc2 0%, #5c3499 52%, #402173 100%);
+}
+
+:is([data-theme='ivory_marble'], [data-surface='light']) .house-map__sky {
+  opacity: 0.22;
 }
 
 /* Clean Top Bar */
@@ -486,6 +547,250 @@ const HOUSE_MAP_STYLES = `
   position: relative;
   z-index: 1;
   animation: aureliaWorldFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Feature #6 — Completed Structure Living Diorama Awakening (30/30 Built) */
+@keyframes dioramaSmokeRise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0px) scale(0.55);
+  }
+  20% {
+    opacity: 0.72;
+  }
+  75% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--smoke-drift, 14px)), -54px) scale(1.75);
+  }
+}
+
+@keyframes dioramaBeaconSweep {
+  0%, 100% {
+    transform: translate(-50%, -50%) rotate(-38deg) scaleX(0.95);
+    opacity: 0.52;
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(38deg) scaleX(1.08);
+    opacity: 0.85;
+  }
+}
+
+@keyframes dioramaWaterFlow {
+  0% {
+    transform: translateX(-16px);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translateX(16px);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translateX(-16px);
+    opacity: 0.62;
+  }
+}
+
+@keyframes dioramaBannerWave {
+  0%, 100% {
+    transform: skewY(-5deg) scaleX(1);
+  }
+  50% {
+    transform: skewY(7deg) scaleX(0.88);
+  }
+}
+
+@keyframes dioramaMoteDrift {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  35% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.15);
+  }
+}
+
+@keyframes dioramaWindowWarmGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 10px rgba(255, 240, 170, 0.55),
+      0 0 8px rgba(255, 214, 92, 0.42);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 15px rgba(255, 248, 198, 0.92),
+      0 0 15px rgba(255, 214, 92, 0.78);
+  }
+}
+
+.house-mosaic--awakened {
+  filter: drop-shadow(0 0 18px rgba(255, 224, 128, 0.24));
+}
+
+.house-mosaic--awakened .house-brick--lit-window {
+  animation: dioramaWindowWarmGlow 3.2s ease-in-out var(--lit-delay, 0s) infinite;
+}
+
+.house-diorama {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+/* 1. Hearth Home: Soft Chimney Smoke Wisps + Cozy Sunlit Roof Aura */
+.house-diorama__smoke-puff {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.88) 0%, rgba(235, 245, 255, 0.45) 58%, transparent 100%);
+  animation: dioramaSmokeRise 3.8s ease-out infinite;
+}
+
+.house-diorama__smoke-puff--1 {
+  --smoke-drift: 12px;
+  animation-delay: 0s;
+}
+
+.house-diorama__smoke-puff--2 {
+  --smoke-drift: 20px;
+  width: 17px;
+  height: 17px;
+  animation-delay: 1.25s;
+}
+
+.house-diorama__smoke-puff--3 {
+  --smoke-drift: 8px;
+  width: 12px;
+  height: 12px;
+  animation-delay: 2.5s;
+}
+
+/* 2. Beacon Beam: Sweeping Golden-Ivory Lighthouse Cone + Lantern Core */
+.house-diorama__beacon-wrap {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.house-diorama__beacon-cone {
+  position: absolute;
+  width: 240px;
+  height: 54px;
+  left: 0;
+  top: 0;
+  background: radial-gradient(ellipse 52% 48% at 50% 50%, rgba(255, 244, 184, 0.72) 0%, rgba(255, 226, 125, 0.28) 54%, transparent 100%);
+  clip-path: polygon(50% 50%, 0% 8%, 0% 92%, 50% 50%, 100% 8%, 100% 92%);
+  transform-origin: center center;
+  animation: dioramaBeaconSweep 4.6s ease-in-out infinite;
+}
+
+.house-diorama__beacon-orb {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 0%, #ffe682 48%, transparent 100%);
+  box-shadow: 0 0 18px rgba(255, 232, 130, 0.9);
+}
+
+/* 3. Flowing Water: Shimmering Turquoise Ripples beneath Bridges & Mills */
+.house-diorama__water-band {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.house-diorama__water-wave {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(128, 240, 255, 0.14) 0px,
+      rgba(220, 252, 255, 0.56) 24px,
+      rgba(72, 210, 245, 0.16) 48px
+    );
+  border-radius: 999px;
+  animation: dioramaWaterFlow 4.2s ease-in-out infinite;
+}
+
+.house-diorama__water-wave--2 {
+  top: 8px;
+  opacity: 0.72;
+  animation-duration: 5.4s;
+  animation-direction: reverse;
+}
+
+/* 4. Royal Banners: Twin Festive Crimson-Gold Pennants on Castle/Palace Turrets */
+.house-diorama__flag {
+  position: absolute;
+  width: 18px;
+  height: 16px;
+  transform: translate(-25%, -105%);
+}
+
+.house-diorama__flag-pole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fff4b8 0%, #c98c24 100%);
+}
+
+.house-diorama__flag-cloth {
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  width: 15px;
+  height: 9px;
+  background: linear-gradient(135deg, #ff546e 0%, #ffd24c 100%);
+  clip-path: polygon(0 0, 100% 24%, 82% 52%, 100% 80%, 0 100%);
+  transform-origin: left center;
+  animation: dioramaBannerWave 2.4s ease-in-out infinite;
+}
+
+.house-diorama__flag--right .house-diorama__flag-cloth {
+  animation-delay: 0.75s;
+}
+
+/* 5. City Lanterns & Floating Golden Firefly Motes */
+.house-diorama__mote {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fffef0 0%, #ffd85c 62%, transparent 100%);
+  box-shadow: 0 0 8px rgba(255, 224, 118, 0.85);
+  animation: dioramaMoteDrift 3.6s ease-in-out infinite;
+}
+
+.reduced-motion .house-diorama *,
+.reduced-motion .house-mosaic--awakened .house-brick--lit-window {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-diorama *,
+  .house-mosaic--awakened .house-brick--lit-window {
+    animation: none !important;
+  }
 }
 
 .house-mosaic--6x6 {
@@ -1311,6 +1616,13 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
 
   const activeWorld = ADVENTURE_WORLDS[activeWorldIdx] ?? ADVENTURE_WORLDS[0];
   const activeBricks = useMemo(() => getWorldBricks(activeWorld), [activeWorld]);
+  const activeDiorama = useMemo(() => {
+    const bp = ARCHITECTURAL_BLUEPRINTS[activeWorld.archetype];
+    return {
+      type: getWorldDioramaType(activeWorld.archetype),
+      anchors: computeDioramaAnchors(bp),
+    };
+  }, [activeWorld.archetype]);
 
   // O(completedLevels) Map of completed counts per world index (0..499) — zero lag for 500 worlds!
   const worldCompletionMap = useMemo(() => {
@@ -1367,7 +1679,12 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     const targetId = mapReveal.unlockedLevelId ?? mapReveal.completedLevelId;
 
     const timer = window.setTimeout(() => {
-      soundEngine.playUnlock();
+      const justFinishedWorld = mapReveal.completedLevelId % LEVELS_PER_WORLD === 0;
+      if (justFinishedWorld) {
+        soundEngine.playHarmonyBonus();
+      } else {
+        soundEngine.playUnlock();
+      }
       const node = brickRefs.current[targetId];
       if (node) {
         const rect = node.getBoundingClientRect();
@@ -1567,6 +1884,13 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
     >
       <style>{HOUSE_MAP_STYLES}</style>
 
+      {/* Full-Bleed Biome Sky Layer synced to active structure palette */}
+      <div
+        className="house-map__sky"
+        data-map-palette={activeWorld.palette}
+        aria-hidden="true"
+      />
+
       {/* Clean Minimal Top Bar */}
       <header className="house-map__header">
         <button
@@ -1699,8 +2023,15 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
         <div
           key={activeWorld.key}
           dir="ltr"
-          className={`house-mosaic ${gridVariantClass}`}
+          className={[
+            'house-mosaic',
+            gridVariantClass,
+            isActiveWorldComplete ? 'house-mosaic--awakened' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           data-world-palette={activeWorld.palette}
+          data-diorama={isActiveWorldComplete ? activeDiorama.type : undefined}
         >
           {activeBricks.map((brick) => {
             const progress = profile.levels[brick.levelId];
@@ -1712,6 +2043,10 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               (brick.levelId === frontierLevelId && !isCompleted) ||
               isJustUnlocked;
             const earnedStars = progress?.stars ?? 0;
+            const isLitWindow =
+              isActiveWorldComplete &&
+              isCompleted &&
+              isDioramaLitWindowMaterial(brick.material);
             const numSizeClass =
               brick.levelId >= 10000
                 ? 'house-brick__num--widest'
@@ -1735,6 +2070,9 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                 style={{
                   gridRow: brick.row + 1,
                   gridColumn: brick.col + 1,
+                  ...(isLitWindow
+                    ? ({ '--lit-delay': `${((brick.row * 3 + brick.col * 5) % 7) * 0.35}s` } as React.CSSProperties)
+                    : {}),
                 }}
                 className={[
                   'house-brick',
@@ -1744,6 +2082,7 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
                     : isFrontier
                       ? 'house-brick--frontier'
                       : 'house-brick--uncompleted',
+                  isLitWindow ? 'house-brick--lit-window' : '',
                   !isUnlocked ? 'house-brick--locked' : '',
                 ]
                   .filter(Boolean)
@@ -1778,6 +2117,107 @@ export const LevelMapScreen: React.FC<LevelMapScreenProps> = ({
               </button>
             );
           })}
+
+          {/* Feature #6 — Living Diorama Awakening Overlay when all 30/30 bricks are built */}
+          {isActiveWorldComplete && (
+            <div
+              className="house-diorama"
+              data-diorama={activeDiorama.type}
+              data-testid="aurelia-world-diorama"
+              aria-hidden="true"
+            >
+              {activeDiorama.type === 'hearth_home' && (
+                <>
+                  <span
+                    className="house-diorama__smoke-puff house-diorama__smoke-puff--1"
+                    style={{
+                      left: `${activeDiorama.anchors.topAnchorXPercent}%`,
+                      top: `${activeDiorama.anchors.topAnchorYPercent}%`,
+                    }}
+                  />
+                  <span
+                    className="house-diorama__smoke-puff house-diorama__smoke-puff--2"
+                    style={{
+                      left: `${activeDiorama.anchors.topAnchorXPercent}%`,
+                      top: `${activeDiorama.anchors.topAnchorYPercent}%`,
+                    }}
+                  />
+                  <span
+                    className="house-diorama__smoke-puff house-diorama__smoke-puff--3"
+                    style={{
+                      left: `${activeDiorama.anchors.topAnchorXPercent}%`,
+                      top: `${activeDiorama.anchors.topAnchorYPercent}%`,
+                    }}
+                  />
+                </>
+              )}
+
+              {activeDiorama.type === 'beacon_beam' && (
+                <div
+                  className="house-diorama__beacon-wrap"
+                  style={{
+                    left: `${activeDiorama.anchors.topAnchorXPercent}%`,
+                    top: `${activeDiorama.anchors.topAnchorYPercent}%`,
+                  }}
+                >
+                  <span className="house-diorama__beacon-cone" />
+                  <span className="house-diorama__beacon-orb" />
+                </div>
+              )}
+
+              {activeDiorama.type === 'flowing_water' && (
+                <div
+                  className="house-diorama__water-band"
+                  style={{ top: `${activeDiorama.anchors.waterBaseYPercent}%` }}
+                >
+                  <span className="house-diorama__water-wave" />
+                  <span className="house-diorama__water-wave house-diorama__water-wave--2" />
+                </div>
+              )}
+
+              {activeDiorama.type === 'royal_banners' && (
+                <>
+                  <span
+                    className="house-diorama__flag house-diorama__flag--left"
+                    style={{
+                      left: `${activeDiorama.anchors.topAnchorXPercent}%`,
+                      top: `${activeDiorama.anchors.topAnchorYPercent}%`,
+                    }}
+                  >
+                    <span className="house-diorama__flag-pole" />
+                    <span className="house-diorama__flag-cloth" />
+                  </span>
+                  <span
+                    className="house-diorama__flag house-diorama__flag--right"
+                    style={{
+                      left: `${activeDiorama.anchors.secondaryAnchorXPercent}%`,
+                      top: `${activeDiorama.anchors.secondaryAnchorYPercent}%`,
+                    }}
+                  >
+                    <span className="house-diorama__flag-pole" />
+                    <span className="house-diorama__flag-cloth" />
+                  </span>
+                </>
+              )}
+
+              {activeDiorama.type === 'city_lanterns' && (
+                <>
+                  {[
+                    { left: '16%', top: '34%', delay: '0s' },
+                    { left: '84%', top: '28%', delay: '0.9s' },
+                    { left: '28%', top: '14%', delay: '1.8s' },
+                    { left: '72%', top: '18%', delay: '2.6s' },
+                  ].map((mote, i) => (
+                    <span
+                      key={i}
+                      className="house-diorama__mote"
+                      style={{ left: mote.left, top: mote.top, animationDelay: mote.delay }}
+                    />
+                  ))}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Sleek 5-Dot Sliding Window Indicator */}

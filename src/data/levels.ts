@@ -3014,6 +3014,35 @@ function buildExpandedBoardPresets(params: {
       }
     }
   }
+
+  // Feature #1 — Two-Stage Morning Dew / Sugar-Glass Fruit Shells (World 2 Lighthouse L31+ onward)
+  // Encases 2–3 clean preset fruits in a sunlit crystal dew dome: 1st line clear cracks it with a
+  // crisp chime and wakes the smiling fruit; 2nd clear harvests it. Never stacks on locks or ice.
+  const maxDewShellsForWorld =
+    worldIndex === 1 ? 2 : chapterSlot >= 2 ? 3 : 2;
+  const dewCandidates = trimmed.filter(
+    (c) =>
+      c.gem != null &&
+      !c.locked &&
+      (c.iceLayers ?? 0) === 0 &&
+      c.special == null,
+  );
+  if (dewCandidates.length > 0 && maxDewShellsForWorld > 0) {
+    const stride = Math.max(
+      1,
+      Math.floor(dewCandidates.length / maxDewShellsForWorld),
+    );
+    let dewAdded = 0;
+    for (
+      let i = 0;
+      i < dewCandidates.length && dewAdded < maxDewShellsForWorld;
+      i += stride
+    ) {
+      dewCandidates[i].dewShell = true;
+      dewAdded += 1;
+    }
+  }
+
   return trimmed;
 }
 
@@ -3709,6 +3738,7 @@ function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
   const scoreCandidate = (cell: PresetCellSpec): number => {
     let score = 0;
     if (cell.special != null) return -10000;
+    if (cell.dewShell) score -= 120;
     if (!cell.gem) score += 100;
     if (!cell.locked) score += 50;
     if ((cell.iceLayers ?? 0) === 0) score += 40;
@@ -3725,9 +3755,15 @@ function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
     }
     if (emptyNeighbors >= 2) score += 22;
     else if (emptyNeighbors === 1) score += 8;
-    // Avoid placing bomb in an almost-full (7/8) instant free-clear row/col on Move 1
-    if (rowCounts[cell.row] >= level.boardSize - 1 || colCounts[cell.col] >= level.boardSize - 1) {
-      score -= 36;
+    // Avoid placing bomb in an almost-full (5+, 6+, or 7/8) opening free-clear row/col on Move 1
+    // so catching the roaming bomb (which now immediately wins the level!) takes genuine skill!
+    const maxLineLoad = Math.max(rowCounts[cell.row], colCounts[cell.col]);
+    if (maxLineLoad >= level.boardSize - 1) {
+      score -= 180;
+    } else if (maxLineLoad >= level.boardSize - 2) {
+      score -= 140;
+    } else if (maxLineLoad >= level.boardSize - 3) {
+      score -= 60;
     }
     // Prefer inner rows/cols (1..boardSize-2) so the bomb can roam in all 8 directions
     const distFromCenter =
@@ -3775,6 +3811,7 @@ function injectCuteBombsForLevel(level: LevelConfig): LevelConfig {
         // Ensure bomb is visually crisp and triggerable cleanly on first line clear
         locked: false,
         iceLayers: 0,
+        dewShell: undefined,
       };
       chosen.push({ row: bestPick.cell.row, col: bestPick.cell.col });
     }

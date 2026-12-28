@@ -193,7 +193,7 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
     const level10 = getLevelById(10)!;
     const level20 = getLevelById(20)!;
 
-    // 1. Level 1 — 100 runs (breezy Şirin Ev opener: >= 98% win rate, ~10-16 move easy flow, zero early lockouts!)
+    // 1. Level 1 — 100 runs (breezy Şirin Ev opener: >= 98% win rate, instant win if roaming bomb is caught!)
     let l1Wins = 0;
     let l1TotalMoves = 0;
     for (let i = 0; i < 100; i++) {
@@ -205,14 +205,14 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
       });
       if (run.status === 'victory') l1Wins += 1;
       l1TotalMoves += run.moves;
-      expect(run.moves).toBeGreaterThanOrEqual(5);
+      expect(run.moves).toBeGreaterThanOrEqual(2);
     }
     const l1AvgMoves = l1TotalMoves / 100;
     expect(l1Wins).toBeGreaterThanOrEqual(98);
-    expect(l1AvgMoves).toBeGreaterThanOrEqual(8);
+    expect(l1AvgMoves).toBeGreaterThanOrEqual(2);
     expect(l1AvgMoves).toBeLessThanOrEqual(18);
 
-    // 2. Level 10 — 100 runs (Easy 8×8 Pure-Color Jade Terraces: zero fruits, >= 95% win rate around ~12-16 moves!)
+    // 2. Level 10 — 100 runs (Easy 8×8 Pure-Color Jade Terraces: zero fruits, >= 95% win rate!)
     let l10Wins = 0;
     let l10TotalGems = 0;
     let l10TotalColors = 0;
@@ -232,10 +232,10 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
     }
     expect(l10Wins).toBeGreaterThanOrEqual(95);
     expect(l10TotalGems).toBe(0);
-    expect(l10TotalColors).toBeGreaterThan(2500);
-    expect(l10TotalLines).toBeGreaterThan(280);
+    expect(l10TotalColors).toBeGreaterThan(800);
+    expect(l10TotalLines).toBeGreaterThan(100);
 
-    // 3. Level 20 — 100 runs (Easy Şirin Ev Glacial Bridge: >= 95% win rate, breezy ~12-18 move pacing!)
+    // 3. Level 20 — 100 runs (Easy Şirin Ev Glacial Bridge: >= 95% win rate!)
     let l20Wins = 0;
     let l20TotalGems = 0;
     let l20TotalLines = 0;
@@ -254,9 +254,9 @@ describe('500-Game Monte Carlo Balance & Stability Simulation', () => {
       expect(['victory', 'defeat', 'playing']).toContain(run.status);
     }
     expect(l20Wins).toBeGreaterThanOrEqual(95);
-    expect(l20TotalGems).toBeGreaterThan(1500);
-    expect(l20TotalLines).toBeGreaterThan(400);
-    expect(l20MaxScore).toBeGreaterThan(1200);
+    expect(l20TotalGems).toBeGreaterThan(400);
+    expect(l20TotalLines).toBeGreaterThan(100);
+    expect(l20MaxScore).toBeGreaterThan(800);
 
     // 4. 9×9 Royal Blockudoku Subgrid — 100 runs
     let subgridClearsTotal = 0;

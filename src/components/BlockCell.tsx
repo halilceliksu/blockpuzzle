@@ -807,6 +807,8 @@ export interface BlockCellProps {
   special?: SpecialTileType | null;
   iceLayers?: number;
   locked?: boolean;
+  dewShell?: boolean;
+  isJustAwakened?: boolean;
   isGhost?: boolean;
   isInvalidGhost?: boolean;
   isHintGhost?: boolean;
@@ -828,6 +830,8 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
   special = null,
   iceLayers = 0,
   locked = false,
+  dewShell = false,
+  isJustAwakened = false,
   isGhost = false,
   isInvalidGhost = false,
   isHintGhost = false,
@@ -863,6 +867,8 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
     isLivingFruit ? 'aurelia-block-cell--living-fruit' : '',
     clampedIce > 0 ? `aurelia-block-cell--iced aurelia-block-cell--ice-${clampedIce}` : '',
     locked ? 'aurelia-block-cell--locked' : '',
+    dewShell ? 'aurelia-block-cell--dew-shell' : '',
+    isJustAwakened ? 'aurelia-block-cell--just-awakened' : '',
     isGhost ? 'aurelia-block-cell--ghost' : '',
     isInvalidGhost ? 'aurelia-block-cell--invalid-ghost' : '',
     isHintGhost ? 'aurelia-block-cell--hint-ghost' : '',
@@ -909,6 +915,7 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
       data-special={special ?? undefined}
       data-ice={clampedIce > 0 ? clampedIce : undefined}
       data-locked={locked ? 'true' : undefined}
+      data-dew-shell={dewShell ? 'true' : undefined}
       data-hint-ghost={isHintGhost ? 'true' : undefined}
     >
       {/* 3D Jewel Cut Bevel Table & Specular Gloss on ALL tiles (crisp square border on every item!) */}
@@ -923,6 +930,8 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
             showSymbolBadge={colorblindMode}
             phaseDelaySec={phaseDelaySec}
             staticPose={isGhostPreview}
+            sleeping={dewShell}
+            justAwakened={isJustAwakened}
           />
         </span>
       )}
@@ -951,6 +960,58 @@ export const BlockCell: React.FC<BlockCellProps> = React.memo(function BlockCell
       {isLivingSpecial && gem && (
         <span className="aurelia-block-cell__dual-gem-badge" aria-hidden="true">
           <GemIcon gem={gem} glow={false} showSymbolBadge={colorblindMode} />
+        </span>
+      )}
+
+      {/* Translucent Iridescent Morning-Dew / Sugar-Glass Fruit Dome (2-stage clear) */}
+      {dewShell && (
+        <span className="aurelia-block-cell__dew-shell" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" className="aurelia-block-cell__overlay-svg">
+            <defs>
+              <radialGradient id={`${uid}-dew-dome`} cx="32%" cy="24%" r="74%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.62" />
+                <stop offset="44%" stopColor="#dffbff" stopOpacity="0.24" />
+                <stop offset="82%" stopColor="#b9ecff" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#ffe8f7" stopOpacity="0.44" />
+              </radialGradient>
+              <linearGradient id={`${uid}-dew-rim`} x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+                <stop offset="48%" stopColor="#b5f4ff" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#ffd4f0" stopOpacity="0.9" />
+              </linearGradient>
+            </defs>
+            {/* Sunlit crystal sugar-glass dome */}
+            <rect
+              x="2.2"
+              y="2.2"
+              width="43.6"
+              height="43.6"
+              rx="10"
+              fill={`url(#${uid}-dew-dome)`}
+              stroke={`url(#${uid}-dew-rim)`}
+              strokeWidth="2.1"
+            />
+            {/* Glossy top-left glass crescent */}
+            <path
+              d="M9 17 C9.5 10.6 14.4 7.4 22.5 7.4"
+              stroke="#ffffff"
+              strokeOpacity="0.92"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            {/* Delicate bottom-right prism shimmer arc */}
+            <path
+              d="M31 41.2 C36.6 40.6 40.2 37.2 41 31.8"
+              stroke="#e5fbff"
+              strokeOpacity="0.78"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+            />
+            {/* Two sparkling morning-dew droplets */}
+            <circle cx="37.4" cy="10.8" r="2.6" fill="#ffffff" fillOpacity="0.82" stroke="#9be9ff" strokeWidth="0.9" />
+            <circle cx="36.6" cy="9.9" r="0.85" fill="#ffffff" />
+            <circle cx="11.4" cy="36.8" r="1.8" fill="#ffffff" fillOpacity="0.72" stroke="#9be9ff" strokeWidth="0.75" />
+          </svg>
         </span>
       )}
 

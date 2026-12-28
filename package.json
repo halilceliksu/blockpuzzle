@@ -1,7 +1,7 @@
 {
   "name": "block-boom",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "description": "Block Boom — Family-friendly 15,000-level (500 architectural worlds) fruit, color & cute bomb block puzzle with Block Blast! feel & wood-ceramic acoustics",
   "scripts": {

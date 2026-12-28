@@ -225,6 +225,15 @@ const FACE_MOUTH_3_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -
 <ellipse cx="24" cy="35.0" rx="3.0" ry="1.35" fill="#ff7388"/>
 </svg>`;
 
+/* Sleeping Face (inside 2-stage Morning Dew / Sugar-Glass Fruit Shell) */
+const FACE_SLEEPING_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 72 72" fill="none">
+<ellipse cx="13.0" cy="30.0" rx="2.8" ry="1.45" fill="#ff94b8" fill-opacity="0.62"/>
+<ellipse cx="35.0" cy="30.0" rx="2.8" ry="1.45" fill="#ff94b8" fill-opacity="0.62"/>
+<path d="M14.2 25.0 Q18.5 29.0 22.4 25.0" stroke="#240812" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+<path d="M25.6 25.0 Q29.5 29.0 33.8 25.0" stroke="#240812" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+<path d="M21.2 33.0 Q24 35.0 26.8 33.0" stroke="#240812" stroke-width="1.85" stroke-linecap="round" fill="none"/>
+</svg>`;
+
 const FRUIT_BODY_URI: Record<GemType, string> = {
   ruby: toSvgDataUri(STRAWBERRY_BODY_SVG),
   emerald: toSvgDataUri(PEAR_BODY_SVG),
@@ -255,6 +264,7 @@ const FACE_BROWS_CHEEKS_URI = toSvgDataUri(FACE_BROWS_CHEEKS_SVG);
 const FACE_MOUTH_1_URI = toSvgDataUri(FACE_MOUTH_1_SVG);
 const FACE_MOUTH_2_URI = toSvgDataUri(FACE_MOUTH_2_SVG);
 const FACE_MOUTH_3_URI = toSvgDataUri(FACE_MOUTH_3_SVG);
+const FACE_SLEEPING_URI = toSvgDataUri(FACE_SLEEPING_SVG);
 
 /* Pre-baked Excited "Pop & Fly" Full Fruit Mascot URIs (hands thrown UP + wide eyes + "O" mouth!)
    Used by vfxEngine.ts to render the ACTUAL swelling & flying living fruit character at 120 FPS! */
@@ -302,6 +312,8 @@ export interface LivingFruitCharacterProps {
   showSymbolBadge?: boolean;
   phaseDelaySec?: number;
   staticPose?: boolean;
+  sleeping?: boolean;
+  justAwakened?: boolean;
 }
 
 export const LivingFruitCharacter: React.FC<LivingFruitCharacterProps> = React.memo(
@@ -310,6 +322,8 @@ export const LivingFruitCharacter: React.FC<LivingFruitCharacterProps> = React.m
     showSymbolBadge = false,
     phaseDelaySec = 0,
     staticPose = false,
+    sleeping = false,
+    justAwakened = false,
   }) {
     const stageStyle = {
       '--lf-delay': `${phaseDelaySec.toFixed(2)}s`,
@@ -318,11 +332,20 @@ export const LivingFruitCharacter: React.FC<LivingFruitCharacterProps> = React.m
 
     return (
       <span
-        className={`aurelia-living-fruit aurelia-living-fruit--${gem}${staticPose ? ' aurelia-living-fruit--static' : ''}`}
+        className={[
+          'aurelia-living-fruit',
+          `aurelia-living-fruit--${gem}`,
+          staticPose ? 'aurelia-living-fruit--static' : '',
+          sleeping ? 'aurelia-living-fruit--sleeping' : '',
+          justAwakened ? 'aurelia-living-fruit--woke-pop' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={stageStyle}
         role="img"
         aria-label={FRUIT_ARIA_LABELS[gem]}
         data-gem-icon={gem}
+        data-sleeping={sleeping ? 'true' : undefined}
       >
         {/* Grounded soft bounce shadow */}
         <span className="lf-shadow" aria-hidden="true" />
@@ -356,50 +379,62 @@ export const LivingFruitCharacter: React.FC<LivingFruitCharacterProps> = React.m
 
           {/* Positioned expressive cartoon face */}
           <span className="lf-face">
-            <img
-              src={FACE_BROWS_CHEEKS_URI}
-              alt=""
-              draggable={false}
-              decoding="sync"
-              className="lf-layer lf-brows"
-            />
-            <span className="lf-eyes">
+            {sleeping ? (
               <img
-                src={FACE_EYES_URI}
+                src={FACE_SLEEPING_URI}
                 alt=""
                 draggable={false}
                 decoding="sync"
-                className="lf-layer"
+                className="lf-layer lf-sleeping-face"
               />
-              <img
-                src={FACE_PUPILS_URI}
-                alt=""
-                draggable={false}
-                decoding="sync"
-                className="lf-layer lf-pupils"
-              />
-            </span>
-            <img
-              src={FACE_MOUTH_1_URI}
-              alt=""
-              draggable={false}
-              decoding="sync"
-              className="lf-layer lf-face-1"
-            />
-            <img
-              src={FACE_MOUTH_2_URI}
-              alt=""
-              draggable={false}
-              decoding="sync"
-              className="lf-layer lf-face-2"
-            />
-            <img
-              src={FACE_MOUTH_3_URI}
-              alt=""
-              draggable={false}
-              decoding="sync"
-              className="lf-layer lf-face-3"
-            />
+            ) : (
+              <>
+                <img
+                  src={FACE_BROWS_CHEEKS_URI}
+                  alt=""
+                  draggable={false}
+                  decoding="sync"
+                  className="lf-layer lf-brows"
+                />
+                <span className="lf-eyes">
+                  <img
+                    src={FACE_EYES_URI}
+                    alt=""
+                    draggable={false}
+                    decoding="sync"
+                    className="lf-layer"
+                  />
+                  <img
+                    src={FACE_PUPILS_URI}
+                    alt=""
+                    draggable={false}
+                    decoding="sync"
+                    className="lf-layer lf-pupils"
+                  />
+                </span>
+                <img
+                  src={FACE_MOUTH_1_URI}
+                  alt=""
+                  draggable={false}
+                  decoding="sync"
+                  className="lf-layer lf-face-1"
+                />
+                <img
+                  src={FACE_MOUTH_2_URI}
+                  alt=""
+                  draggable={false}
+                  decoding="sync"
+                  className="lf-layer lf-face-2"
+                />
+                <img
+                  src={FACE_MOUTH_3_URI}
+                  alt=""
+                  draggable={false}
+                  decoding="sync"
+                  className="lf-layer lf-face-3"
+                />
+              </>
+            )}
           </span>
         </span>
 

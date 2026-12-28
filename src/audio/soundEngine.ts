@@ -1950,6 +1950,31 @@ export class SoundEngine {
   }
 
   /**
+   * Feature #1 — Crisp "çıt" sugar-glass / morning-dew shell crackle + joyful awakening glass twinkle!
+   */
+  public playDewShellCrack(): void {
+    const ctx = this.prepareSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Crisp translucent sugar-glass "çıt" snap
+    this.playFilteredNoise({
+      startTime: now,
+      duration: 0.055,
+      filterType: 'bandpass',
+      startFreq: 4200,
+      endFreq: 7400,
+      q: 2.6,
+      gain: 0.125,
+    });
+
+    // Bright delicate glass-dew chimes as the sleeping fruit wakes up smiling
+    this.playCrystalBell(1318.51, now + 0.012, 0.095, 0.28, 0.72);
+    this.playCrystalBell(1760.0, now + 0.058, 0.085, 0.34, 0.68);
+    this.playCrystalBell(2349.32, now + 0.105, 0.065, 0.38, 0.62);
+  }
+
+  /**
    * Bouncy golden swell-up -> bright royal 2× coin-fanfare chime!
    */
   public playMultiplierBlast(): void {

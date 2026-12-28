@@ -28,6 +28,8 @@ import {
   getPieceTemplate,
 } from './pieceLibrary';
 
+export type FlowDdaMode = 'rescue' | 'combo' | 'neutral';
+
 export interface SpawnOptions {
   dealIndex: number;
   goals?: LevelGoal[];
@@ -45,6 +47,10 @@ export interface SpawnOptions {
   maxDealDifficulty?: number; // optional custom fairness cap (default 10; 6–9 on early levels for breezy play)
   openingFairDeals?: number; // optional number of opening deals guaranteeing >= 2 fitting pieces (default 2)
   friendlyAssist?: boolean; // World 1 (Şirin Ev) zero-lockout guarantee: all-3 fit, sequential solvability & line-clear assist
+  /** Feature #7 — Invisible DDA Flow Engine inputs (zero UI clutter) */
+  consecutiveFails?: number; // >= 2 triggers silent precision-fit rescue assist
+  movesWithoutClear?: number; // mid-run dry spell tracker for soft rescue pacing
+  enableSilentFlowDda?: boolean; // enables combo-catalyst & rescue flow balancing (disabled on seeded Daily)
   rng?: () => number; // optional seeded RNG for deterministic tests / Daily Challenge
 }
 
@@ -52,6 +58,7 @@ export interface SpawnDealResult {
   pieces: TrayPiece[];
   isRescueDeal: boolean;
   dealDifficulty: number;
+  flowDdaMode?: FlowDdaMode;
 }
 
 export interface ModeSpawnParams {
@@ -63,6 +70,8 @@ export interface ModeSpawnParams {
   goals?: LevelGoal[];
   dailyDateKey?: string | null;
   previousShapeIds?: PieceShapeId[];
+  consecutiveFails?: number;
+  movesWithoutClear?: number;
 }
 
 const DEFAULT_GEM_SPAWN_CHANCE = 0.72;
@@ -279,6 +288,8 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
     level,
     dailyDateKey,
     previousShapeIds,
+    consecutiveFails,
+    movesWithoutClear,
   } = params;
   const score = params.score ?? 0;
 
@@ -364,6 +375,9 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         maxDealDifficulty,
         openingFairDeals,
         friendlyAssist: isFriendlyWorld,
+        consecutiveFails,
+        movesWithoutClear,
+        enableSilentFlowDda: true,
       };
     }
 
@@ -378,6 +392,8 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowGrandPieces: score >= 800,
         allowExpertPieces: score >= 2200,
         specialSpawnChance: 0.11,
+        movesWithoutClear,
+        enableSilentFlowDda: true,
       };
 
     case 'daily': {
@@ -395,6 +411,7 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowGrandPieces: true,
         allowExpertPieces: dealIndex >= 5,
         specialSpawnChance: 0.08,
+        enableSilentFlowDda: false,
         rng: createSeededRng(`${resolvedDateKey}-${dealIndex}`),
       };
     }
@@ -410,6 +427,8 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowGrandPieces: true,
         allowExpertPieces: score >= 1500,
         specialSpawnChance: 0.1,
+        movesWithoutClear,
+        enableSilentFlowDda: true,
       };
 
     case 'blitz':
@@ -423,6 +442,8 @@ export function getSpawnOptionsForMode(params: ModeSpawnParams): SpawnOptions {
         allowGrandPieces: false,
         allowExpertPieces: false,
         specialSpawnChance: 0.14,
+        movesWithoutClear,
+        enableSilentFlowDda: true,
       };
   }
 }
@@ -580,6 +601,163 @@ function canTemplateClearLineOnGrid(
   }
 
   return false;
+}
+
+/**
+ * Feature #7 — Combo-catalyst geometries (L, J, T, 2×2 square) that excel at
+ * unlocking satisfying multi-line / cross-clear chains when a player is cruising.
+ */
+const COMBO_CATALYST_SHAPE_IDS: ReadonlySet<PieceShapeId> = new Set<PieceShapeId>([
+  'L4_U',
+  'L4_D',
+  'L4_L',
+  'L4_R',
+  'J4_U',
+  'J4_D',
+  'J4_L',
+  'J4_R',
+  'T4_U',
+  'T4_D',
+  'T4_L',
+  'T4_R',
+  'O4',
+]);
+
+/**
+ * Resolves the invisible Dynamic Difficulty Adjustment (Flow DDA) mode for the
+ * current deal without ever surfacing intrusive UI text:
+ *  - `'rescue'` : >= 2 consecutive level failures, OR tightening board (>=56% full) with >=2 dry moves
+ *  - `'combo'`  : player is cruising smoothly (0 consecutive fails, <=52% full, active flow/streak)
+ *  - `'neutral'`: standard balanced dealing (and seeded Daily Challenge)
+ */
+export function resolveFlowDdaMode(params: {
+  consecutiveFails?: number;
+  movesWithoutClear?: number;
+  occupancyRatio: number;
+  streak: number;
+  dealIndex: number;
+  enabled?: boolean;
+}): FlowDdaMode {
+  if (params.enabled === false) {
+    return 'neutral';
+  }
+  const fails = Math.max(0, Math.floor(params.consecutiveFails ?? 0));
+  const dryMoves = Math.max(0, Math.floor(params.movesWithoutClear ?? 0));
+
+  if (fails >= 2) {
+    return 'rescue';
+  }
+  if (params.occupancyRatio >= 0.56 && dryMoves >= 2) {
+    return 'rescue';
+  }
+  if (
+    params.enabled === true &&
+    fails === 0 &&
+    params.occupancyRatio <= 0.52 &&
+    (params.streak >= 1 || params.dealIndex >= 1)
+  ) {
+    return 'combo';
+  }
+  return 'neutral';
+}
+
+/**
+ * Computes the maximum simultaneous rows + columns that placing `template` at
+ * any valid anchor on `grid` can clear in a single move.
+ */
+function maxSimultaneousClearsForTemplate(
+  grid: BoardGrid,
+  template: PieceTemplate,
+  lineStats: { rowEmpty: Int16Array; colEmpty: Int16Array; minEmpty: number }
+): number {
+  if (lineStats.minEmpty > template.cells.length) return 0;
+
+  const rows = grid.length;
+  if (rows === 0) return 0;
+  const cols = grid[0].length;
+  const maxR = rows - template.height;
+  const maxC = cols - template.width;
+  const cells = template.cells;
+  let best = 0;
+
+  for (let r0 = 0; r0 <= maxR; r0++) {
+    for (let c0 = 0; c0 <= maxC; c0++) {
+      let fits = true;
+      for (let i = 0; i < cells.length; i++) {
+        const target = grid[r0 + cells[i].dr]?.[c0 + cells[i].dc];
+        if (!target || target.filled || target.blocked) {
+          fits = false;
+          break;
+        }
+      }
+      if (!fits) continue;
+
+      let clearedHere = 0;
+      const checkedRows = new Set<number>();
+      const checkedCols = new Set<number>();
+
+      for (let i = 0; i < cells.length; i++) {
+        const rr = r0 + cells[i].dr;
+        if (!checkedRows.has(rr)) {
+          checkedRows.add(rr);
+          const needR = lineStats.rowEmpty[rr];
+          if (needR > 0 && needR <= template.width) {
+            let inRow = 0;
+            for (let j = 0; j < cells.length; j++) {
+              if (r0 + cells[j].dr === rr) inRow++;
+            }
+            if (inRow >= needR) clearedHere++;
+          }
+        }
+        const cc = c0 + cells[i].dc;
+        if (!checkedCols.has(cc)) {
+          checkedCols.add(cc);
+          const needC = lineStats.colEmpty[cc];
+          if (needC > 0 && needC <= template.height) {
+            let inCol = 0;
+            for (let j = 0; j < cells.length; j++) {
+              if (c0 + cells[j].dc === cc) inCol++;
+            }
+            if (inCol >= needC) clearedHere++;
+          }
+        }
+      }
+
+      if (clearedHere > best) {
+        best = clearedHere;
+        if (best >= 3) return best;
+      }
+    }
+  }
+
+  return best;
+}
+
+function buildLineEmptyStats(grid: BoardGrid): {
+  rowEmpty: Int16Array;
+  colEmpty: Int16Array;
+  minEmpty: number;
+} {
+  const gRows = grid.length;
+  const gCols = gRows > 0 ? grid[0].length : 0;
+  const rowEmpty = new Int16Array(gRows);
+  const colEmpty = new Int16Array(gCols);
+  let minEmpty = 999;
+  for (let r = 0; r < gRows; r++) {
+    for (let c = 0; c < gCols; c++) {
+      if (!grid[r][c].blocked && !grid[r][c].filled) {
+        rowEmpty[r]++;
+        colEmpty[c]++;
+      }
+    }
+  }
+  for (let r = 0; r < gRows; r++) {
+    if (rowEmpty[r] > 0 && rowEmpty[r] < minEmpty) minEmpty = rowEmpty[r];
+  }
+  for (let c = 0; c < gCols; c++) {
+    if (colEmpty[c] > 0 && colEmpty[c] < minEmpty) minEmpty = colEmpty[c];
+  }
+  return { rowEmpty, colEmpty, minEmpty };
 }
 
 /**
@@ -1459,6 +1637,19 @@ export function spawnTrayPiecesWithMeta(
     occupancyRatio >= TENSE_BOARD_OCCUPANCY_THRESHOLD &&
     emptyCells >= crampedThreshold;
 
+  const flowDdaMode: FlowDdaMode = resolveFlowDdaMode({
+    consecutiveFails: options.consecutiveFails,
+    movesWithoutClear: options.movesWithoutClear,
+    occupancyRatio,
+    streak,
+    dealIndex: options.dealIndex,
+    enabled:
+      options.enableSilentFlowDda ??
+      ((options.consecutiveFails ?? 0) >= 2 ||
+        (options.movesWithoutClear ?? 0) >= 2),
+  });
+  const isSilentDdaRescue = flowDdaMode === 'rescue';
+
   // Step 1: Draw 3 shapes naturally from the weighted pool
   const selected: PieceTemplate[] = [];
   for (let slot = 0; slot < TRAY_SIZE; slot++) {
@@ -1484,6 +1675,9 @@ export function spawnTrayPiecesWithMeta(
   if (fittingPool.length > 0) {
     if (friendlyAssist) {
       minFittingRequired = TRAY_SIZE;
+    } else if (isSilentDdaRescue) {
+      minFittingRequired =
+        (options.consecutiveFails ?? 0) >= 3 ? TRAY_SIZE : 2;
     } else if (options.dealIndex <= openingFairLimit) {
       minFittingRequired = 2;
     } else if (emptyCells >= crampedThreshold) {
@@ -1542,9 +1736,12 @@ export function spawnTrayPiecesWithMeta(
     6,
     MAX_NORMAL_DEAL_DIFFICULTY
   );
-  const maxDealDifficulty = isTenseBoard
-    ? Math.min(MAX_TENSE_DEAL_DIFFICULTY, Math.max(6, baseNormalBudget - 1))
+  const ddaSoftenedBudget = isSilentDdaRescue
+    ? Math.max(6, baseNormalBudget - 1)
     : baseNormalBudget;
+  const maxDealDifficulty = isTenseBoard
+    ? Math.min(MAX_TENSE_DEAL_DIFFICULTY, Math.max(6, ddaSoftenedBudget - 1))
+    : ddaSoftenedBudget;
 
   for (let guard = 0; guard < 6; guard++) {
     const totalDifficulty =
@@ -1836,6 +2033,173 @@ export function spawnTrayPiecesWithMeta(
             );
       selected[swapIdx] = picked;
       canFitById.set(picked.shapeId, true);
+    }
+  }
+
+  // Step 3d: Feature #7 — Invisible Flow DDA Balancing (Silent Precision-Fit Rescue & Combo Catalyst)
+  if (flowDdaMode === 'rescue' && !friendlyAssist && fittingPool.length > 0) {
+    const lineStats = buildLineEmptyStats(grid);
+    const hasClearerAlready = selected.some(
+      (t) =>
+        canFitById.get(t.shapeId) === true &&
+        canTemplateClearLineOnGrid(grid, t, lineStats)
+    );
+
+    if (!hasClearerAlready) {
+      // Find a precision-fit savior that directly completes a line on the live board,
+      // or falls back to a nimble 1–3 cell pocket-filler that keeps the tray sequentially playable.
+      const lineClearers = fittingPool.filter(
+        (t) =>
+          t.cells.length <= 4 &&
+          canTemplateClearLineOnGrid(grid, t, lineStats)
+      );
+      const nimbleSaviors = fittingPool.filter((t) => t.cells.length <= 3);
+      const saviorCandidates =
+        lineClearers.length > 0 ? lineClearers : nimbleSaviors;
+
+      if (saviorCandidates.length > 0) {
+        // Replace the heaviest / non-fitting slot while staying within maxDealDifficulty
+        let replaceIdx = 0;
+        let worstWeight = -Infinity;
+        for (let i = 0; i < TRAY_SIZE; i++) {
+          const fits = canFitById.get(selected[i].shapeId) === true;
+          const w =
+            (fits ? 0 : 100) +
+            selected[i].cells.length * 4 +
+            getTemplateDifficulty(selected[i]);
+          if (w > worstWeight) {
+            worstWeight = w;
+            replaceIdx = i;
+          }
+        }
+        const otherTwo = selected.filter((_, idx) => idx !== replaceIdx);
+        const otherTwoDiff =
+          getTemplateDifficulty(otherTwo[0]) +
+          getTemplateDifficulty(otherTwo[1]);
+        const budgetLeft = Math.max(1, maxDealDifficulty - otherTwoDiff);
+        const withinBudget = saviorCandidates.filter(
+          (t) => getTemplateDifficulty(t) <= budgetLeft
+        );
+        const finalPool =
+          withinBudget.length > 0 ? withinBudget : saviorCandidates;
+        const chosenSavior = pickTemplateFromPool(
+          finalPool,
+          0.35,
+          true,
+          isTightSculptedRoom,
+          otherTwo,
+          previousIds,
+          rng
+        );
+        selected[replaceIdx] = chosenSavior;
+        canFitById.set(chosenSavior.shapeId, true);
+      }
+    }
+
+    // Ensure sequential 3-piece playability during deep rescue (>=2 fails) whenever possible
+    if (!canPlaceTemplatesSequentially(grid, selected)) {
+      const tinyFitting = fittingPool
+        .filter((t) => t.cells.length <= 3)
+        .sort((a, b) => a.cells.length - b.cells.length);
+      if (tinyFitting.length > 0) {
+        for (let pass = 0; pass < 2; pass++) {
+          if (canPlaceTemplatesSequentially(grid, selected)) break;
+          let bigIdx = -1;
+          let maxLen = 0;
+          for (let i = 0; i < TRAY_SIZE; i++) {
+            if (selected[i].cells.length > maxLen) {
+              maxLen = selected[i].cells.length;
+              bigIdx = i;
+            }
+          }
+          if (bigIdx === -1 || maxLen <= 2) break;
+          const otherTwo = selected.filter((_, idx) => idx !== bigIdx);
+          const swap = pickTemplateFromPool(
+            tinyFitting,
+            0.25,
+            true,
+            isTightSculptedRoom,
+            otherTwo,
+            previousIds,
+            rng
+          );
+          selected[bigIdx] = swap;
+          canFitById.set(swap.shapeId, true);
+        }
+      }
+    }
+  } else if (
+    flowDdaMode === 'combo' &&
+    !friendlyAssist &&
+    fittingPool.length > 0
+  ) {
+    // Player is cruising smoothly: elevate an L / J / T / 2x2 combo-catalyst piece
+    // prioritizing multi-line (2+) or crisp 1-line clear setups on the live grid.
+    const lineStats = buildLineEmptyStats(grid);
+    const catalystFitting = fittingPool.filter((t) =>
+      COMBO_CATALYST_SHAPE_IDS.has(t.shapeId)
+    );
+
+    if (catalystFitting.length > 0) {
+      const multiLineCatalysts: PieceTemplate[] = [];
+      const singleLineCatalysts: PieceTemplate[] = [];
+      for (const tpl of catalystFitting) {
+        const clears = maxSimultaneousClearsForTemplate(grid, tpl, lineStats);
+        if (clears >= 2) {
+          multiLineCatalysts.push(tpl);
+        } else if (clears === 1) {
+          singleLineCatalysts.push(tpl);
+        }
+      }
+
+      const hasCatalystAlready = selected.some((t) =>
+        COMBO_CATALYST_SHAPE_IDS.has(t.shapeId)
+      );
+      const chosenPool =
+        multiLineCatalysts.length > 0
+          ? multiLineCatalysts
+          : singleLineCatalysts.length > 0
+            ? singleLineCatalysts
+            : !hasCatalystAlready && nextUnit(rng) < 0.6
+              ? catalystFitting
+              : [];
+
+      if (chosenPool.length > 0) {
+        // Pick a non-catalyst slot to gently swap while preserving difficulty budget & fit count
+        let swapIdx = -1;
+        for (let i = 0; i < TRAY_SIZE; i++) {
+          if (!COMBO_CATALYST_SHAPE_IDS.has(selected[i].shapeId)) {
+            swapIdx = i;
+            break;
+          }
+        }
+        if (swapIdx === -1 && multiLineCatalysts.length > 0) {
+          swapIdx = 0;
+        }
+        if (swapIdx !== -1) {
+          const otherTwo = selected.filter((_, idx) => idx !== swapIdx);
+          const otherTwoDiff =
+            getTemplateDifficulty(otherTwo[0]) +
+            getTemplateDifficulty(otherTwo[1]);
+          const budgetLeft = maxDealDifficulty - otherTwoDiff;
+          const withinBudget = chosenPool.filter(
+            (t) => getTemplateDifficulty(t) <= budgetLeft
+          );
+          if (withinBudget.length > 0) {
+            const catalyst = pickTemplateFromPool(
+              withinBudget,
+              0.92,
+              false,
+              isTightSculptedRoom,
+              otherTwo,
+              previousIds,
+              rng
+            );
+            selected[swapIdx] = catalyst;
+            canFitById.set(catalyst.shapeId, true);
+          }
+        }
+      }
     }
   }
 
@@ -2284,8 +2648,9 @@ export function spawnTrayPiecesWithMeta(
 
   return {
     pieces,
-    isRescueDeal: isTenseBoard,
+    isRescueDeal: isTenseBoard || isSilentDdaRescue,
     dealDifficulty: computeDealDifficulty(pieces),
+    flowDdaMode,
   };
 }
 

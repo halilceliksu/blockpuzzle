@@ -39,60 +39,60 @@ export interface GemColorPalette {
 
 export const BLOCK_COLOR_PALETTE: Record<BlockColor, BlockColorPalette> = {
   amber: {
-    primary: '#f2b84b',
-    light: '#ffe8a3',
-    dark: '#9e6212',
-    glow: '#ffd670',
-    spark: '#fff4cc',
+    primary: '#ffd13b',
+    light: '#fff2a8',
+    dark: '#b86200',
+    glow: '#ffd95e',
+    spark: '#fff7cc',
   },
   crimson: {
-    primary: '#ef3f64',
-    light: '#ffa3b8',
-    dark: '#8c122e',
-    glow: '#ff5c7f',
-    spark: '#ffd9e2',
+    primary: '#ff4763',
+    light: '#ffadb8',
+    dark: '#960e30',
+    glow: '#ff6b85',
+    spark: '#ffdbe2',
   },
   emerald: {
-    primary: '#24cc82',
-    light: '#9effcf',
-    dark: '#0b6b42',
-    glow: '#4ae8a2',
-    spark: '#d6ffec',
+    primary: '#26db7d',
+    light: '#a3ffd0',
+    dark: '#087547',
+    glow: '#4ff09d',
+    spark: '#dbffed',
   },
   sapphire: {
-    primary: '#3c84f7',
-    light: '#aad4ff',
-    dark: '#143c8c',
-    glow: '#68abff',
-    spark: '#dceeff',
+    primary: '#3aa6ff',
+    light: '#a8e0ff',
+    dark: '#1444ad',
+    glow: '#66c0ff',
+    spark: '#dff2ff',
   },
   amethyst: {
-    primary: '#a654f7',
-    light: '#e2bdff',
-    dark: '#52188f',
-    glow: '#c482ff',
-    spark: '#f2e0ff',
+    primary: '#bc63ff',
+    light: '#ebbaff',
+    dark: '#5719a8',
+    glow: '#d48cff',
+    spark: '#f5e3ff',
   },
   cyan: {
-    primary: '#2ed6e6',
-    light: '#b8fbff',
-    dark: '#0c6c7d',
-    glow: '#5de2e7',
-    spark: '#e0fdff',
+    primary: '#2ce8f2',
+    light: '#b5fcff',
+    dark: '#07708a',
+    glow: '#62f2fa',
+    spark: '#e0feff',
   },
   rose: {
-    primary: '#f472b6',
-    light: '#ffd1ea',
-    dark: '#91225c',
-    glow: '#ff96cc',
-    spark: '#ffe6f3',
+    primary: '#ff63ba',
+    light: '#ffc4e8',
+    dark: '#99185e',
+    glow: '#ff91cf',
+    spark: '#ffe6f5',
   },
   obsidian: {
-    primary: '#5e6c8c',
-    light: '#d8e2f7',
-    dark: '#1d2436',
-    glow: '#f2c96b',
-    spark: '#ffe69c',
+    primary: '#5a6c94',
+    light: '#d8e4ff',
+    dark: '#1d263b',
+    glow: '#ffd13b',
+    spark: '#ffec9e',
   },
 };
 
@@ -2651,8 +2651,19 @@ export class VfxEngine {
     end: Point2D,
     orientation: 'row' | 'col',
     intensity = 1,
+    ribbonColors?: readonly string[],
   ): void {
     const safeIntensity = clamp(intensity, 0.6, 3);
+    const rainbowPalette = [
+      '#ffd13b',
+      '#ff5c77',
+      '#3ee387',
+      '#3ef0f5',
+      '#c76eff',
+      '#ff8c2b',
+    ];
+    const activeColors =
+      ribbonColors && ribbonColors.length > 0 ? ribbonColors : rainbowPalette;
 
     this.pushBeam({
       start: { x: start.x, y: start.y },
@@ -2665,20 +2676,24 @@ export class VfxEngine {
     });
 
     if (!this.reducedMotion) {
-      // Burst luminous end-caps & prismatic sparks along the line
+      // Burst luminous end-caps, prismatic sparks & joyful multi-color confetti along the line
       const dx = end.x - start.x;
       const dy = end.y - start.y;
-      const steps = Math.min(18, Math.round(9 + safeIntensity * 4));
+      const steps = Math.min(20, Math.round(10 + safeIntensity * 4));
+      const isMultiRainbow = safeIntensity >= 1.25;
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const px = start.x + dx * t;
         const py = start.y + dy * t;
         const perpX = orientation === 'row' ? 0 : randRange(-1, 1);
         const perpY = orientation === 'row' ? randRange(-1, 1) : 0;
-        const burstSpeed = randRange(36, 115) * (0.85 + safeIntensity * 0.2);
+        const burstSpeed = randRange(36, 118) * (0.85 + safeIntensity * 0.2);
 
         const colorChoice =
-          i % 4 === 0 ? PRISM_CYAN : i % 5 === 0 ? PRISM_ROSE : GOLD_BRIGHT;
+          safeIntensity >= 1.65 && i % 2 === 1
+            ? rainbowPalette[i % rainbowPalette.length]
+            : activeColors[i % activeColors.length] ??
+              rainbowPalette[i % rainbowPalette.length];
 
         this.pushParticle({
           x: px + randRange(-4, 4),
@@ -2706,6 +2721,111 @@ export class VfxEngine {
           swayFreq: 0,
           flipSpeed: 0,
           flipPhase: 0,
+        });
+
+        // Multi-hue celebratory confetti ribbons on line & combo clears (Proposal #5)
+        if (isMultiRainbow && i % 2 === 0) {
+          const confettiColor =
+            safeIntensity >= 1.65
+              ? rainbowPalette[(i * 3) % rainbowPalette.length]
+              : activeColors[(i * 3) % activeColors.length] ??
+                rainbowPalette[i % rainbowPalette.length];
+          this.pushParticle({
+            x: px + randRange(-6, 6),
+            y: py + randRange(-6, 6),
+            vx: randRange(-58, 58),
+            vy: randRange(-128, -42),
+            ax: 0,
+            ay: 245,
+            drag: 0.96,
+            size: randRange(4.8, 7.6),
+            sizeEnd: 2.2,
+            rotation: randRange(0, Math.PI * 2),
+            vRot: randRange(-8, 8),
+            color: confettiColor,
+            secondaryColor: '#ffffff',
+            alpha: 0.96,
+            age: 0,
+            life: randRange(0.55, 0.92),
+            delay: t * 0.1,
+            shape: 'ribbon',
+            additive: false,
+            twinkleFreq: 0,
+            twinklePhase: 0,
+            swayAmp: randRange(14, 28),
+            swayFreq: randRange(5, 9),
+            flipSpeed: randRange(7, 13),
+            flipPhase: randRange(0, Math.PI * 2),
+          });
+        }
+      }
+    }
+
+    this.ensureLoopRunning();
+  }
+
+  /**
+   * Feature #1 — Translucent sugar-glass / morning-dew shell shatter + fruit awakening gleam!
+   */
+  public emitDewShellCrack(
+    center: Point2D,
+    gem?: GemType | null,
+    delaySec = 0,
+  ): void {
+    const safeDelay = Math.max(0, Math.min(0.28, delaySec));
+    const gemPalette = gem ? GEM_COLOR_PALETTE[gem] : null;
+    const accentHex = gemPalette?.facetLight ?? '#b8f5ff';
+
+    this.pushRing({
+      x: center.x,
+      y: center.y,
+      radiusStart: 10,
+      radiusEnd: this.reducedMotion ? 26 : 42,
+      lineWidthStart: 3.4,
+      lineWidthEnd: 0.3,
+      color: '#ffffff',
+      glowColor: '#9ceeff',
+      alpha: 0.92,
+      age: 0,
+      life: this.reducedMotion ? 0.22 : 0.34,
+      delay: safeDelay,
+      shape: 'circle',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+
+    if (!this.reducedMotion) {
+      const shardPalette = ['#ffffff', '#c7f6ff', '#ffdff5', accentHex];
+      for (let i = 0; i < 10; i += 1) {
+        const ang = (Math.PI * 2 * i) / 10 + randRange(-0.24, 0.24);
+        const speed = randRange(58, 148);
+        this.pushParticle({
+          x: center.x + Math.cos(ang) * randRange(2, 8),
+          y: center.y + Math.sin(ang) * randRange(2, 8),
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - 22,
+          ax: 0,
+          ay: 210,
+          drag: 0.93,
+          size: i % 2 === 0 ? randRange(4.8, 7.6) : randRange(3.2, 5.4),
+          sizeEnd: 0.5,
+          rotation: randRange(0, Math.PI * 2),
+          vRot: randRange(-10, 10),
+          color: shardPalette[i % shardPalette.length],
+          secondaryColor: '#ffffff',
+          alpha: 0.96,
+          age: 0,
+          life: randRange(0.36, 0.58),
+          delay: safeDelay,
+          shape: i % 3 === 0 ? 'star' : i % 2 === 0 ? 'diamond' : 'dot',
+          additive: true,
+          twinkleFreq: randRange(12, 20),
+          twinklePhase: i,
+          swayAmp: 0,
+          swayFreq: 0,
+          flipSpeed: randRange(7, 13),
+          flipPhase: randRange(0, Math.PI * 2),
         });
       }
     }
@@ -2969,6 +3089,57 @@ export class VfxEngine {
 
     // Prime cached living fruit sprite for 120 FPS canvas rendering
     this.getFruitPopSprite(gem);
+
+    // Fruit-matched luminous splash ring + juicy color droplets at harvest origin (Proposal #5)
+    this.pushRing({
+      x: from.x,
+      y: from.y,
+      radiusStart: 8,
+      radiusEnd: 34,
+      lineWidthStart: 3.4,
+      lineWidthEnd: 0.4,
+      color: palette.facetLight,
+      glowColor: palette.glow,
+      alpha: 0.88,
+      age: 0,
+      life: 0.34,
+      delay: 0,
+      shape: 'circle',
+      rotation: 0,
+      vRot: 0,
+      additive: true,
+    });
+    for (let d = 0; d < 5; d += 1) {
+      const ang = (Math.PI * 2 * d) / 5 + randRange(-0.28, 0.28);
+      const spd = randRange(46, 98);
+      this.pushParticle({
+        x: from.x,
+        y: from.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 16,
+        ax: 0,
+        ay: 165,
+        drag: 0.92,
+        size: randRange(3.6, 5.8),
+        sizeEnd: 0.6,
+        rotation: ang,
+        vRot: randRange(-4, 4),
+        color: d % 2 === 0 ? palette.facetMid : palette.facetLight,
+        secondaryColor: palette.core,
+        alpha: 0.92,
+        age: 0,
+        life: randRange(0.32, 0.52),
+        delay: 0,
+        shape: d % 2 === 0 ? 'dot' : 'spark',
+        additive: true,
+        twinkleFreq: 14,
+        twinklePhase: d,
+        swayAmp: 0,
+        swayFreq: 0,
+        flipSpeed: 0,
+        flipPhase: 0,
+      });
+    }
 
     const swellLife = 0.19;
     const duration = swellLife + clamp(0.48 + dist / 1800, 0.48, 0.72);

@@ -455,6 +455,8 @@ function createRefillTrayFn(
     score: number;
     streak: number;
     previousShapeIds?: PieceShapeId[];
+    consecutiveFails?: number;
+    movesWithoutClear?: number;
   },
 ): RefillTrayFn {
   return (grid, goals, dealIndex) => {
@@ -468,6 +470,8 @@ function createRefillTrayFn(
       goals,
       dailyDateKey,
       previousShapeIds: dealIndex > 0 ? live.previousShapeIds : undefined,
+      consecutiveFails: live.consecutiveFails,
+      movesWithoutClear: live.movesWithoutClear,
     });
 
     if (mode === 'daily' && level?.gemSpawnWeights) {
@@ -603,6 +607,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   }, [mode, levelId, resolvedDailyDateKey]);
 
   const gameStateRef = useRef<GameState | null>(null);
+  const consecutiveFailsRef = useRef<number>(
+    level ? (profile.levels[level.id]?.consecutiveFails ?? 0) : 0,
+  );
+  consecutiveFailsRef.current = level
+    ? (profile.levels[level.id]?.consecutiveFails ?? 0)
+    : 0;
+  const movesWithoutClearRef = useRef<number>(0);
 
   const refillTrayFn = useMemo(
     () =>
@@ -616,6 +627,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           score: current?.score ?? 0,
           streak: current?.streak ?? 0,
           previousShapeIds,
+          consecutiveFails: consecutiveFailsRef.current,
+          movesWithoutClear: movesWithoutClearRef.current,
         };
       }),
     [mode, level, resolvedDailyDateKey],
@@ -654,6 +667,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     key: 0,
   });
   const [justPlacedKeys, setJustPlacedKeys] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [justAwakenedKeys, setJustAwakenedKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
   const [bombHopDeltas, setBombHopDeltas] = useState<
@@ -832,6 +848,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     blocksPlacedRef.current = freshState.moves;
     maxMultiClearRef.current = 0;
     allClearCountRef.current = 0;
+    movesWithoutClearRef.current = 0;
     introPlayedRunRef.current = null;
     hintCacheRef.current = null;
 
@@ -848,6 +865,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     setActiveHint(null);
     setShakeState({ tier: 0, key: 0 });
     setJustPlacedKeys(new Set());
+    setJustAwakenedKeys(new Set());
     setPulsingGoalKeys(new Set());
     setHintDismissed(false);
   }, [mode, level, resolvedDailyDateKey, runKey, refillTrayFn, resumeSession, clearAllTimers]);
@@ -1230,8 +1248,23 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       if (nextState.status === 'victory' && !recordedOutcomeRef.current && level) {
         recordedOutcomeRef.current = true;
         persistSession(nextState);
-        soundEngine.playVictory();
-        haptics.victory();
+        const wonByBomb = Boolean(
+          nextState.lastPlacement?.specialTriggers?.some(
+            (trigger) => trigger.type === 'cute_bomb',
+          ),
+        );
+        const victorySoundDelay = wonByBomb ? (settings.reducedMotion ? 100 : 380) : 0;
+        const victoryModalDelay = wonByBomb ? (settings.reducedMotion ? 320 : 880) : 550;
+
+        if (victorySoundDelay > 0) {
+          scheduleTimeout(() => {
+            soundEngine.playVictory();
+            haptics.victory();
+          }, victorySoundDelay);
+        } else {
+          soundEngine.playVictory();
+          haptics.victory();
+        }
 
         const boardRect = boardFrameRef.current?.getBoundingClientRect();
         const origin = boardRect
@@ -1240,7 +1273,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               y: boardRect.top + boardRect.height * 0.45,
             }
           : undefined;
-        vfxEngine.emitVictoryCelebration(origin);
+        if (victorySoundDelay > 0) {
+          scheduleTimeout(() => {
+            vfxEngine.emitVictoryCelebration(origin);
+          }, victorySoundDelay);
+        } else {
+          vfxEngine.emitVictoryCelebration(origin);
+        }
 
         const formattedScore = formatNumber(language, nextState.score);
         announce(
@@ -1286,7 +1325,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
         scheduleTimeout(() => {
           setShowVictoryModal(true);
-        }, 550);
+        }, victoryModalDelay);
       } else if (nextState.status === 'defeat' && !recordedOutcomeRef.current) {
         if (!timedOut) {
           const rescue = recommendRescueBooster(
@@ -1534,6 +1573,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         setJustPlacedKeys(new Set());
       }, 280);
 
+      // Feature #7 — Silent mid-run dry-move tracker for invisible Flow DDA
+      if (result.linesCleared > 0) {
+        movesWithoutClearRef.current = 0;
+      } else {
+        movesWithoutClearRef.current += 1;
+      }
+
       const placedPoints = result.placedCells
         .map((cell) => getBoardCellCenter(boardGridRef.current, cell.row, cell.col))
         .filter((pt): pt is { x: number; y: number } => pt !== null);
@@ -1597,11 +1643,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             current.grid,
           );
           if (endpoints) {
+            const rowRibbonColors = Array.from(
+              new Set(
+                result.clearedCells
+                  .filter((cell) => cell.row === r)
+                  .map((cell) => BLOCK_COLOR_PALETTE[cell.color]?.primary)
+                  .filter((hex): hex is string => Boolean(hex)),
+              ),
+            );
             vfxEngine.emitLineClearBeam(
               endpoints.start,
               endpoints.end,
               'row',
               beamIntensity,
+              rowRibbonColors,
             );
           }
         }
@@ -1614,11 +1669,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             current.grid,
           );
           if (endpoints) {
+            const colRibbonColors = Array.from(
+              new Set(
+                result.clearedCells
+                  .filter((cell) => cell.col === c)
+                  .map((cell) => BLOCK_COLOR_PALETTE[cell.color]?.primary)
+                  .filter((hex): hex is string => Boolean(hex)),
+              ),
+            );
             vfxEngine.emitLineClearBeam(
               endpoints.start,
               endpoints.end,
               'col',
               beamIntensity,
+              colRibbonColors,
             );
           }
         }
@@ -1635,6 +1699,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             : (current.boardSize - 1) / 2;
 
         const clearedPoints: Array<{ x: number; y: number }> = [];
+        const awakenedSet = new Set<string>();
         for (const clearedCell of result.clearedCells) {
           const center = getBoardCellCenter(
             boardGridRef.current,
@@ -1647,13 +1712,38 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               Math.abs(clearedCell.row - impactRow) +
               Math.abs(clearedCell.col - impactCol);
             const dominoDelaySec = Math.min(0.22, manhattanDist * 0.022);
-            vfxEngine.emitCellShatter(
-              center,
-              clearedCell.color,
-              clearedCell.gem !== null,
-              dominoDelaySec,
-            );
+            if (clearedCell.dewShellCracked) {
+              vfxEngine.emitDewShellCrack(center, clearedCell.gem, dominoDelaySec);
+              const postCell = nextState.grid[clearedCell.row]?.[clearedCell.col];
+              if (postCell?.filled && !postCell.dewShell) {
+                awakenedSet.add(`${clearedCell.row},${clearedCell.col}`);
+              } else {
+                vfxEngine.emitCellShatter(
+                  center,
+                  clearedCell.color,
+                  clearedCell.gem !== null,
+                  dominoDelaySec,
+                );
+              }
+            } else {
+              vfxEngine.emitCellShatter(
+                center,
+                clearedCell.color,
+                clearedCell.gem !== null,
+                dominoDelaySec,
+              );
+            }
           }
+        }
+
+        if ((result.dewShellsCrackedCount ?? 0) > 0) {
+          soundEngine.playDewShellCrack();
+        }
+        if (awakenedSet.size > 0) {
+          setJustAwakenedKeys(awakenedSet);
+          scheduleTimeout(() => {
+            setJustAwakenedKeys(new Set());
+          }, 560);
         }
 
         // Special Power-Tile VFX & audio
@@ -3113,11 +3203,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         clutchCells={clutchCells}
         showPlacementHints={settings.showPlacementHints}
         justPlacedKeys={justPlacedKeys}
+        justAwakenedKeys={justAwakenedKeys}
         bombHopDeltas={bombHopDeltas}
         activeBooster={gameState.activeBooster}
         hasSelectedPiece={drag.selectedPieceUid !== null}
         feverActive={isFeverActive}
         boardDanger={isBoardCritical}
+        comboLevel={Math.max(gameState.streak, gameState.comboChain ?? 0)}
+        isDraggingPiece={Boolean(drag.draggingPiece)}
         targetColors={targetColorSet}
         boardPurgeColor={level?.boardPurgeColor ?? null}
         colorblindMode={settings.colorblindMode}
